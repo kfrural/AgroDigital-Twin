@@ -36,6 +36,7 @@
 - [Plano de testes](quality/plano-testes.md)
 - [Validação científica](quality/validacao-cientifica.md)
 - [Critérios de aceite](quality/criterios-aceite.md)
+- [Guia de verificação por camada](quality/guia-verificacao.md)
 
 ## Decisões arquiteturais
 
