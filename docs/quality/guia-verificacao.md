@@ -7,6 +7,7 @@ Este guia registra comandos e evidências esperadas para validar a fundação do
 Comandos:
 
 ```bash
+source .venv/bin/activate
 make lint
 make typecheck
 make test
@@ -18,28 +19,33 @@ Evidências esperadas:
 - `make typecheck`: `mypy` conclui sem erros nos módulos verificados.
 - `make test`: `pytest` executa a suíte padrão (`apps/api/tests pipelines/tests`) sem testes de integração e conclui com sucesso.
 
-Observação de ambiente local: quando o ambiente virtual do projeto não estiver no `PATH`, use `PYTHON=/tmp/opencode/venv/bin/python make lint`, `PYTHON=/tmp/opencode/venv/bin/python make typecheck` e `PYTHON=/tmp/opencode/venv/bin/python make test`.
+Os exemplos usam `python` do ambiente virtual ativo; substitua `.venv` pelo diretório real do seu ambiente. Se o interpretador do ambiente não estiver no `PATH`, use `PYTHON=<caminho-do-python> make lint`, `PYTHON=<caminho-do-python> make typecheck` e `PYTHON=<caminho-do-python> make test`.
 
 ## PostGIS/GIS
 
 Comandos:
 
+`DATABASE_URL` é obrigatório para os testes de integração e precisa usar um driver PostgreSQL, por exemplo `postgresql+psycopg://agrodigital:change-me@localhost:5432/agrodigital`. A fixture falha com erro explícito se a variável estiver ausente ou apontar para outro banco.
+
 ```bash
+source .venv/bin/activate
 docker compose -f infra/docker-compose.yml up -d db
-PYTHONPATH=apps/api/src:pipelines /tmp/opencode/venv/bin/python -m pytest apps/api/tests pipelines/tests -m integration
-PYTHONPATH=apps/api/src:pipelines /tmp/opencode/venv/bin/python -m pytest apps/api/tests pipelines/tests -m "integration or not integration"
+export DATABASE_URL=postgresql+psycopg://agrodigital:change-me@localhost:5432/agrodigital
+PYTHONPATH=apps/api/src:pipelines python -m pytest apps/api/tests pipelines/tests -m integration
+PYTHONPATH=apps/api/src:pipelines python -m pytest apps/api/tests pipelines/tests -m "integration or not integration"
 ```
 
 Evidências esperadas:
 
 - `docker compose ... up -d db`: serviço `db` ativo e saudável (`postgis/postgis:16-3.4`).
-- `pytest ... -m integration`: testes de integração com PostGIS real passam, incluindo validação de SRID 4326 e preenchimento territorial simulado no cadastro.
-- `pytest ... -m "integration or not integration"`: suíte completa executa testes de integração e não integração, com resultado esperado de 26 testes aprovados.
+- `pytest ... -m integration`: testes de integração com PostGIS real passam, incluindo validação de SRID 4326, preenchimento territorial simulado e sugestões com proveniência; `current_schema()` começa com `test_` em cada teste.
+- `pytest ... -m "integration or not integration"`: suíte completa executa testes de integração e não integração, com resultado esperado de 36 testes aprovados.
 
 Dados simulados e ressalvas:
 
 - O território de referência usado nos testes e no serviço territorial é simulado e deve permanecer rotulado como simulado nos dados de origem (`apps/api/src/agrodigital/data/municipalities_mg.geojson`, `apps/api/src/agrodigital/data/fiscal_modules.json`).
-- A configuração canônica do Compose expõe PostgreSQL/PostGIS na porta `5432`. Neste host, a porta `5432` estava ocupada por projeto alheio durante validações locais anteriores; a validação local usou `15432`. Ao reproduzir localmente, mantenha o Compose canônico como referência e ajuste apenas o mapeamento de porta do ambiente, sem alterar credenciais reais no repositório.
+- Cada teste de integração cria um schema exclusivo `test_<uuid>` e define `search_path` como `<schema>,public`, permitindo usar PostGIS em `public`. No teardown, apenas esse schema é removido; tabelas compartilhadas não são apagadas.
+- Nota local deste host: a porta `5432` estava ocupada por projeto alheio; as validações locais usaram `15432` apenas no valor de `DATABASE_URL` do ambiente, sem alterar Compose versionado nem credenciais reais.
 
 ## Airflow
 

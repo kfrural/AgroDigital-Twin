@@ -41,13 +41,13 @@
 - Consumes: formato CSV `id,titulo,corpo,labels,area,prioridade,fase`.
 - Produces: issues `AGD-037` a `AGD-042` no Project #13 com `Prioridade`, `Área`, `Fase` e `Status`.
 
-- [ ] **Step 1: Mover para `Em Andamento` os cartões das issues desta camada**
+- [x] **Step 1: Mover para `Em Andamento` os cartões das issues desta camada**
 
 Run: `gh project item-edit 13 --owner @me --url <url> --field Status --value "Em Andamento"` para `AGD-001`, `AGD-002`, `AGD-007`, `AGD-008`, `AGD-009`, `AGD-033`.
 
 Expected: seis comandos sem erro.
 
-- [ ] **Step 2: Acrescentar linhas ao CSV**
+- [x] **Step 2: Acrescentar linhas ao CSV**
 
 Acrescentar exatamente estas linhas ao final de `docs/project/issues.csv` (sem vírgulas dentro do corpo):
 
@@ -62,25 +62,25 @@ AGD-042,Integrar tabela oficial de módulos fiscais INCRA,Substituir tabela simu
 
 Expected: `wc -l docs/project/issues.csv` retorna `43`.
 
-- [ ] **Step 3: Sincronizar Project**
+- [x] **Step 3: Sincronizar Project**
 
 Run: `export PATH="/home/kfrural/.local/bin:$PATH"; bash scripts/setup-github-project.sh`
 
 Expected: `Issues sem item no projeto: 0` e nenhum aviso.
 
-- [ ] **Step 4: Mover issues novas desta camada para `Pronto` ou `Em Andamento`**
+- [x] **Step 4: Mover issues novas desta camada para `Pronto` ou `Em Andamento`**
 
 Run: `gh project item-edit 13 --owner @me --url <url> --field Status --value "Em Andamento"` para `AGD-037`, `AGD-038` e `AGD-040`; mover `AGD-039` para `Pronto`. Manter `AGD-041` e `AGD-042` em `Backlog`.
 
 Expected: comandos sem erro; `AGD-037`, `AGD-038` e `AGD-040` em `Em Andamento`; `AGD-039` em `Pronto`; `AGD-041` e `AGD-042` permanecem em `Backlog`.
 
-- [ ] **Step 5: Verificar preservação de status**
+- [x] **Step 5: Verificar preservação de status**
 
 Run: `gh project item-list 13 --owner @me --limit 100 --format json | jq '[.items[].status] | group_by(.) | map({status: .[0], count: length})'`
 
 Expected: total `42`; `AGD-031`, `AGD-032`, `AGD-034` permanecem `Concluído`.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add docs/project/issues.csv docs/project/kanban.md
@@ -101,7 +101,7 @@ git commit -m "chore(project): adicionar issues da camada de fundacao" -m "Refs:
 - Consumes: `agrodigital.db.Base`, `agrodigital.db.SessionLocal`, variável `DATABASE_URL`.
 - Produces: fixture `db_session` e marker `integration` para as próximas tasks.
 
-- [ ] **Step 1: Escrever testes que ainda não passam**
+- [x] **Step 1: Escrever testes que ainda não passam**
 
 ```python
 from decimal import Decimal
@@ -148,28 +148,28 @@ def test_property_geometry_is_srid_4326_and_area_positive(db_session):
     assert srid == 4326
     assert area > 0
     assert property_.area_ha == pytest.approx(
-        Decimal(str(area_hectares(box(-43.9, -19.9, -43.8, -19.8)))),
+        Decimal(str(area)) / Decimal("10000"),
         rel=Decimal("0.01"),
     )
 ```
 
-- [ ] **Step 2: Rodar e confirmar falha por fixture/marker ausente**
+- [x] **Step 2: Rodar e confirmar falha por fixture/marker ausente**
 
 Run: `PYTHONPATH=apps/api/src:pipelines /tmp/opencode/venv/bin/python -m pytest apps/api/tests/integration -m integration -q`
 
 Expected: FAIL com `fixture 'db_session' not found`.
 
-- [ ] **Step 3: Implementar fixture e marker**
+- [x] **Step 3: Implementar fixture e marker**
 
-Em `apps/api/pyproject.toml`, registrar `markers = ["integration: requer PostGIS real"]` e `addopts = "-m 'not integration'"` para que `make test` não exija banco; o `-m integration` da linha de comando substitui o filtro. Em `conftest.py`, criar fixture `db_session` que lê `DATABASE_URL`, força host `localhost` com `make_url(...).set(host="localhost")`, cria um engine próprio, executa `Base.metadata.create_all`, yield `Session` e executa `Base.metadata.drop_all` no teardown. Aplicar `pytestmark = pytest.mark.integration` no módulo de teste; a ausência de PostGIS deve gerar erro de conexão, nunca skip.
+Em `apps/api/pyproject.toml`, registrar `markers = ["integration: requer PostGIS real"]` e `addopts = "-m 'not integration'"` para que `make test` não exija banco; o `-m integration` da linha de comando substitui o filtro. Em `conftest.py`, criar fixture `db_session` que exige `DATABASE_URL` com driver PostgreSQL, cria um schema único `test_<uuid>`, configura `search_path` com esse schema e `public` para PostGIS, executa `Base.metadata.create_all`, entrega a `Session` e remove apenas esse schema no teardown. Aplicar `pytestmark = pytest.mark.integration` no módulo de teste; a ausência de PostGIS deve gerar erro de conexão, nunca skip.
 
-- [ ] **Step 4: Subir banco e rodar teste**
+- [x] **Step 4: Subir banco e rodar teste**
 
 Run: `docker compose -f infra/docker-compose.yml up -d db && DATABASE_URL=postgresql+psycopg://agrodigital:change-me@localhost:5432/agrodigital PYTHONPATH=apps/api/src:pipelines /tmp/opencode/venv/bin/python -m pytest apps/api/tests/integration -m integration -q`
 
 Expected: `2 passed`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/api/tests/integration apps/api/pyproject.toml
@@ -190,7 +190,7 @@ git commit -m "test(api): validar PostGIS real e SRID 4326" -m "Refs: AGD-037, A
 - Consumes: GeoJSON mapping, sequência de registros de módulo fiscal.
 - Produces: `identify_municipality(geometry: Mapping[str, Any], municipalities: Mapping[str, Any]) -> dict[str, str] | None` e `resolve_fiscal_module(municipality: str, records: Sequence[Mapping[str, Any]]) -> dict[str, Any] | None`.
 
-- [ ] **Step 1: Escrever testes**
+- [x] **Step 1: Escrever testes**
 
 ```python
 import json
@@ -235,23 +235,23 @@ def test_resolve_fiscal_module_returns_traceable_simulated_value(fiscal_modules)
     assert result["simulated"] is True
 ```
 
-- [ ] **Step 2: Rodar e confirmar falha por módulo ausente**
+- [x] **Step 2: Rodar e confirmar falha por módulo ausente**
 
 Run: `PYTHONPATH=apps/api/src:pipelines /tmp/opencode/venv/bin/python -m pytest apps/api/tests/test_territory.py -q`
 
 Expected: FAIL com `ModuleNotFoundError: agrodigital.services.territory`.
 
-- [ ] **Step 3: Criar fixtures e implementar serviços**
+- [x] **Step 3: Criar fixtures e implementar serviços**
 
-`municipalities_mg.geojson` contém dois polígonos com `properties`: `Santa Barbara`/`MG`/`simulado` envolvendo `box(0, 0, 0.02, 0.02)` e `Outro Municipio`/`MG`/`simulado` envolvendo `box(0.03, 0, 0.05, 0.02)`. `fiscal_modules.json` contém `{"municipality": "Santa Barbara", "module_ha": 10.0, "source": "simulado", "observed_at": "2026-11-27", "simulated": true}`. `identify_municipality` usa `shapely.geometry.shape(...).intersects(...)` e retorna `None` quando nenhum feature contém o polígono.
+`municipalities_mg.geojson` contém dois polígonos com `properties`: `Santa Barbara`/`MG`/`simulado` envolvendo `box(0, 0, 0.02, 0.02)` e `Outro Municipio`/`MG`/`simulado` envolvendo `box(0.03, 0, 0.05, 0.02)`, ambos com `observed_at`. `fiscal_modules.json` contém registros com `state`, incluindo homônimos `Santa Barbara` em MG e SP, identificados como simulados. `identify_municipality` prioriza o município que contém a geometria (`method="contains"`, `confidence=1.0`); se nenhum contiver, escolhe a maior área de interseção com desempate por nome (`method="largest_intersection"`, `confidence` igual à fração da área da geometria alvo, ou `None` sem área calculável), retornando `None` quando não há interseção.
 
-- [ ] **Step 4: Rodar teste**
+- [x] **Step 4: Rodar teste**
 
 Run: `PYTHONPATH=apps/api/src:pipelines /tmp/opencode/venv/bin/python -m pytest apps/api/tests/test_territory.py -q`
 
 Expected: `3 passed`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/api/src/agrodigital/services/territory.py apps/api/src/agrodigital/data/fiscal_modules.json apps/api/src/agrodigital/data/municipalities_mg.geojson apps/api/tests/test_territory.py
@@ -270,7 +270,7 @@ git commit -m "feat(api): identificar municipio e modulo fiscal simulado" -m "Re
 - Consumes: `identify_municipality`, `resolve_fiscal_module`, fixture `db_session`.
 - Produces: `POST /api/v1/properties` preenche `municipality`, `state` e `fiscal_module_ha` quando há dados disponíveis.
 
-- [ ] **Step 1: Escrever teste de integração**
+- [x] **Step 1: Escrever teste de integração**
 
 ```python
 import json
@@ -326,23 +326,23 @@ def test_create_property_fills_municipality_and_fiscal_module(db_session, monkey
     assert Decimal(str(response.json()["fiscal_module_ha"])) == Decimal("10.0")
 ```
 
-- [ ] **Step 2: Rodar e confirmar falha**
+- [x] **Step 2: Rodar e confirmar falha**
 
 Run: `docker compose -f infra/docker-compose.yml up -d db && DATABASE_URL=postgresql+psycopg://agrodigital:change-me@localhost:5432/agrodigital PYTHONPATH=apps/api/src:pipelines /tmp/opencode/venv/bin/python -m pytest apps/api/tests/integration/test_property_territory.py -m integration -q`
 
 Expected: FAIL com `AttributeError` indicando que `agrodigital.routers.properties` não possui `reference_municipalities`.
 
-- [ ] **Step 3: Implementar no router**
+- [x] **Step 3: Implementar no router**
 
-Definir `reference_municipalities() -> Mapping[str, Any]` e `reference_fiscal_modules() -> list[Mapping[str, Any]]` no módulo do router, carregando `apps/api/src/agrodigital/data/municipalities_mg.geojson` e `apps/api/src/agrodigital/data/fiscal_modules.json` com `json.loads(Path(...).read_text())`; manter esses nomes como pontos de monkeypatch. Em `create_property`, chamar `identify_municipality(mapping(polygon), reference_municipalities())` quando `municipality`/`state` faltarem e `resolve_fiscal_module(municipality, reference_fiscal_modules())` quando `fiscal_module_ha` faltar. Preservar valores explícitos do payload; preencher `size_class` com `classify_fiscal_module(area, fiscal_module_ha)` quando o módulo resolvido existir.
+Definir `reference_municipalities() -> Mapping[str, Any]` e `reference_fiscal_modules() -> list[Mapping[str, Any]]` no módulo do router, carregando `apps/api/src/agrodigital/data/municipalities_mg.geojson` e `apps/api/src/agrodigital/data/fiscal_modules.json` com `json.loads(Path(...).read_text())`; manter esses nomes como pontos de monkeypatch. Em `create_property`, chamar `identify_municipality(mapping(polygon), reference_municipalities())` quando `municipality`/`state` faltarem e `resolve_fiscal_module(municipality, reference_fiscal_modules(), state)` com o estado efetivo quando `fiscal_module_ha` faltar. Preservar valores explícitos do payload, sem gerar sugestão para eles; registrar cada valor inferido como `TerritoryElement` com categoria estável, origem, data, método, confiança quando aplicável e `validation_status="pending"`, expondo-os em `PropertyRead.inferences` no POST, GET e listagem. Preencher `size_class` com `classify_fiscal_module(area, fiscal_module_ha)` quando o módulo resolvido existir.
 
-- [ ] **Step 4: Rodar teste e suíte completa**
+- [x] **Step 4: Rodar teste e suíte completa**
 
 Run: `DATABASE_URL=postgresql+psycopg://agrodigital:change-me@localhost:5432/agrodigital PYTHONPATH=apps/api/src:pipelines /tmp/opencode/venv/bin/python -m pytest apps/api/tests pipelines/tests -m "integration or not integration" -q`
 
-Expected: `26 passed`, incluindo os 3 testes de integração.
+Expected: `36 passed`, incluindo os 9 testes de integração.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/api/src/agrodigital/routers/properties.py apps/api/tests/integration/test_property_territory.py
@@ -362,17 +362,17 @@ git commit -m "feat(api): preencher territorio no cadastro da propriedade" -m "R
 - Consumes: comandos já usados por `Makefile`, `package.json`, Compose e `scripts/setup-github-project.sh`.
 - Produces: comandos e evidências esperadas para backend, PostGIS/GIS, Airflow, frontend, docs e board.
 
-- [ ] **Step 1: Mover `AGD-039` para `Em Andamento`**
+- [x] **Step 1: Mover `AGD-039` para `Em Andamento`**
 
 Run: `gh project item-edit 13 --owner @me --url <url-da-issue> --field Status --value "Em Andamento"`
 
 Expected: comando sem erro.
 
-- [ ] **Step 2: Escrever guia**
+- [x] **Step 2: Escrever guia**
 
 Incluir seções: Backend (`make lint`, `make typecheck`, `make test`), PostGIS/GIS (`docker compose up -d db`, `pytest -m integration`, seed simulado), Airflow (`docker compose up -d worker`, DAGs `ingest_sentinel`, `update_climate`, `compute_indicators`, verificação em `airflow dags list`), Frontend (`npm --prefix apps/web run lint/typecheck/test/build`), Docs (checagem de links relativos), Board (`gh project item-list 13 --owner @me`). Cada comando deve trazer a evidência esperada.
 
-- [ ] **Step 3: Verificar links**
+- [x] **Step 3: Verificar links**
 
 Run:
 
@@ -410,7 +410,7 @@ PY
 
 Expected: `avisos=0 erros=0`.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add docs/quality/guia-verificacao.md docs/README.md README.md
