@@ -1,0 +1,80 @@
+# Kanban do projeto
+
+## Colunas
+
+| Coluna | Propósito | Critério de entrada | Critério de saída |
+|---|---|---|---|
+| Backlog | Ideias e demandas ainda não priorizadas | Item descrito | Priorizado e entendido |
+| Pronto | Pronto para desenvolvimento | Critério de aceite, dependências e estimativa definidos | Puxado por alguém com capacidade |
+| Em Andamento | Implementação ativa | Dono atribuído, WIP disponível | PR/entrega pronta para revisão |
+| Revisão | Validação técnica/funcional | Código/docs/testes anexados | Aprovado ou retorna com ajustes |
+| Concluído | Entregue e aceito | Critérios atendidos e evidência registrada | Arquivado no marco/release |
+
+## Convenções de card
+
+| Campo | Obrigatório | Exemplo |
+|---|:---:|---|
+| ID | Sim | `MVP-03` |
+| Título | Sim | `Desenhar perímetro da propriedade` |
+| Tipo | Sim | feature, bug, doc, data, infra |
+| Descrição | Sim | Contexto e objetivo |
+| Critério de aceite | Sim | Lista verificável |
+| Dependências | Sim | `MVP-02`, fonte IBGE |
+| Estimativa | Sim | S/M/L ou semanas |
+| Dono | Em andamento | pessoa/time |
+| Evidência | Revisão/Concluído | PR, teste, screenshot, query |
+
+## WIP
+
+Decisão adotada para este scaffold: limite WIP por pessoa = 2 itens em `Em Andamento` e 2 em `Revisão`, porque a proposta prevê equipe pequena e risco de multitarefa.
+
+| Coluna | WIP sugerido (1 dev) | WIP sugerido (3 pessoas) |
+|---|---:|---:|
+| Em Andamento | 2 | 6 |
+| Revisão | 2 | 6 |
+
+## Definição de Pronto (DoR)
+
+Item só entra em `Pronto` quando:
+
+- Problema e valor estão claros.
+- Critério de aceite é testável.
+- Dependências externas identificadas.
+- Impacto em dados/LGPD/segurança avaliado.
+- Estimativa registrada.
+
+## Definição de Concluído (DoD)
+
+Item só vai para `Concluído` quando:
+
+- Implementação/documentação entregue.
+- Testes aplicáveis executados ou limitação registrada.
+- Rastreabilidade/dados de origem atualizados (se aplicável).
+- Revisão aprovada em PR, ou commit direto em `developer` explicitamente autorizado com verificações passando.
+- Evidência anexada ao card.
+
+## Milestones
+
+| Milestone | Escopo | Saída esperada |
+|---|---|---|
+| M1 - Especificação | Requisitos, arquitetura, protótipo, backlog MVP | MVP fechado |
+| M2 - Fundação geográfica | Mapa, PostGIS, perímetro, cadastro | Cadastro geográfico funcional |
+| M3 - Interpretação inicial | Ingestão, sugestões, validação | Sugestões rastreáveis |
+| M4 - Gestão operacional | Elementos internos, perfil produtivo, painel | Inventário MVP |
+| M5 - Inteligência inicial | Indicadores, clima, alertas básicos | Monitoramento inicial |
+| M6 - Piloto | Testes reais, métricas, relatório | Go/no-go para V2 |
+
+## Estado atual do board
+
+Situação conferida em 2026-11-27 após a sincronização do scaffold. Itens em `Em Andamento` possuem implementação parcial e ainda carecem do critério de aceite completo; itens em `Concluído` possuem evidência verificável no repositório.
+
+| Backlog | Pronto | Em Andamento | Revisão | Concluído |
+|---|---|---|---|---|
+| AGD-008, AGD-009, AGD-010, AGD-014, AGD-017, AGD-021, AGD-022, AGD-024 | - | AGD-001 a AGD-007 | - | AGD-031, AGD-032, AGD-034 |
+| AGD-025 a AGD-030, AGD-035, AGD-036 | - | AGD-011 a AGD-013, AGD-015, AGD-016, AGD-018 a AGD-020, AGD-023, AGD-033 | - | - |
+
+## Referências
+
+- [Roadmap](../roadmap.md)
+- [Estimativas](estimativas.md)
+- [Critérios de aceite](../quality/criterios-aceite.md)
