@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping
+from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -14,9 +15,14 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from agrodigital.db import get_db
-from agrodigital.models import Property, User
+from agrodigital.models import Property, TerritoryElement, User
 from agrodigital.routers.auth import get_current_user
-from agrodigital.schemas import PropertyCreate, PropertyList, PropertyRead
+from agrodigital.schemas import (
+    PropertyCreate,
+    PropertyList,
+    PropertyRead,
+    TerritoryElementRead,
+)
 from agrodigital.services.classification import classify_fiscal_module
 from agrodigital.services.geometry import (
     area_hectares,
@@ -26,6 +32,12 @@ from agrodigital.services.geometry import (
 from agrodigital.services.territory import identify_municipality, resolve_fiscal_module
 
 router = APIRouter(prefix="/properties", tags=["properties"])
+
+INFERENCE_CATEGORIES = (
+    "municipality_inference",
+    "state_inference",
+    "fiscal_module_inference",
+)
 
 
 def reference_municipalities() -> Mapping[str, Any]:
@@ -40,6 +52,61 @@ def reference_fiscal_modules() -> list[Mapping[str, Any]]:
 
 def _geojson(value: Any) -> dict[str, Any]:
     return dict(mapping(to_shape(value)))
+
+
+def _inference_spec(
+    category: str,
+    name: str,
+    source: str,
+    observed_at: str | None,
+    detection_method: str,
+    detected_at: datetime,
+    confidence: float | None = None,
+    **extra: Any,
+) -> dict[str, Any]:
+    return {
+        "category": category,
+        "name": name,
+        "attributes": {
+            "source": source,
+            "observed_at": observed_at,
+            "simulated": source == "simulado",
+            "inferred_at": detected_at.isoformat(),
+            **extra,
+        },
+        "confidence": Decimal(str(confidence)) if confidence is not None else None,
+        "detection_method": detection_method,
+        "observed_at": detected_at,
+        "validation_status": "pending",
+    }
+
+
+def _element_read(value: TerritoryElement) -> TerritoryElementRead:
+    return TerritoryElementRead(
+        id=value.id,
+        property_id=value.property_id,
+        source_id=value.source_id,
+        category=value.category,
+        name=value.name,
+        geometry=_geojson(value.geometry),
+        attributes=value.attributes,
+        confidence=value.confidence,
+        detection_method=value.detection_method,
+        observed_at=value.observed_at,
+        validation_status=value.validation_status,
+        created_at=value.created_at,
+    )
+
+
+def _inferences(value: Property) -> list[TerritoryElementRead]:
+    return sorted(
+        (
+            _element_read(item)
+            for item in value.elements
+            if item.category in INFERENCE_CATEGORIES
+        ),
+        key=lambda item: item.category,
+    )
 
 
 def _property_read(value: Property) -> PropertyRead:
@@ -58,6 +125,7 @@ def _property_read(value: Property) -> PropertyRead:
         geometry_source=value.geometry_source,
         validation_status=value.validation_status,
         created_at=value.created_at,
+        inferences=_inferences(value),
     )
 
 
@@ -89,18 +157,57 @@ def create_property(
     polygon = validate_polygon(payload.geometry)
     area = area_hectares(polygon)
     perimeter = perimeter_meters(polygon)
+    detected_at = datetime.now(timezone.utc)
+    inference_specs: list[dict[str, Any]] = []
     municipality = payload.municipality
     state = payload.state
     if municipality is None or state is None:
         territory = identify_municipality(mapping(polygon), reference_municipalities())
         if territory is not None:
-            municipality = municipality or territory["name"]
-            state = state or territory["state"]
+            if municipality is None:
+                municipality = territory["name"]
+                inference_specs.append(
+                    _inference_spec(
+                        "municipality_inference",
+                        municipality,
+                        territory["source"],
+                        territory["observed_at"],
+                        territory["method"],
+                        detected_at,
+                        territory.get("confidence"),
+                        value=municipality,
+                    )
+                )
+            if state is None:
+                state = territory["state"]
+                inference_specs.append(
+                    _inference_spec(
+                        "state_inference",
+                        state,
+                        territory["source"],
+                        territory["observed_at"],
+                        territory["method"],
+                        detected_at,
+                        territory.get("confidence"),
+                        value=state,
+                    )
+                )
     fiscal_module_ha = payload.fiscal_module_ha
     if fiscal_module_ha is None and municipality is not None:
-        record = resolve_fiscal_module(municipality, reference_fiscal_modules())
+        record = resolve_fiscal_module(municipality, reference_fiscal_modules(), state)
         if record is not None:
             fiscal_module_ha = Decimal(str(record["module_ha"]))
+            inference_specs.append(
+                _inference_spec(
+                    "fiscal_module_inference",
+                    str(fiscal_module_ha),
+                    str(record["source"]),
+                    str(record["observed_at"]) if record.get("observed_at") else None,
+                    "fiscal_module_lookup",
+                    detected_at,
+                    value=str(fiscal_module_ha),
+                )
+            )
     size_class = None
     if fiscal_module_ha is not None:
         size_class = classify_fiscal_module(area, fiscal_module_ha)
@@ -119,6 +226,15 @@ def create_property(
         validation_status="validated",
     )
     session.add(property_)
+    session.flush()
+    for spec in inference_specs:
+        session.add(
+            TerritoryElement(
+                property_id=property_.id,
+                geometry=from_shape(polygon, srid=4326),
+                **spec,
+            )
+        )
     session.commit()
     session.refresh(property_)
     return _property_read(property_)
