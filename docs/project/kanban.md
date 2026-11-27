@@ -66,12 +66,11 @@ Item só vai para `Concluído` quando:
 
 ## Estado atual do board
 
-Situação conferida em 2026-11-27 após a sincronização do scaffold. Itens em `Em Andamento` possuem implementação parcial e ainda carecem do critério de aceite completo; itens em `Concluído` possuem evidência verificável no repositório.
+Situação conferida em 2026-11-27 via `gh project item-list 13 --owner @me --limit 100 --format json`, após o registro de `AGD-037` a `AGD-042` e a sincronização do board. Total de 42 itens. Itens em `Em Andamento` desta camada possuem implementação pendente; itens em `Concluído` possuem evidência verificável no repositório.
 
 | Backlog | Pronto | Em Andamento | Revisão | Concluído |
 |---|---|---|---|---|
-| AGD-008, AGD-009, AGD-010, AGD-014, AGD-017, AGD-021, AGD-022, AGD-024 | - | AGD-001 a AGD-007 | - | AGD-031, AGD-032, AGD-034 |
-| AGD-025 a AGD-030, AGD-035, AGD-036 | - | AGD-011 a AGD-013, AGD-015, AGD-016, AGD-018 a AGD-020, AGD-023, AGD-033 | - | - |
+| AGD-010, AGD-014, AGD-017, AGD-021, AGD-022, AGD-024, AGD-025 a AGD-030, AGD-035, AGD-036, AGD-041, AGD-042 | AGD-039 | AGD-001 a AGD-009, AGD-011 a AGD-013, AGD-015, AGD-016, AGD-018 a AGD-020, AGD-023, AGD-033, AGD-037, AGD-038, AGD-040 | - | AGD-031, AGD-032, AGD-034 |
 
 ## Referências
 
