@@ -35,6 +35,8 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+markers = ["integration: requer PostGIS real"]
+addopts = "-m 'not integration'"
 
 [tool.ruff]
 line-length = 88
