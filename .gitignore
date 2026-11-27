@@ -16,6 +16,9 @@ venv/
 htmlcov/
 node_modules/
 data/
+!apps/api/src/agrodigital/data/
+!apps/api/src/agrodigital/data/fiscal_modules.json
+!apps/api/src/agrodigital/data/municipalities_mg.geojson
 *.parquet
 *.tif
 *.tiff
