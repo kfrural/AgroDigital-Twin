@@ -1,7 +1,16 @@
 [
   {
     "municipality": "Santa Barbara",
+    "state": "MG",
     "module_ha": 10.0,
+    "source": "simulado",
+    "observed_at": "2026-11-27",
+    "simulated": true
+  },
+  {
+    "municipality": "Santa Barbara",
+    "state": "SP",
+    "module_ha": 20.0,
     "source": "simulado",
     "observed_at": "2026-11-27",
     "simulated": true

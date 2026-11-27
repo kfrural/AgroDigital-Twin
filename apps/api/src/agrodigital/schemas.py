@@ -81,6 +81,21 @@ class PropertyCreate(BaseModel):
         return validate_geometry_payload(value)
 
 
+class TerritoryElementRead(ORMModel):
+    id: UUID
+    property_id: UUID
+    source_id: UUID | None
+    category: str
+    name: str | None
+    geometry: GeometryPayload
+    attributes: dict[str, Any]
+    confidence: Decimal | None
+    detection_method: str | None
+    observed_at: datetime | None
+    validation_status: str
+    created_at: datetime
+
+
 class PropertyRead(ORMModel):
     id: UUID
     owner_id: UUID
@@ -96,6 +111,7 @@ class PropertyRead(ORMModel):
     geometry_source: str
     validation_status: str
     created_at: datetime
+    inferences: list[TerritoryElementRead] = Field(default_factory=list)
 
 
 class PropertyList(RootModel[list[PropertyRead]]):
@@ -116,21 +132,6 @@ class TerritoryElementCreate(BaseModel):
     @classmethod
     def check_geometry(cls, value: GeometryPayload) -> GeometryPayload:
         return validate_geometry_payload(value)
-
-
-class TerritoryElementRead(ORMModel):
-    id: UUID
-    property_id: UUID
-    source_id: UUID | None
-    category: str
-    name: str | None
-    geometry: GeometryPayload
-    attributes: dict[str, Any]
-    confidence: Decimal | None
-    detection_method: str | None
-    observed_at: datetime | None
-    validation_status: str
-    created_at: datetime
 
 
 class TerritoryElementList(RootModel[list[TerritoryElementRead]]):
