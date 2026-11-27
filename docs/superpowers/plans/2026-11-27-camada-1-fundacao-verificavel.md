@@ -338,7 +338,7 @@ Definir `reference_municipalities() -> Mapping[str, Any]` e `reference_fiscal_mo
 
 - [ ] **Step 4: Rodar teste e suíte completa**
 
-Run: `DATABASE_URL=postgresql+psycopg://agrodigital:change-me@localhost:5432/agrodigital PYTHONPATH=apps/api/src:pipelines /tmp/opencode/venv/bin/python -m pytest apps/api/tests -m "integration or not integration" -q`
+Run: `DATABASE_URL=postgresql+psycopg://agrodigital:change-me@localhost:5432/agrodigital PYTHONPATH=apps/api/src:pipelines /tmp/opencode/venv/bin/python -m pytest apps/api/tests pipelines/tests -m "integration or not integration" -q`
 
 Expected: `26 passed`, incluindo os 3 testes de integração.
 
