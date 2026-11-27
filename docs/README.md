@@ -51,6 +51,7 @@
 - [Plano de monitoramento e clima](../docs/superpowers/plans/2026-11-27-monitoramento-e-clima.md)
 - [Plano de simulação e sensores](../docs/superpowers/plans/2026-11-27-simulacao-e-sensores.md)
 - [Plano do piloto em Minas Gerais](../docs/superpowers/plans/2026-11-27-piloto-mg.md)
+- [Plano da camada 1 — fundação verificável](../docs/superpowers/plans/2026-11-27-camada-1-fundacao-verificavel.md)
 
 ## Projeto
 
