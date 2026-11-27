@@ -1,0 +1,47 @@
+name: Relatório de bug
+description: Registre um comportamento incorreto ou uma regressão
+title: "[Bug]: "
+labels:
+  - tipo:bug
+body:
+  - type: markdown
+    attributes:
+      value: Descreva o problema com dados suficientes para reproduzi-lo.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área afetada
+      options:
+        - Backend
+        - Frontend
+        - Dados
+        - Geo
+        - Docs
+    validations:
+      required: true
+  - type: textarea
+    id: comportamento
+    attributes:
+      label: Comportamento observado
+      description: O que aconteceu e o que era esperado.
+    validations:
+      required: true
+  - type: textarea
+    id: reproducao
+    attributes:
+      label: Passos para reproduzir
+      placeholder: 1. Abrir a propriedade; 2. Desenhar o perímetro; 3. Observar o erro
+    validations:
+      required: true
+  - type: input
+    id: contexto
+    attributes:
+      label: Contexto
+      description: Versão navegador sistema operacional e data do dado utilizado.
+  - type: textarea
+    id: criterio
+    attributes:
+      label: Critério de aceite para a correção
+      description: Como confirmar que o bug foi resolvido.
+    validations:
+      required: true
