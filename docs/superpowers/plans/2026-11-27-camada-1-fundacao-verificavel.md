@@ -330,7 +330,7 @@ def test_create_property_fills_municipality_and_fiscal_module(db_session, monkey
 
 Run: `docker compose -f infra/docker-compose.yml up -d db && DATABASE_URL=postgresql+psycopg://agrodigital:change-me@localhost:5432/agrodigital PYTHONPATH=apps/api/src:pipelines /tmp/opencode/venv/bin/python -m pytest apps/api/tests/integration/test_property_territory.py -m integration -q`
 
-Expected: FAIL com `AssertionError` no município.
+Expected: FAIL com `AttributeError` indicando que `agrodigital.routers.properties` não possui `reference_municipalities`.
 
 - [ ] **Step 3: Implementar no router**
 
