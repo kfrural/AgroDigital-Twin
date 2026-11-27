@@ -1,0 +1,78 @@
+# Documentação do AgroDigital Twin
+
+Índice navegável da documentação do projeto AgroDigital Twin, baseado na [proposta do projeto](../proposta.md).
+
+## Produto
+
+- [Visão geral](product/visao-geral.md)
+- [Escopo do MVP](product/escopo-mvp.md)
+- [Personas e perfis](product/personas-e-perfis.md)
+- [Fluxos principais](product/fluxos.md)
+
+## Arquitetura
+
+- [Visão arquitetural](architecture/visao-arquitetural.md)
+- [Stack tecnológica](architecture/stack-tecnologica.md)
+- [Modelo de dados](architecture/modelo-dados.md)
+- [API do MVP](architecture/api.md)
+- [Segurança e LGPD](architecture/seguranca-lgpd.md)
+
+## Dados
+
+- [Fontes de dados](data/fontes-dados.md)
+- [Dicionário de indicadores](data/dicionario-indicadores.md)
+- [Qualidade e rastreabilidade](data/qualidade-rastreabilidade.md)
+
+## Operações
+
+- [Instalação local](operations/instalacao.md)
+- [Configuração](operations/configuracao.md)
+- [Deploy](operations/deploy.md)
+- [Monitoramento](operations/monitoramento.md)
+- [Runbook](operations/runbook.md)
+
+## Qualidade
+
+- [Plano de testes](quality/plano-testes.md)
+- [Validação científica](quality/validacao-cientifica.md)
+- [Critérios de aceite](quality/criterios-aceite.md)
+
+## Decisões arquiteturais
+
+- [ADR 0001 - Web responsiva primeiro](decisions/0001-web-responsiva-primeiro.md)
+- [ADR 0002 - PostGIS como núcleo](decisions/0002-postgis-como-nucleo.md)
+- [ADR 0003 - IA incremental e validada](decisions/0003-ia-incremental-e-validada.md)
+- [ADR 0004 - Branch developer como integração](decisions/0004-branch-developer.md)
+
+## Spec e planos
+
+- [Design doc do MVP](../docs/superpowers/specs/2026-11-27-agrodigital-twin-mvp-design.md)
+- [Plano de implementação do MVP](../docs/superpowers/plans/2026-11-27-agrodigital-twin-mvp.md)
+- [Plano de monitoramento e clima](../docs/superpowers/plans/2026-11-27-monitoramento-e-clima.md)
+- [Plano de simulação e sensores](../docs/superpowers/plans/2026-11-27-simulacao-e-sensores.md)
+- [Plano do piloto em Minas Gerais](../docs/superpowers/plans/2026-11-27-piloto-mg.md)
+
+## Projeto
+
+- [Roadmap](roadmap.md)
+- [Kanban](project/kanban.md)
+- [Estimativas](project/estimativas.md)
+
+## Processo
+
+- [Padrões de Git, commit e push](processo/padroes-git.md)
+- [README do repositório](../README.md)
+- [Licença MIT](../LICENSE)
+
+## Referência
+
+- [Glossário](glossario.md)
+- [Contribuindo](contribuindo.md)
+
+## Escopo desta documentação
+
+Esta documentação descreve o produto proposto e o scaffold técnico inicial. Itens não decididos na proposta são marcados explicitamente como `Decisão adotada para este scaffold: ...`, com justificativa curta. A proposta permanece como fonte primária: [proposta.md](../proposta.md).
+
+`Decisão adotada para este scaffold: usar licença MIT para o código versionado.` Motivo: a proposta não define licença de repositório; licenças de fontes de dados externas continuam sendo avaliadas separadamente.
+
+Pendência: criar a wiki do GitHub ao final da configuração do repositório, derivando seu conteúdo desta documentação versionada para evitar divergência.
