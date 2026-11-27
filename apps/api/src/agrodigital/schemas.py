@@ -1,0 +1,211 @@
+from __future__ import annotations
+
+from datetime import datetime
+from decimal import Decimal
+from typing import Any, Literal
+from uuid import UUID
+
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    RootModel,
+    field_validator,
+    model_validator,
+)
+
+GeometryPayload = dict[str, Any]
+
+ALLOWED_GEOMETRY_TYPES = {
+    "Polygon",
+    "MultiPolygon",
+    "Point",
+    "MultiPoint",
+    "LineString",
+    "MultiLineString",
+    "GeometryCollection",
+}
+
+
+def validate_geometry_payload(value: GeometryPayload) -> GeometryPayload:
+    geometry_type = value.get("type")
+    if geometry_type not in ALLOWED_GEOMETRY_TYPES:
+        raise ValueError("Unsupported GeoJSON geometry type")
+    if geometry_type != "GeometryCollection" and "coordinates" not in value:
+        raise ValueError("GeoJSON geometry requires coordinates")
+    if geometry_type == "GeometryCollection" and "geometries" not in value:
+        raise ValueError("GeometryCollection requires geometries")
+    return value
+
+
+class ORMModel(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+
+class UserCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=128)
+
+
+class UserRead(ORMModel):
+    id: UUID
+    name: str
+    email: EmailStr
+    is_active: bool
+    created_at: datetime
+
+
+class UserList(RootModel[list[UserRead]]):
+    pass
+
+
+class Token(BaseModel):
+    access_token: str
+    token_type: Literal["bearer"] = "bearer"
+
+
+class PropertyCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=160)
+    geometry: GeometryPayload
+    municipality: str | None = Field(default=None, max_length=120)
+    state: str | None = Field(default=None, pattern=r"^[A-Z]{2}$")
+    fiscal_module_ha: Decimal | None = Field(default=None, gt=0)
+    activities: list[str] = Field(default_factory=list)
+    geometry_source: str = Field(default="user_drawing", max_length=80)
+
+    @field_validator("geometry")
+    @classmethod
+    def check_geometry(cls, value: GeometryPayload) -> GeometryPayload:
+        return validate_geometry_payload(value)
+
+
+class PropertyRead(ORMModel):
+    id: UUID
+    owner_id: UUID
+    name: str
+    geometry: GeometryPayload
+    area_ha: Decimal
+    perimeter_m: Decimal
+    municipality: str | None
+    state: str | None
+    fiscal_module_ha: Decimal | None
+    size_class: str | None
+    activities: list[str]
+    geometry_source: str
+    validation_status: str
+    created_at: datetime
+
+
+class PropertyList(RootModel[list[PropertyRead]]):
+    pass
+
+
+class TerritoryElementCreate(BaseModel):
+    category: str = Field(min_length=1, max_length=64)
+    name: str | None = Field(default=None, max_length=120)
+    geometry: GeometryPayload
+    attributes: dict[str, Any] = Field(default_factory=dict)
+    source_id: UUID | None = None
+    confidence: float | None = Field(default=None, ge=0, le=1)
+    detection_method: str | None = Field(default=None, max_length=80)
+    observed_at: datetime | None = None
+
+    @field_validator("geometry")
+    @classmethod
+    def check_geometry(cls, value: GeometryPayload) -> GeometryPayload:
+        return validate_geometry_payload(value)
+
+
+class TerritoryElementRead(ORMModel):
+    id: UUID
+    property_id: UUID
+    source_id: UUID | None
+    category: str
+    name: str | None
+    geometry: GeometryPayload
+    attributes: dict[str, Any]
+    confidence: Decimal | None
+    detection_method: str | None
+    observed_at: datetime | None
+    validation_status: str
+    created_at: datetime
+
+
+class TerritoryElementList(RootModel[list[TerritoryElementRead]]):
+    pass
+
+
+class IndicatorCreate(BaseModel):
+    element_id: UUID | None = None
+    source_id: UUID | None = None
+    code: str = Field(min_length=1, max_length=64)
+    value: float
+    unit: str = Field(min_length=1, max_length=16)
+    period_start: datetime | None = None
+    period_end: datetime | None = None
+    method: str | None = Field(default=None, max_length=120)
+
+    @model_validator(mode="after")
+    def check_period(self) -> IndicatorCreate:
+        if (
+            self.period_start is not None
+            and self.period_end is not None
+            and self.period_end < self.period_start
+        ):
+            raise ValueError("period_end must be greater than or equal to period_start")
+        return self
+
+
+class IndicatorRead(ORMModel):
+    id: UUID
+    property_id: UUID
+    element_id: UUID | None
+    source_id: UUID | None
+    code: str
+    value: float
+    unit: str
+    period_start: datetime | None
+    period_end: datetime | None
+    method: str | None
+    computed_at: datetime
+    validation_status: str
+    created_at: datetime
+
+
+class IndicatorList(RootModel[list[IndicatorRead]]):
+    pass
+
+
+class AlertCreate(BaseModel):
+    element_id: UUID | None = None
+    kind: str = Field(min_length=1, max_length=64)
+    severity: Literal["info", "warning", "critical"]
+    title: str = Field(min_length=1, max_length=160)
+    description: str = Field(min_length=1, max_length=2000)
+    evidence: dict[str, Any] = Field(default_factory=dict)
+    confidence: float | None = Field(default=None, ge=0, le=1)
+    observed_at: datetime | None = None
+    recommended_action: str | None = Field(default=None, max_length=2000)
+
+
+class AlertRead(ORMModel):
+    id: UUID
+    property_id: UUID
+    element_id: UUID | None
+    kind: str
+    severity: str
+    title: str
+    description: str
+    evidence: dict[str, Any]
+    confidence: Decimal | None
+    observed_at: datetime | None
+    status: str
+    recommended_action: str | None
+    validation_status: str
+    created_at: datetime
+
+
+class AlertList(RootModel[list[AlertRead]]):
+    pass
