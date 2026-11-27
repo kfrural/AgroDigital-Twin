@@ -110,7 +110,7 @@ npm --prefix apps/web run test -- --run
 npm --prefix apps/web run build
 ```
 
-O build do frontend pode emitir aviso de chunk grande; isso não invalida o build, mas deve ser acompanhado quando o bundle crescer.
+O build do frontend pode emitir aviso de chunk grande; isso não invalida o build, mas deve ser acompanhado quando o bundle crescer. O guia detalhado por camada, incluindo PostGIS, Airflow e board, está em [docs/quality/guia-verificacao.md](docs/quality/guia-verificacao.md).
 
 ## Como contribuir
 
