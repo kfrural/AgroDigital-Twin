@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import json
+from collections.abc import Mapping
 from decimal import Decimal
+from pathlib import Path
 from typing import Any
 from uuid import UUID
 
@@ -20,8 +23,19 @@ from agrodigital.services.geometry import (
     perimeter_meters,
     validate_polygon,
 )
+from agrodigital.services.territory import identify_municipality, resolve_fiscal_module
 
 router = APIRouter(prefix="/properties", tags=["properties"])
+
+
+def reference_municipalities() -> Mapping[str, Any]:
+    path = Path(__file__).parents[1] / "data/municipalities_mg.geojson"
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def reference_fiscal_modules() -> list[Mapping[str, Any]]:
+    path = Path(__file__).parents[1] / "data/fiscal_modules.json"
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def _geojson(value: Any) -> dict[str, Any]:
@@ -75,18 +89,30 @@ def create_property(
     polygon = validate_polygon(payload.geometry)
     area = area_hectares(polygon)
     perimeter = perimeter_meters(polygon)
+    municipality = payload.municipality
+    state = payload.state
+    if municipality is None or state is None:
+        territory = identify_municipality(mapping(polygon), reference_municipalities())
+        if territory is not None:
+            municipality = municipality or territory["name"]
+            state = state or territory["state"]
+    fiscal_module_ha = payload.fiscal_module_ha
+    if fiscal_module_ha is None and municipality is not None:
+        record = resolve_fiscal_module(municipality, reference_fiscal_modules())
+        if record is not None:
+            fiscal_module_ha = Decimal(str(record["module_ha"]))
     size_class = None
-    if payload.fiscal_module_ha is not None:
-        size_class = classify_fiscal_module(area, payload.fiscal_module_ha)
+    if fiscal_module_ha is not None:
+        size_class = classify_fiscal_module(area, fiscal_module_ha)
     property_ = Property(
         owner_id=current_user.id,
         name=payload.name,
         geometry=from_shape(polygon, srid=4326),
         area_ha=Decimal(str(area)),
         perimeter_m=Decimal(str(perimeter)),
-        municipality=payload.municipality,
-        state=payload.state,
-        fiscal_module_ha=payload.fiscal_module_ha,
+        municipality=municipality,
+        state=state,
+        fiscal_module_ha=fiscal_module_ha,
         size_class=size_class,
         activities=payload.activities,
         geometry_source=payload.geometry_source,
