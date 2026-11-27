@@ -20,6 +20,7 @@ data/
 *.tif
 *.tiff
 *.log
+*.tsbuildinfo
 .DS_Store
 .idea/
 .vscode/
