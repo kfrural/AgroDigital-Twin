@@ -5,11 +5,20 @@ export type GeoJsonGeometry = {
 
 export type Property = {
   id: string;
+  owner_id: string;
   name: string;
-  municipality: string;
-  areaHa: number;
-  activities: string[];
   geometry: GeoJsonGeometry;
+  area_ha: number;
+  perimeter_m: number;
+  municipality: string | null;
+  state: string | null;
+  fiscal_module_ha: number | null;
+  size_class: string | null;
+  activities: string[];
+  geometry_source: string;
+  validation_status: string;
+  created_at: string;
+  inferences: TerritoryElement[];
 };
 
 export type TerritoryElement = {

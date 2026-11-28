@@ -77,7 +77,7 @@ export default function HomePage() {
     <div className="page-grid">
       <div className="stack">
         <Dashboard
-          areaHa={visibleProperties.reduce((sum, property) => sum + property.areaHa, 0)}
+          areaHa={visibleProperties.reduce((sum, property) => sum + property.area_ha, 0)}
           elementsCount={suggestions.length}
           activitiesCount={new Set(visibleProperties.flatMap((property) => property.activities)).size}
           alerts={SAMPLE_ALERTS}

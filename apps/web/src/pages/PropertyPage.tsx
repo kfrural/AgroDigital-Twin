@@ -31,7 +31,7 @@ export default function PropertyPage() {
   return (
     <div className="stack">
       <Dashboard
-        areaHa={property.areaHa}
+        areaHa={property.area_ha}
         elementsCount={0}
         activitiesCount={property.activities.length}
         alerts={EMPTY_ALERTS}
