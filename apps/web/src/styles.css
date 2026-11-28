@@ -222,6 +222,71 @@ select {
   align-items: center;
 }
 
+.location-search {
+  display: grid;
+  gap: 0.7rem;
+  border-left: 3px solid var(--accent);
+}
+
+.search-form {
+  display: flex;
+  gap: 0.5rem;
+  align-items: end;
+}
+
+.search-form .field {
+  flex: 1;
+}
+
+.search-form input:focus-visible,
+.search-result:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.search-status {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.search-status.error {
+  color: var(--danger);
+}
+
+.search-results {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.search-result {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  align-items: baseline;
+  text-align: left;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fbfcfa;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.search-result:hover {
+  border-color: var(--accent);
+}
+
+.search-meta {
+  color: var(--muted);
+  white-space: nowrap;
+  font-size: 0.78rem;
+}
+
 .status {
   padding: 0.75rem 1rem;
   border-radius: 8px;
@@ -256,6 +321,16 @@ select {
 
   .button {
     width: 100%;
+  }
+
+  .search-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .search-result {
+    flex-direction: column;
+    gap: 0.2rem;
   }
 
   .map-toolbar .button,
