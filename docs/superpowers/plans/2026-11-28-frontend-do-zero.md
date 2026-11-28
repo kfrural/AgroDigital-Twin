@@ -37,7 +37,8 @@
 ### Task 1: Base do cliente e identidade visual
 
 **Files:**
-- Create: `apps/web/src/lib/api.ts`, `apps/web/src/lib/auth.ts`, `apps/web/src/lib/schemas.ts`, `apps/web/src/types/api.ts`
+- Modify: `apps/web/src/lib/api.ts`, `apps/web/src/lib/auth.ts`, `apps/web/src/types/api.ts`
+- Create: `apps/web/src/lib/schemas.ts`
 - Modify: `apps/web/package.json`, `apps/web/vite.config.ts`, `apps/web/index.html`, `apps/web/src/env.d.ts`, `apps/web/src/main.tsx`
 - Create: `apps/web/src/styles/tokens.css`, `apps/web/src/styles/app.css`
 - Delete: `apps/web/src/styles.css`, `apps/web/src/components/Dashboard.tsx`, `apps/web/src/components/SuggestionReview.tsx`, `apps/web/src/components/LayerPanel.tsx`
