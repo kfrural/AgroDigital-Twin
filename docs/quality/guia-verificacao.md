@@ -63,7 +63,7 @@ make airflow-smoke
 
 Evidências esperadas:
 
-- `make dev-up`: serviços ativos e saudáveis, incluindo `db`, `minio`, `api`, `web`, `nginx`, `worker` e `airflow-webserver`.
+- `make dev-up`: serviços ativos e saudáveis, incluindo `db`, `minio`, `api`, `web`, `nginx`, `worker` e `airflow-webserver`; `airflow-init` termina com sucesso antes de `worker` e `airflow-webserver`.
 - `curl -fsS http://localhost:8082/health`: resposta HTTP `200` da UI do Airflow.
 - `airflow version`: `2.11.2` na faixa `>=2.9,<3`.
 - `airflow dags list`: DAGs `ingest_sentinel`, `update_climate` e `compute_indicators` aparecem registradas.

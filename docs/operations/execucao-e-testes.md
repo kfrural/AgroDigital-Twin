@@ -86,6 +86,7 @@ Serviços esperados:
 |---|---|
 | `db` | PostgreSQL 16 com PostGIS 3.4 |
 | `api` | API FastAPI |
+| `airflow-init` | Migração única do metadata database do Airflow |
 | `worker` | Scheduler do Airflow com as DAGs de pipelines |
 | `airflow-webserver` | UI e API do Airflow com healthcheck HTTP |
 | `web` | Frontend React/Vite |
