@@ -159,30 +159,27 @@ make typecheck PYTHON=.venv/bin/python
 make test PYTHON=.venv/bin/python
 ```
 
-Resultados esperados:
+Resultados observados na verificação da AGD-051:
 
 - `lint`: `All checks passed!`.
 - `typecheck`: `Success: no issues found in 23 source files`.
-- `test`: suíte padrão sem integração, com `27 passed, 10 deselected`.
+- `test`: `28 passed, 4 skipped, 17 deselected in 0.04s`.
 
 Se o interpretador da venv não for informado, o `Makefile` usa `python3` do sistema, que não tem Ruff, Mypy nem as dependências instaladas. Nesse caso, os comandos falham com `No module named ruff` ou erro semelhante.
 
 ### Integração com PostGIS real
 
-Os testes de integração exigem `DATABASE_URL` com driver PostgreSQL e não herdam automaticamente o valor interno do Compose:
+Os testes de integração exigem `DATABASE_URL` com driver PostgreSQL e não herdam automaticamente o valor interno do Compose (`db:5432`). A URL do `.env` precisa ser reescrita para `localhost` e para a porta publicada do banco. Ao recompor a URL com SQLAlchemy, use `render_as_string(hide_password=False)`: a representação padrão de `make_url` mascara a senha como `***`, o que causa `password authentication failed`.
 
 ```bash
-export DATABASE_URL="postgresql+psycopg://agrodigital:change-me@localhost:15432/agrodigital"
-PYTHONPATH=apps/api/src:pipelines .venv/bin/python -m pytest apps/api/tests pipelines/tests -m integration
-PYTHONPATH=apps/api/src:pipelines .venv/bin/python -m pytest apps/api/tests pipelines/tests -m ""
+set -a; . .env; set +a
+export DATABASE_URL=$(.venv/bin/python -c "from sqlalchemy.engine import make_url; import os; print(make_url(os.environ['DATABASE_URL']).set(host='localhost', port=15432).render_as_string(hide_password=False))")
+PYTHONPATH=apps/api/src:pipelines .venv/bin/python -m pytest apps/api/tests/integration/test_property_management.py -q -o addopts=''
 ```
 
-Resultados esperados:
+Resultado observado na verificação da AGD-051: `7 passed in 1.10s` (reexecução final: `7 passed in 1.01s`). Não imprimir a URL nem a senha no terminal compartilhado ou em relatórios.
 
-- somente integração: testes com PostGIS real aprovados;
-- suíte completa: `37 passed`.
-
-Cada teste de integração cria um schema exclusivo `test_<uuid>` e remove apenas esse schema no teardown. As tabelas compartilhadas em `public` não são apagadas.
+A suíte completa de integração pode ser executada com `-m integration` ou com `-m ""`, conforme o estado do banco local. Cada teste de integração cria um schema exclusivo `test_<uuid>` e remove apenas esse schema no teardown. As tabelas compartilhadas em `public` não são apagadas.
 
 ### Airflow
 
@@ -216,11 +213,11 @@ npm --prefix apps/web run test -- --run
 npm --prefix apps/web run build
 ```
 
-Resultados esperados:
+Resultados observados na verificação da AGD-051:
 
-- ESLint e `tsc --noEmit` sem erros;
-- Vitest com testes aprovados;
-- build concluído, com aviso de chunk maior que 500 kB. O aviso não invalida o build, mas deve ser acompanhado quando o bundle crescer.
+- ESLint e `tsc --noEmit` concluídos sem saída de erro;
+- Vitest: `13` arquivos e `46` testes aprovados, com avisos do React Router sobre future flags;
+- build concluído, com chunk JS de `1.092,98 kB` (`306,06 kB` gzip) e aviso de chunk maior que 500 kB. O aviso não invalida o build, mas deve ser acompanhado quando o bundle crescer.
 
 A barra de localização consulta o Nominatim do OpenStreetMap diretamente do navegador, limitada ao Brasil. A consulta ocorre somente ao enviar o formulário, nunca por digitação automática, e respeita o intervalo mínimo de um segundo. `VITE_GEOCODER_URL` permite trocar o endpoint. A dependência externa é mockada nos testes; para usar a busca na aplicação é necessário acesso à rede. O resultado apenas centraliza o mapa e não altera o perímetro.
 
@@ -235,15 +232,37 @@ O comando de configuração do Compose precisa de `--env-file .env` porque o arq
 
 ## Evidências observadas neste host
 
-Verificação executada em 28/11/2026:
+Verificação da Task 7 (AGD-051) executada em 28/11/2026 no worktree `/tmp/opencode/AgroDigital-Twin/feature/AGD-051-gestao-propriedades`, com BASE `56dc3c0`. O worktree não possui `.venv` próprio; foi usado o interpretador absoluto `/home/kfrural/Documentos/github/AgroDigital-Twin/.venv/bin/python`. Nenhuma credencial real foi impressa.
 
-- Python `3.10.12`.
-- `.venv`: FastAPI `0.162.5`, SQLAlchemy `2.0.58`.
-- `.venv-airflow`: Airflow `2.11.2`.
-- Backend: lint e typecheck sem erros; `27 passed, 10 deselected` na suíte padrão; `37 passed` na suíte completa com PostGIS.
-- Frontend: `318` pacotes instalados pelo `npm ci`; lint, typecheck, `1` teste e build aprovados.
-- Compose: seis serviços ativos e saudáveis.
-- Health da API: HTTP `200` em `http://localhost:18100/health`.
+| Comando | Saída observada |
+|---|---|
+| `make lint PYTHON="$PYTHON"` | `All checks passed!` (saída 0) |
+| `make typecheck PYTHON="$PYTHON"` | `Success: no issues found in 23 source files` (saída 0) |
+| `make test PYTHON="$PYTHON"` | `collected 49 items / 17 deselected / 32 selected`; `28 passed, 4 skipped, 17 deselected in 0.04s` (saída 0) |
+| `pytest apps/api/tests/integration/test_property_management.py -q -o addopts=''` com `DATABASE_URL` reescrito para `localhost:15432` | `7 passed in 1.10s` (reexecução: `7 passed in 1.01s`; saída 0) |
+| `npm --prefix apps/web run lint` | sem saída de erro (saída 0) |
+| `npm --prefix apps/web run typecheck` | sem saída de erro (saída 0) |
+| `npm --prefix apps/web test -- --run` | `Test Files 13 passed (13)`; `Tests 46 passed (46)`; avisos do React Router sobre future flags (saída 0) |
+| `npm --prefix apps/web run build` | `✓ 109 modules transformed`; `dist/assets/index-Dh8T0Add.js 1,092.98 kB │ gzip: 306.06 kB`; aviso de chunk acima de 500 kB; `✓ built in 1.99s` (reexecução: `2.08s`; saída 0) |
+| `docker compose --env-file /home/kfrural/Documentos/github/AgroDigital-Twin/.env -f infra/docker-compose.yml config -q` | sem saída (saída 0) |
+
+A primeira tentativa da integração falhou com `password authentication failed for user "agrodigital"` porque `print(make_url(...))` mascarou a senha como `***` na URL exportada. Com `render_as_string(hide_password=False)`, os sete testes passaram. A falha era do comando de verificação, não do banco ou da aplicação.
+
+### Fluxo AGD-051 documentado
+
+- Login local: a interface envia e-mail e senha como formulário e guarda o token em `sessionStorage` sob `agrodigital.token`; as chamadas seguintes usam `Authorization: Bearer <token>`.
+- Base da API: `VITE_API_BASE_URL` substitui o padrão `http://localhost:8000/api/v1`.
+- Cadastro: polígono desenhado em SRID 4326; área e perímetro calculados no backend em UTM antes de hectares e metros.
+- Lista: `GET /properties` em array simples, com `name`, `municipality`, `state`, `limit` e `offset`, sem envelope de cursor.
+- Detalhe e edição: `GET /properties/{id}`, `PATCH /properties/{id}` e `PUT /properties/{id}/geometry` com mínimo de três vértices; a geometria atualizada preserva município, UF e módulo fiscal e não gera novas inferências.
+- Edição de vértices: o MapCanvas altera as overlays sem recriar o mapa nem trocar o estilo.
+- Exclusão: física, restrita a `owner_id`, com confirmação em duas etapas na interface.
+
+Limitações registradas:
+
+- Inferências são observações rastreáveis, não diagnóstico, produtividade ou regularização ambiental/fundiária; dados territoriais e climáticos de referência podem ser simulados e devem estar identificados como tal.
+- O helper de login da web chama `POST {VITE_API_BASE_URL}/token`, enquanto a API expõe `POST /auth/token`; os testes web mockam a chamada, então a integração real do login pela interface ainda depende do alinhamento desse caminho.
+- A alternância de mapa com satélite (AGD-050) está no PR #51, em `Revisão`, e não integra esta branch.
 
 ## O que já foi implementado
 
@@ -256,6 +275,7 @@ Verificação executada em 28/11/2026:
 - DAGs Airflow `ingest_sentinel`, `update_climate` e `compute_indicators` e funções geoespaciais em `pipelines/geo`.
 - Armazenamento MinIO, proxy nginx e frontend React/TypeScript/Vite com MapLibre.
 - Stack Docker Compose, documentação de produto/arquitetura/qualidade e plano de implementação da Camada 1.
+- Gestão de propriedades ponta a ponta (AGD-051): login na web com token Bearer em `sessionStorage`, cadastro com polígono desenhado, listagem filtrável em array simples, detalhe por id, edição de metadados e vértices e exclusão física com confirmação e isolamento por `owner_id`.
 
 Limites atuais:
 
@@ -263,6 +283,8 @@ Limites atuais:
 - ingestão raster e clima dependem de insumos externos não versionados;
 - não há execução ponta a ponta validada das DAGs com dados reais;
 - NDVI, NDWI e estimativas climáticas são indicadores de observação, não diagnóstico, laudo ou garantia de produtividade;
+- o login da web ainda precisa alinhar o caminho `/token` com o endpoint `/auth/token` da API para integração real;
+- a camada de satélite de AGD-050 permanece em PR separado;
 - funcionalidades V2/V3, incluindo simulação e sensores, permanecem planejadas e fora do escopo atual.
 
 ## Solução de problemas
@@ -272,6 +294,7 @@ Limites atuais:
 | `No module named ruff` ou `No module named mypy` | `make` está usando `python3` do sistema | usar `PYTHON=.venv/bin/python` |
 | Conflito entre `sqlalchemy>=2.0` e `sqlalchemy<2.0` | API e Airflow instalados na mesma venv | usar `.venv` e `.venv-airflow` separados |
 | Testes de integração falham por conexão | `DATABASE_URL` aponta para `db` ou para a porta errada | usar `localhost` e `POSTGRES_PORT` do host |
+| `password authentication failed` após recompor a URL com `make_url` | representação padrão mascara a senha como `***` | usar `render_as_string(hide_password=False)` sem imprimir a URL |
 | Porta já em uso | outro projeto ocupa a porta padrão | ajustar `POSTGRES_PORT`, `API_PORT` ou demais portas em `.env` |
 | `airflow dags list` não encontra metadados | `AIRFLOW_HOME` novo sem banco inicializado | executar `airflow db migrate` na `.venv-airflow` |
 | Aviso de chunk grande no build | bundle do frontend acima de 500 kB | acompanhar; não invalida o build atual |
