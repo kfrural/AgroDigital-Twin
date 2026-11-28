@@ -86,7 +86,8 @@ Serviços esperados:
 |---|---|
 | `db` | PostgreSQL 16 com PostGIS 3.4 |
 | `api` | API FastAPI |
-| `worker` | Airflow com as DAGs de pipelines |
+| `worker` | Scheduler do Airflow com as DAGs de pipelines |
+| `airflow-webserver` | UI e API do Airflow com healthcheck HTTP |
 | `web` | Frontend React/Vite |
 | `nginx` | Proxy local |
 | `minio` | Armazenamento de objetos compatível com S3 |
@@ -100,6 +101,7 @@ Endereços padrão de `.env.example`:
 | API | `http://localhost:8000/api/v1` |
 | Health da API | `http://localhost:8000/health` |
 | Airflow | `http://localhost:8082` |
+| Health do Airflow | `http://localhost:8082/health` |
 | MinIO API | `http://localhost:9000` |
 | MinIO Console | `http://localhost:9001` |
 | PostgreSQL/PostGIS | `localhost:5432` |
@@ -110,6 +112,7 @@ Comandos úteis:
 
 ```bash
 docker compose --env-file .env -f infra/docker-compose.yml ps
+curl -fsS http://localhost:8082/health
 docker compose --env-file .env -f infra/docker-compose.yml logs -f api
 docker compose --env-file .env -f infra/docker-compose.yml exec -T worker airflow dags list
 make dev-down
