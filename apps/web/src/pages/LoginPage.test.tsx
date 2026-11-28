@@ -35,7 +35,7 @@ describe("LoginPage", () => {
 
     await waitFor(() => expect(getToken()).toBe("abc"));
     expect(fetchMock).toHaveBeenCalledWith(
-      "http://localhost:8000/api/v1/auth/token",
+      "/api/v1/auth/token",
       expect.objectContaining({ method: "POST" })
     );
   });

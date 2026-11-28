@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import Dashboard from "@/components/Dashboard";
 import MapCanvas from "@/components/MapCanvas";
 import PropertyForm, { type PropertyFormValues } from "@/components/PropertyForm";
 import {
@@ -9,9 +8,6 @@ import {
   useUpdateProperty,
   useUpdatePropertyGeometry
 } from "@/hooks/useProperty";
-import type { Alert } from "@/types/api";
-
-const EMPTY_ALERTS: Alert[] = [];
 const MIN_POLYGON_POINTS = 3;
 
 export default function PropertyPage() {
@@ -93,13 +89,6 @@ export default function PropertyPage() {
 
   return (
     <div className="stack">
-      <Dashboard
-        areaHa={property.area_ha}
-        elementsCount={0}
-        activitiesCount={property.activities.length}
-        alerts={EMPTY_ALERTS}
-        weatherSummary="Monitoramento climático pendente"
-      />
       <section className="card">
         <h1>{property.name}</h1>
         <p className="muted">

@@ -66,6 +66,6 @@ describe("App", () => {
       </QueryClientProvider>
     );
 
-    expect(await screen.findByText("Painel")).toBeTruthy();
+    expect(await screen.findByText("Buscar localização")).toBeTruthy();
   });
 });
