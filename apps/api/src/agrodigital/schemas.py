@@ -81,6 +81,27 @@ class PropertyCreate(BaseModel):
         return validate_geometry_payload(value)
 
 
+class PropertyUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=160)
+    municipality: str | None = Field(default=None, max_length=120)
+    state: str | None = Field(default=None, pattern=r"^[A-Z]{2}$")
+    activities: list[str] | None = None
+    geometry_source: str | None = Field(default=None, max_length=80)
+    validation_status: str | None = Field(default=None, max_length=32)
+
+
+class PropertyGeometryUpdate(BaseModel):
+    geometry: GeometryPayload
+
+    @field_validator("geometry")
+    @classmethod
+    def check_geometry(cls, value: GeometryPayload) -> GeometryPayload:
+        validated = validate_geometry_payload(value)
+        if validated.get("type") != "Polygon":
+            raise ValueError("Geometry must be a Polygon")
+        return validated
+
+
 class TerritoryElementRead(ORMModel):
     id: UUID
     property_id: UUID
