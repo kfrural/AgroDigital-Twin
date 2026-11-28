@@ -111,5 +111,7 @@ describe("HomePage", () => {
         })
       )
     );
+
+    await waitFor(() => expect(screen.getByText("0 vértices")).toBeTruthy());
   });
 });

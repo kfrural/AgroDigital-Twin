@@ -58,6 +58,7 @@ export default function HomePage() {
   const [layers, setLayers] = useState(INITIAL_LAYERS);
   const [suggestions, setSuggestions] = useState(INITIAL_SUGGESTIONS);
   const [draftPoints, setDraftPoints] = useState<[number, number][]>([]);
+  const [draftResetKey, setDraftResetKey] = useState(0);
   const [formError, setFormError] = useState<string | null>(null);
   const [focusLocation, setFocusLocation] = useState<GeocodeResult | null>(null);
 
@@ -94,7 +95,12 @@ export default function HomePage() {
           coordinates: [[...draftPoints, draftPoints[0]]]
         }
       },
-      { onSuccess: () => setDraftPoints([]) }
+      {
+        onSuccess: () => {
+          setDraftPoints([]);
+          setDraftResetKey((key) => key + 1);
+        }
+      }
     );
   };
 
@@ -117,6 +123,7 @@ export default function HomePage() {
           properties={visibleProperties}
           onPolygonChange={setDraftPoints}
           focusLocation={focusLocation}
+          draftResetKey={draftResetKey}
         />
       </div>
       <div className="stack">

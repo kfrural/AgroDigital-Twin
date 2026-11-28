@@ -14,6 +14,7 @@ type MapCanvasProps = {
   properties: Property[];
   onPolygonChange?: (coordinates: [number, number][]) => void;
   focusLocation?: GeocodeResult | null;
+  draftResetKey?: number;
 };
 
 const EMPTY_FEATURE_COLLECTION: GeoJSON.FeatureCollection = {
@@ -66,13 +67,25 @@ function draftToFeatureCollection(points: [number, number][]): GeoJSON.FeatureCo
   return { type: "FeatureCollection", features };
 }
 
-export default function MapCanvas({ properties, onPolygonChange, focusLocation }: MapCanvasProps) {
+export default function MapCanvas({
+  properties,
+  onPolygonChange,
+  focusLocation,
+  draftResetKey
+}: MapCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<Map | null>(null);
   const markerRef = useRef<Marker | null>(null);
   const propertiesRef = useRef(properties);
   const [drawingEnabled, setDrawingEnabled] = useState(false);
   const [draftPoints, setDraftPoints] = useState<[number, number][]>([]);
+
+  useEffect(() => {
+    if (draftResetKey === undefined) {
+      return;
+    }
+    setDraftPoints((current) => (current.length === 0 ? current : []));
+  }, [draftResetKey]);
 
   useEffect(() => {
     propertiesRef.current = properties;

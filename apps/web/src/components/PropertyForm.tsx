@@ -27,6 +27,21 @@ const GEOMETRY_SOURCE_OPTIONS = [
   { value: "survey", label: "Levantamento técnico" }
 ];
 
+function normalizeActivityLabel(value: string): string {
+  return value.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+function normalizeActivities(values: string[]): string[] {
+  const normalizedValues = values.map(normalizeActivityLabel);
+  return ACTIVITY_OPTIONS.filter((option) =>
+    normalizedValues.some(
+      (value) =>
+        value === normalizeActivityLabel(option.value) ||
+        value === normalizeActivityLabel(option.label)
+    )
+  ).map((option) => option.value);
+}
+
 export default function PropertyForm({
   initialName = "",
   initialActivities = [],
@@ -35,7 +50,7 @@ export default function PropertyForm({
   onSubmit
 }: PropertyFormProps) {
   const [name, setName] = useState(initialName);
-  const [activities, setActivities] = useState<string[]>(initialActivities);
+  const [activities, setActivities] = useState<string[]>(() => normalizeActivities(initialActivities));
   const [geometrySource, setGeometrySource] = useState(initialGeometrySource);
 
   const toggleActivity = (activity: string) => {

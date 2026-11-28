@@ -1,27 +1,36 @@
-import { render } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import MapCanvas from "./MapCanvas";
 
 const maplibreMock = vi.hoisted(() => ({
+  clickCallbacks: [] as Array<(event: { lngLat: { lng: number; lat: number } }) => void>,
   flyTo: vi.fn(),
   mapRemove: vi.fn(),
   setLngLat: vi.fn(() => ({ addTo: vi.fn() })),
-  markerRemove: vi.fn()
+  markerRemove: vi.fn(),
+  sources: new Map<string, { setData: (data: GeoJSON.FeatureCollection) => void }>()
 }));
 
 vi.mock("maplibre-gl", () => ({
   default: {
     Map: class {
-      on(event: string, callback: () => void) {
+      on(event: string, callback: (event: unknown) => void) {
         if (event === "load") {
-          callback();
+          callback({});
+        }
+        if (event === "click") {
+          maplibreMock.clickCallbacks.push(
+            callback as (event: { lngLat: { lng: number; lat: number } }) => void
+          );
         }
       }
       addControl() {}
-      addSource() {}
+      addSource(id: string) {
+        maplibreMock.sources.set(id, { setData: vi.fn() });
+      }
       addLayer() {}
-      getSource() {
-        return { setData: vi.fn() };
+      getSource(id: string) {
+        return maplibreMock.sources.get(id);
       }
       remove = maplibreMock.mapRemove;
       off() {}
@@ -36,10 +45,14 @@ vi.mock("maplibre-gl", () => ({
 }));
 
 beforeEach(() => {
+  maplibreMock.clickCallbacks.length = 0;
+  maplibreMock.sources.clear();
   vi.clearAllMocks();
 });
 
 afterEach(() => {
+  maplibreMock.clickCallbacks.length = 0;
+  maplibreMock.sources.clear();
   vi.clearAllMocks();
 });
 
@@ -98,6 +111,27 @@ describe("MapCanvas", () => {
       />
     );
 
+    expect(maplibreMock.mapRemove).not.toHaveBeenCalled();
+  });
+
+  it("limpa os vértices internos e a source draft quando o sinal de reset muda", () => {
+    const { rerender } = render(<MapCanvas properties={[]} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Desenhar polígono" }));
+    act(() => {
+      maplibreMock.clickCallbacks.at(-1)?.({
+        lngLat: { lng: -43.9, lat: -19.9 }
+      });
+    });
+
+    expect(screen.getByText("1 vértices")).toBeTruthy();
+    const draftSetData = maplibreMock.sources.get("draft")?.setData;
+    expect(draftSetData).toBeDefined();
+
+    rerender(<MapCanvas properties={[]} draftResetKey={1} />);
+
+    expect(screen.getByText("0 vértices")).toBeTruthy();
+    expect(draftSetData).toHaveBeenLastCalledWith({ type: "FeatureCollection", features: [] });
     expect(maplibreMock.mapRemove).not.toHaveBeenCalled();
   });
 });
