@@ -194,7 +194,13 @@ Resultados esperados:
 - DAGs `ingest_sentinel`, `update_climate` e `compute_indicators` registradas;
 - `airflow dags list-import-errors` retorna `No data found`.
 
-A execução ponta a ponta das DAGs depende de arquivos de entrada não versionados, como `catalog.json`, rasters Sentinel, `property.geojson`, CSV climático e `plots.geojson`. A listagem e o registro das DAGs não dependem desses arquivos.
+Para gerar insumos simulados e executar as três DAGs em modo de teste:
+
+```bash
+make airflow-smoke
+```
+
+O alvo executa `pipelines/scripts/create_simulated_inputs.py` no serviço `worker` e, em seguida, `airflow dags test ingest_sentinel`, `update_climate` e `compute_indicators` com `AIRFLOW_LOGICAL_DATE=2026-01-01`. As saídas ficam no volume `airflow_data`, sob `/opt/airflow/data`, e os arquivos de origem indicam `simulado`. O smoke não persiste dados no banco aplicacional e não substitui validação científica. Para usar outra data lógica: `make airflow-smoke AIRFLOW_LOGICAL_DATE=2026-02-01`.
 
 ### Frontend
 
