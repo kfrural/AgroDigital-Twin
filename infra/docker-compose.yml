@@ -77,8 +77,6 @@ services:
       AIRFLOW__CORE__DAGS_FOLDER: ${AIRFLOW__CORE__DAGS_FOLDER:-/opt/airflow/pipelines/dags}
       AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: ${AIRFLOW__DATABASE__SQL_ALCHEMY_CONN:-postgresql+psycopg2://agrodigital:change-me@db:5432/agrodigital_airflow}
       PYTHONPATH: /opt/airflow/pipelines
-    ports:
-      - "${AIRFLOW_PORT:-8082}:8080"
     volumes:
       - ../pipelines:/opt/airflow/pipelines
       - airflow_data:/opt/airflow/data
@@ -89,6 +87,40 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "airflow db check"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+
+  airflow-webserver:
+    build:
+      context: ..
+      dockerfile: infra/worker/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - path: ../.env
+        required: false
+    environment:
+      AIRFLOW__CORE__EXECUTOR: ${AIRFLOW__CORE__EXECUTOR:-LocalExecutor}
+      AIRFLOW__CORE__LOAD_EXAMPLES: ${AIRFLOW__CORE__LOAD_EXAMPLES:-False}
+      AIRFLOW__CORE__DAGS_FOLDER: ${AIRFLOW__CORE__DAGS_FOLDER:-/opt/airflow/pipelines/dags}
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: ${AIRFLOW__DATABASE__SQL_ALCHEMY_CONN:-postgresql+psycopg2://agrodigital:change-me@db:5432/agrodigital_airflow}
+      AIRFLOW__WEBSERVER__HEALTH_CHECK_SERVER_PORT: 8080
+      PYTHONPATH: /opt/airflow/pipelines
+    command: ["sh", "-c", "airflow db migrate && exec airflow webserver"]
+    ports:
+      - "${AIRFLOW_PORT:-8082}:8080"
+    volumes:
+      - ../pipelines:/opt/airflow/pipelines
+      - airflow_data:/opt/airflow/data
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2).read()
       interval: 30s
       timeout: 10s
       retries: 10

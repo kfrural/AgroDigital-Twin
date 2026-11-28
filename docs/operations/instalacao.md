@@ -49,7 +49,7 @@ docker compose --env-file .env -f infra/docker-compose.yml exec -T api alembic u
 - Frontend direto: `http://localhost:8081`
 - API: `http://localhost:8000/api/v1`
 - Health: `http://localhost:8000/health`
-- Airflow: `http://localhost:8082`
+- Airflow: `http://localhost:8082` (UI e health em `/health`)
 - MinIO Console: `http://localhost:9001`
 
 ## Serviços esperados no Compose
@@ -59,7 +59,8 @@ docker compose --env-file .env -f infra/docker-compose.yml exec -T api alembic u
 | `nginx` | Proxy local | `NGINX_HTTP_PORT=8080` |
 | `web` | Web React/MapLibre | `WEB_PORT=8081` |
 | `api` | FastAPI | `API_PORT=8000` |
-| `worker` | Airflow e pipelines | `AIRFLOW_PORT=8082` |
+| `worker` | Scheduler do Airflow e pipelines | sem porta HTTP |
+| `airflow-webserver` | UI e API do Airflow | `AIRFLOW_PORT=8082` |
 | `db` | PostgreSQL + PostGIS | `POSTGRES_PORT=5432` |
 | `minio` | Armazenamento de objetos | `MINIO_API_PORT=9000` / `MINIO_CONSOLE_PORT=9001` |
 
