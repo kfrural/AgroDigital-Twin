@@ -39,8 +39,6 @@ A listagem consome `GET /properties`, que responde um array simples com filtros 
 
 Inferências de território e clima são observações com origem, data, método e estado de validação: não são diagnóstico, laudo, garantia de produtividade nem regularização fundiária. Dados territoriais de referência podem ser simulados e são identificados como tal. A alternância de mapa com imagem de satélite (AGD-050) está em PR separado e não integra esta branch.
 
-Pendência de integração observada na verificação: o helper de login envia `POST {VITE_API_BASE_URL}/token`, enquanto a API expõe `POST /auth/token`. Os testes web mockam essa chamada; a integração ponta a ponta do login pela interface depende de alinhar os caminhos.
-
 ## Busca de localização
 
 A busca usa o Nominatim do OpenStreetMap, limitada ao Brasil e ao idioma português. A consulta acontece apenas ao enviar o formulário, com intervalo mínimo de um segundo. O endpoint pode ser trocado por `VITE_GEOCODER_URL`. Os resultados servem apenas para navegar no mapa: não definem o perímetro nem substituem a validação do produtor.

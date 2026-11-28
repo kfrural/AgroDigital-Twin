@@ -85,4 +85,4 @@ Um fluxo que pode ser demonstrado do zero: registrar usuário via API, fazer log
 
 Documentação e evidências consolidadas em `docs/operations/execucao-e-testes.md`, `docs/architecture/api.md`, `docs/operations/configuracao.md`, `docs/project/kanban.md`, `docs/README.md` e `apps/web/README.md`. A verificação foi executada no worktree da AGD-051 com BASE `56dc3c0`: lint, typecheck, testes backend, integração com PostGIS (`7 passed`), lint/typecheck/teste/build da web e validação do Compose concluídos sem erro. Os detalhes e as saídas observadas estão no guia de execução.
 
-Pendência observada: o helper de login da web envia `POST {VITE_API_BASE_URL}/token`, enquanto a API expõe `POST /auth/token`; os testes da web mockam essa chamada. O alinhamento do caminho é necessário para a demonstração ponta a ponta do login pela interface e não foi alterado nesta task documental. A camada de satélite de AGD-050 permanece no PR #51, em `Revisão`, separada desta branch.
+A camada de satélite de AGD-050 permanece no PR #51, em `Revisão`, separada desta branch.
