@@ -86,7 +86,7 @@ Serviços esperados:
 |---|---|
 | `db` | PostgreSQL 16 com PostGIS 3.4 |
 | `api` | API FastAPI |
-| `airflow-init` | Migração única do metadata database do Airflow |
+| `airflow-init` | Migração única do metadata database do Airflow e criação do usuário administrador |
 | `worker` | Scheduler do Airflow com as DAGs de pipelines |
 | `airflow-webserver` | UI e API do Airflow com healthcheck HTTP |
 | `web` | Frontend React/Vite |
@@ -102,6 +102,7 @@ Endereços padrão de `.env.example`:
 | API | `http://localhost:8000/api/v1` |
 | Health da API | `http://localhost:8000/health` |
 | Airflow | `http://localhost:8082` |
+| Login do Airflow | Usuário em `AIRFLOW_ADMIN_USERNAME`; senha apenas em `.env` |
 | Health do Airflow | `http://localhost:8082/health` |
 | MinIO API | `http://localhost:9000` |
 | MinIO Console | `http://localhost:9001` |
@@ -120,6 +121,8 @@ make dev-down
 ```
 
 O metadata database do Airflow fica em `agrodigital_airflow`, separado do banco aplicacional `agrodigital`. O script `infra/db/init/01-create-airflow-db.sql` cria esse banco na primeira inicialização do volume do Postgres.
+
+A UI do Airflow exige login. O serviço `airflow-init` recria o usuário definido em `AIRFLOW_ADMIN_USERNAME` com a senha de `AIRFLOW_ADMIN_PASSWORD` em cada subida, aplicando mudanças do `.env` e invalidando sessões antigas. A senha real fica apenas no `.env` local; `.env.example` contém somente placeholder.
 
 ### API fora do Compose (opcional)
 

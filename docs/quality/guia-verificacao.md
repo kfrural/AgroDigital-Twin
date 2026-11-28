@@ -56,6 +56,7 @@ Comandos:
 ```bash
 make dev-up
 curl -fsS http://localhost:8082/health
+curl -sS -o /dev/null -w '%{http_code} %{redirect_url}\n' http://localhost:8082/home
 docker compose --env-file .env -f infra/docker-compose.yml exec -T worker airflow dags list
 docker compose --env-file .env -f infra/docker-compose.yml exec -T worker airflow dags list-import-errors
 make airflow-smoke
@@ -64,11 +65,12 @@ make airflow-smoke
 Evidências esperadas:
 
 - `make dev-up`: serviços ativos e saudáveis, incluindo `db`, `minio`, `api`, `web`, `nginx`, `worker` e `airflow-webserver`; `airflow-init` termina com sucesso antes de `worker` e `airflow-webserver`.
-- `curl -fsS http://localhost:8082/health`: resposta HTTP `200` da UI do Airflow.
+- `curl -fsS http://localhost:8082/health`: resposta HTTP `200` da UI do Airflow, sem sessão.
+- `curl ... /home`: redirecionamento `302` para `/login`; login com `AIRFLOW_ADMIN_USERNAME` e a senha do `.env` abre a home.
 - `airflow version`: `2.11.2` na faixa `>=2.9,<3`.
 - `airflow dags list`: DAGs `ingest_sentinel`, `update_climate` e `compute_indicators` aparecem registradas.
 - `airflow dags list-import-errors`: `No data found`.
-- `make airflow-smoke`: três execuções terminam com `State: success` e as saídas em `/opt/airflow/data` indicam origem simulada.
+- `make airflow-smoke`: três execuções terminam com `state=success` e as saídas em `/opt/airflow/data` indicam origem simulada.
 - Metadados do Airflow ficam em `agrodigital_airflow`, separados do banco aplicacional `agrodigital`.
 
 ## Frontend
