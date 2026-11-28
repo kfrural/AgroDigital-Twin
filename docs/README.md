@@ -57,6 +57,8 @@
 - [Design doc de testagem local do Airflow](../docs/superpowers/specs/2026-11-28-airflow-testagem-local-design.md)
 - [Plano de testagem local do Airflow](../docs/superpowers/plans/2026-11-28-airflow-testagem-local.md)
 - [Design doc de login local do Airflow](../docs/superpowers/specs/2026-11-28-airflow-login-local-design.md)
+- [Design doc de busca de localização](../docs/superpowers/specs/2026-11-28-busca-localizacao-design.md)
+- [Plano de busca de localização](../docs/superpowers/plans/2026-11-28-busca-localizacao.md)
 
 ## Projeto
 
