@@ -52,7 +52,8 @@ Decisão adotada para este scaffold: gerar rasters com uma banda, 20 linhas e 20
 
 ## Desenho da mudança
 
-- `infra/docker-compose.yml`: novo serviço `airflow-webserver` com o mesmo build do worker, `airflow db migrate && exec airflow webserver`, volumes de pipelines e dados, healthcheck HTTP e porta `${AIRFLOW_PORT:-8082}:8080`; remover a publicação de porta do worker.
+- `infra/docker-compose.yml`: novo serviço `airflow-webserver` com o mesmo build do worker, volumes de pipelines e dados, healthcheck HTTP e porta `${AIRFLOW_PORT:-8082}:8080`; remover a publicação de porta do worker.
+- `infra/docker-compose.yml`: serviço `airflow-init` aplica `airflow db migrate` uma vez, e `worker` e `airflow-webserver` iniciam somente após `service_completed_successfully`. Motivo: duas migrações concorrentes no mesmo banco poderiam falhar em uma subida limpa.
 - `pipelines/scripts/create_simulated_inputs.py`: cria `catalog.json`, `property.geojson`, rasters B04/B08/B03 e máscara de nuvem, `plots.geojson`, CSV INMET e diretórios sob `/opt/airflow/data`. Todos os campos de origem indicam `simulado`.
 - `Makefile`: alvo `airflow-smoke` para gerar insumos e executar `airflow dags test` nas três DAGs com uma data lógica fixa.
 - Documentação: guia de execução e testes passa a descrever UI, fixtures, smoke e limitações.
