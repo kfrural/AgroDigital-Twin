@@ -340,7 +340,7 @@ Definir `reference_municipalities() -> Mapping[str, Any]` e `reference_fiscal_mo
 
 Run: `DATABASE_URL=postgresql+psycopg://agrodigital:change-me@localhost:5432/agrodigital PYTHONPATH=apps/api/src:pipelines /tmp/opencode/venv/bin/python -m pytest apps/api/tests pipelines/tests -m "integration or not integration" -q`
 
-Expected: `36 passed`, incluindo os 9 testes de integração.
+Expected: `37 passed`, incluindo os 10 testes de integração.
 
 - [x] **Step 5: Commit**
 
@@ -416,3 +416,5 @@ Expected: `avisos=0 erros=0`.
 git add docs/quality/guia-verificacao.md docs/README.md README.md
 git commit -m "docs(quality): documentar verificacao por camada" -m "Refs: AGD-039"
 ```
+
+Nota de execução: `make dev-up` passou a carregar `.env` com `--env-file`; o Compose usa `bitnamilegacy/minio:latest`, portas locais configuráveis e banco de metadados do Airflow separado em `agrodigital_airflow`. `pipelines/requirements.txt` fixa `apache-airflow>=2.9,<3`; a verificação local registrou `airflow version` `2.11.2`, três DAGs listadas e nenhum erro de importação.

@@ -23,6 +23,9 @@
 - `Decisão adotada para este scaffold: usar Celery/Redis ou worker equivalente para tarefas curtas disparadas pela API, mantendo Airflow para agendas periódicas.` Motivo: a proposta cita Airflow para processos periódicos e também precisa de processamento assíncrono sob demanda.
 - `Decisão adotada para este scaffold: usar OpenTelemetry + Prometheus + Grafana + Loki como stack de observabilidade padrão.` Motivo: a proposta exige logs/monitoramento, mas não fixa ferramentas.
 - `Decisão adotada para este scaffold: autenticação OIDC/JWT com provider configurável (Keycloak em dev/homolog).` Motivo: a proposta exige auth/controle de acesso, mas não define IdP.
+- `Decisão adotada para este scaffold: fixar apache-airflow>=2.9,<3.` Motivo: DAGs e guia de verificação usam CLI e padrões Airflow 2.x; a faixa evita que uma versão 3.x altere o contrato operacional sem decisão explícita.
+- Decisão adotada para este scaffold: manter metadados do Airflow no banco `agrodigital_airflow`, separado do banco aplicacional. Motivo: ambos usam Alembic e a tabela `alembic_version` não pode compartilhar revisões.
+- `Decisão adotada para este scaffold: usar bitnamilegacy/minio:latest no Compose local.` Motivo: a imagem `minio/minio` do Docker Hub deixou de ser publicamente pullável; a tag Bitnami legacy atende ao uso local sem exigir licença AIStor.
 
 ## Critérios para adoção de tecnologias avançadas
 

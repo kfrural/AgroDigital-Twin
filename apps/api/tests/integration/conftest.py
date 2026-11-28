@@ -28,7 +28,7 @@ def db_session() -> Iterator[Session]:
     with engine.begin() as connection:
         connection.execute(text(f'CREATE SCHEMA "{schema}"'))
     try:
-        Base.metadata.create_all(engine)
+        Base.metadata.create_all(engine, checkfirst=False)
         with Session(engine, expire_on_commit=False) as session:
             yield session
     finally:
