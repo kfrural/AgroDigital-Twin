@@ -131,6 +131,7 @@ export default function MapCanvas({
     const points = polygonExteriorPoints(initialGeometry);
     draftPointsRef.current = points;
     setDraftPoints(points);
+    onPolygonChangeRef.current?.(points);
   }, [editable, initialGeometry]);
 
   useEffect(() => {
@@ -249,6 +250,10 @@ export default function MapCanvas({
         return;
       }
       const point: [number, number] = [event.lngLat.lng, event.lngLat.lat];
+      const last = draftPointsRef.current[draftPointsRef.current.length - 1];
+      if (last && last[0] === point[0] && last[1] === point[1]) {
+        return;
+      }
       commitPoints([...draftPointsRef.current, point]);
     };
 

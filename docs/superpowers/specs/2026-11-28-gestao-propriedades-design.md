@@ -83,6 +83,6 @@ Um fluxo que pode ser demonstrado do zero: registrar usuário via API, fazer log
 
 ## Estado da implementação e verificação (Task 7)
 
-Documentação e evidências consolidadas em `docs/operations/execucao-e-testes.md`, `docs/architecture/api.md`, `docs/operations/configuracao.md`, `docs/project/kanban.md`, `docs/README.md` e `apps/web/README.md`. A verificação foi executada no worktree da AGD-051 com BASE `56dc3c0`: lint, typecheck, testes backend, integração com PostGIS (`7 passed`), lint/typecheck/teste/build da web e validação do Compose concluídos sem erro. Os detalhes e as saídas observadas estão no guia de execução.
+Documentação e evidências consolidadas em `docs/operations/execucao-e-testes.md`, `docs/architecture/api.md`, `docs/operations/configuracao.md`, `docs/project/kanban.md`, `docs/README.md` e `apps/web/README.md`. A verificação foi executada no worktree da AGD-051 com BASE `56dc3c0` e reverificada após a correção dos achados da revisão final: lint, typecheck, testes backend, integração com PostGIS (`23 passed`), lint/typecheck/teste (`54 passed`)/build da web e validação do Compose com `--env-file` concluídos sem erro. O comando `docker compose -f infra/docker-compose.yml config -q` sem `--env-file` falha no worktree por variáveis obrigatórias ausentes. Os detalhes e as saídas observadas estão no guia de execução.
 
 A camada de satélite de AGD-050 permanece no PR #51, em `Revisão`, separada desta branch.

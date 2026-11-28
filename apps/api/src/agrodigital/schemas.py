@@ -89,6 +89,13 @@ class PropertyUpdate(BaseModel):
     geometry_source: str | None = Field(default=None, max_length=80)
     validation_status: str | None = Field(default=None, max_length=32)
 
+    @field_validator("name", "activities", "geometry_source", "validation_status")
+    @classmethod
+    def reject_null(cls, value: Any) -> Any:
+        if value is None:
+            raise ValueError("Field cannot be null")
+        return value
+
 
 class PropertyGeometryUpdate(BaseModel):
     geometry: GeometryPayload

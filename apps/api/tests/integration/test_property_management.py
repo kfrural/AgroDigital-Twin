@@ -4,10 +4,11 @@ import pytest
 from fastapi.testclient import TestClient
 from geoalchemy2.shape import from_shape
 from shapely.geometry import shape
+from sqlalchemy import select
 
 from agrodigital.db import get_db
 from agrodigital.main import app
-from agrodigital.models import Property, User
+from agrodigital.models import Alert, Indicator, Property, TerritoryElement, User
 from agrodigital.routers.auth import get_current_user
 
 pytestmark = pytest.mark.integration
@@ -149,6 +150,36 @@ def test_patch_property_updates_metadata(client, auth_headers, property_factory)
     assert response.json()["activities"] == ["agricultura"]
 
 
+@pytest.mark.parametrize(
+    "field",
+    ["name", "activities", "geometry_source", "validation_status"],
+)
+def test_patch_property_rejects_explicit_null_in_required_fields(
+    client, auth_headers, property_factory, field
+):
+    property_ = property_factory()
+    response = client.patch(
+        f"/api/v1/properties/{property_.id}",
+        json={field: None},
+        headers=auth_headers,
+    )
+    assert response.status_code == 422
+
+
+def test_patch_property_accepts_explicit_null_in_optional_fields(
+    client, auth_headers, property_factory
+):
+    property_ = property_factory()
+    response = client.patch(
+        f"/api/v1/properties/{property_.id}",
+        json={"municipality": None, "state": None},
+        headers=auth_headers,
+    )
+    assert response.status_code == 200
+    assert response.json()["municipality"] is None
+    assert response.json()["state"] is None
+
+
 def test_put_geometry_recalculates_area_and_preserves_municipality(
     client, auth_headers, property_factory
 ):
@@ -188,3 +219,58 @@ def test_delete_property_removes_owned_property(client, auth_headers, property_f
     assert response.status_code == 204
     detail = client.get(f"/api/v1/properties/{property_.id}", headers=auth_headers)
     assert detail.status_code == 404
+
+
+def test_delete_property_cascades_elements_indicators_and_alerts(
+    client, auth_headers, property_factory, db_session
+):
+    property_ = property_factory()
+    property_id = property_.id
+    geometry = from_shape(shape(POLYGON), srid=4326)
+    db_session.add_all(
+        [
+            TerritoryElement(
+                property_id=property_id,
+                category="pastagem",
+                name="Talhão",
+                geometry=geometry,
+                attributes={},
+                validation_status="pending",
+            ),
+            Indicator(
+                property_id=property_id,
+                code="ndvi",
+                value=0.5,
+                unit="index",
+                validation_status="pending",
+            ),
+            Alert(
+                property_id=property_id,
+                kind="vegetation",
+                severity="warning",
+                title="Variação observada",
+                description="Indicador de observação.",
+                evidence={},
+                validation_status="pending",
+            ),
+        ]
+    )
+    db_session.commit()
+
+    response = client.delete(f"/api/v1/properties/{property_id}", headers=auth_headers)
+
+    assert response.status_code == 204
+    assert db_session.scalar(select(Property).where(Property.id == property_id)) is None
+    assert (
+        db_session.scalar(
+            select(TerritoryElement).where(TerritoryElement.property_id == property_id)
+        )
+        is None
+    )
+    assert (
+        db_session.scalar(select(Indicator).where(Indicator.property_id == property_id))
+        is None
+    )
+    assert (
+        db_session.scalar(select(Alert).where(Alert.property_id == property_id)) is None
+    )

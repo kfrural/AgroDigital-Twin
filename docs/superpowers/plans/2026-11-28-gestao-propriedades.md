@@ -375,3 +375,13 @@ Expected: tudo passa; aviso de chunk grande é conhecido.
 git add apps/web/README.md docs/architecture/api.md docs/operations docs/README.md docs/project/kanban.md docs/superpowers/specs/2026-11-28-gestao-propriedades-design.md
 git commit -m "docs: documentar gestão de propriedades" -m "Refs: AGD-051"
 ```
+
+### Correções após a revisão final
+
+- [x] Rejeitar `null` explícito em campos obrigatórios do `PATCH`, manter campos opcionais anuláveis e cobrir ambos com testes de integração.
+- [x] Fazer `DELETE /properties/{id}` remover elementos, indicadores e alertas dependentes com `passive_deletes`.
+- [x] Expor `size_class` no filtro da listagem e alinhar `.env.example` com a base padrão documentada.
+- [x] Carregar a geometria existente no estado do `PropertyPage`, rejeitar vértice consecutivo idêntico e manter um único alerta por página.
+- [x] Tratar `401` com limpeza do token e link para `/login`, e cobrir erros de carregamento e da mutation no `HomePage`.
+- [x] Ajustar o mock de `dragend` do `MapCanvas.test.tsx` para remover callbacks dos marcadores descartados.
+- [x] Reverificar: `make lint`, `make typecheck`, `make test`, integração com PostGIS (`23 passed`), lint/typecheck/teste (`54 passed`)/build da web e Compose com `--env-file`. O `config -q` sem `--env-file` falha no worktree por variáveis obrigatórias ausentes.
