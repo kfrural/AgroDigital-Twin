@@ -1,4 +1,4 @@
-const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";
+import { BASE_URL, getToken } from "./auth";
 
 export class ApiError extends Error {
   status: number;
@@ -10,7 +10,25 @@ export class ApiError extends Error {
   }
 }
 
+function requestHeaders(init: RequestInit, hasBody: boolean): Record<string, string> {
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+    ...(init.headers as Record<string, string> | undefined)
+  };
+  if (hasBody) {
+    headers["Content-Type"] = "application/json";
+  }
+  const token = getToken();
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  return headers;
+}
+
 async function parseResponse<T>(response: Response): Promise<T> {
+  if (response.status === 204) {
+    return undefined as T;
+  }
   const contentType = response.headers.get("content-type") ?? "";
   const isJson = contentType.includes("application/json");
   const payload: unknown = isJson ? await response.json() : await response.text();
@@ -29,15 +47,60 @@ async function parseResponse<T>(response: Response): Promise<T> {
   return payload as T;
 }
 
-export async function apiGet<T>(path: string, init?: RequestInit): Promise<T> {
+export async function apiRequest<T>(
+  path: string,
+  init: RequestInit = {}
+): Promise<T> {
+  const hasBody = init.body !== undefined && init.body !== null;
   const response = await fetch(`${BASE_URL}${path}`, {
     ...init,
-    headers: {
-      Accept: "application/json",
-      ...(init?.headers ?? {})
-    }
+    headers: requestHeaders(init, hasBody)
   });
   return parseResponse<T>(response);
+}
+
+export async function apiGet<T>(path: string, init?: RequestInit): Promise<T> {
+  return apiRequest<T>(path, { ...init, method: "GET" });
+}
+
+export async function apiPost<T>(
+  path: string,
+  body: unknown,
+  init?: RequestInit
+): Promise<T> {
+  return apiRequest<T>(path, {
+    ...init,
+    method: "POST",
+    body: JSON.stringify(body)
+  });
+}
+
+export async function apiPatch<T>(
+  path: string,
+  body: unknown,
+  init?: RequestInit
+): Promise<T> {
+  return apiRequest<T>(path, {
+    ...init,
+    method: "PATCH",
+    body: JSON.stringify(body)
+  });
+}
+
+export async function apiPut<T>(
+  path: string,
+  body: unknown,
+  init?: RequestInit
+): Promise<T> {
+  return apiRequest<T>(path, {
+    ...init,
+    method: "PUT",
+    body: JSON.stringify(body)
+  });
+}
+
+export async function apiDelete<T>(path: string, init?: RequestInit): Promise<T> {
+  return apiRequest<T>(path, { ...init, method: "DELETE" });
 }
 
 export { BASE_URL };

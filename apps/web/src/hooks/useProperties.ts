@@ -10,11 +10,20 @@ const geometrySchema = z.object({
 
 const propertySchema = z.object({
   id: z.string(),
+  owner_id: z.string(),
   name: z.string(),
-  municipality: z.string(),
-  areaHa: z.number(),
+  geometry: geometrySchema,
+  area_ha: z.coerce.number(),
+  perimeter_m: z.coerce.number(),
+  municipality: z.string().nullable(),
+  state: z.string().nullable(),
+  fiscal_module_ha: z.coerce.number().nullable(),
+  size_class: z.string().nullable(),
   activities: z.array(z.string()),
-  geometry: geometrySchema
+  geometry_source: z.string(),
+  validation_status: z.string(),
+  created_at: z.string(),
+  inferences: z.array(z.unknown()).default([])
 });
 
 const propertiesSchema = z.array(propertySchema);
@@ -24,7 +33,7 @@ export function useProperties() {
     queryKey: ["properties"],
     queryFn: async () => {
       const data = await apiGet<unknown>("/properties");
-      return propertiesSchema.parse(data) as Property[];
+      return propertiesSchema.parse(data) as unknown as Property[];
     }
   });
 }
