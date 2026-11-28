@@ -15,7 +15,7 @@ type NominatimItem = {
 
 const SOURCE = "OpenStreetMap Nominatim";
 const ENDPOINT =
-  import.meta.env.VITE_GEOCODER_URL ?? "https://nominatim.openstreetmap.org/search";
+  import.meta.env.VITE_GEOCODER_URL || "https://nominatim.openstreetmap.org/search";
 
 export async function searchLocations(query: string, signal?: AbortSignal): Promise<GeocodeResult[]> {
   const normalizedQuery = query.trim();
@@ -46,10 +46,23 @@ export async function searchLocations(query: string, signal?: AbortSignal): Prom
     throw new Error("Resposta de localização inválida");
   }
 
-  return (payload as NominatimItem[]).flatMap((item) => {
-    const latitude = item.lat == null || item.lat === "" ? Number.NaN : Number(item.lat);
-    const longitude = item.lon == null || item.lon === "" ? Number.NaN : Number(item.lon);
-    const label = item.display_name?.trim() ?? "";
+  return payload.flatMap((value) => {
+    if (typeof value !== "object" || value === null) {
+      return [];
+    }
+
+    const item = value as NominatimItem;
+    if (
+      typeof item.display_name !== "string" ||
+      typeof item.lat !== "string" ||
+      typeof item.lon !== "string"
+    ) {
+      return [];
+    }
+
+    const latitude = Number(item.lat);
+    const longitude = Number(item.lon);
+    const label = item.display_name.trim();
 
     if (
       !label ||

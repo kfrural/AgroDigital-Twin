@@ -58,9 +58,7 @@ describe("MapCanvas", () => {
       />
     );
 
-    expect(maplibreMock.flyTo).toHaveBeenCalledWith(
-      expect.objectContaining({ center: [-43.9, -19.9], zoom: 14 })
-    );
+    expect(maplibreMock.flyTo).toHaveBeenCalledWith({ center: [-43.9, -19.9], zoom: 14 });
     expect(maplibreMock.setLngLat).toHaveBeenCalledWith([-43.9, -19.9]);
   });
 

@@ -3,6 +3,7 @@ import { searchLocations } from "./geocode";
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   vi.clearAllMocks();
 });
 
@@ -39,6 +40,21 @@ describe("searchLocations", () => {
     expect(url.searchParams.get("accept-language")).toBe("pt-BR");
   });
 
+  it("usa o endpoint padrão quando VITE_GEOCODER_URL está vazia", async () => {
+    vi.resetModules();
+    vi.stubEnv("VITE_GEOCODER_URL", "");
+    const fetchMock = vi.fn(async (input: URL | string) => {
+      expect(String(input)).toContain("nominatim.openstreetmap.org");
+      return { ok: true, json: async () => [] };
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const { searchLocations: searchWithEmptyEndpoint } = await import("./geocode");
+
+    await searchWithEmptyEndpoint("Belo Horizonte");
+
+    expect(String(fetchMock.mock.calls[0][0])).toContain("nominatim.openstreetmap.org");
+  });
+
   it("descarta resultados sem coordenadas válidas", async () => {
     vi.stubGlobal(
       "fetch",
@@ -55,6 +71,23 @@ describe("searchLocations", () => {
 
     expect(results).toHaveLength(1);
     expect(results[0].label).toBe("Válido");
+  });
+
+  it("descarta itens malformados sem quebrar a busca", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => [
+          null,
+          { place_id: 2, display_name: 123, lat: "-19.1", lon: "-42.2" }
+        ]
+      }))
+    );
+
+    const results = await searchLocations("Minas Gerais");
+
+    expect(results).toEqual([]);
   });
 
   it("descarta coordenadas fora do intervalo válido", async () => {
@@ -79,7 +112,6 @@ describe("searchLocations", () => {
     vi.stubGlobal(
       "fetch",
         vi.fn(async () => ({ ok: true, json: async () => ({ error: "invalid" }) }))
-
     );
 
     await expect(searchLocations("Uberlândia")).rejects.toThrow("Resposta de localização inválida");

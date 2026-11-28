@@ -7,6 +7,9 @@ type LocationSearchProps = {
 
 type SearchStatus = "idle" | "loading" | "empty" | "error";
 
+const REQUEST_INTERVAL_MS = 1000;
+let lastRequestStartedAt = 0;
+
 export default function LocationSearch({ onSelect }: LocationSearchProps) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<GeocodeResult[]>([]);
@@ -27,11 +30,20 @@ export default function LocationSearch({ onSelect }: LocationSearchProps) {
   }, []);
 
   const startCooldown = () => {
+    const elapsed = Date.now() - lastRequestStartedAt;
+    const delay = elapsed < REQUEST_INTERVAL_MS ? REQUEST_INTERVAL_MS - elapsed : REQUEST_INTERVAL_MS;
+
+    if (elapsed >= REQUEST_INTERVAL_MS) {
+      lastRequestStartedAt = Date.now();
+    }
+
     setCooldown(true);
     if (cooldownTimerRef.current !== null) {
       window.clearTimeout(cooldownTimerRef.current);
     }
-    cooldownTimerRef.current = window.setTimeout(() => setCooldown(false), 1000);
+    cooldownTimerRef.current = window.setTimeout(() => setCooldown(false), delay);
+
+    return elapsed >= REQUEST_INTERVAL_MS;
   };
 
   const runSearch = async (value: string) => {
@@ -78,10 +90,12 @@ export default function LocationSearch({ onSelect }: LocationSearchProps) {
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (cooldown || status === "loading") {
+    if (cooldown || status === "loading" || query.trim().length < 3) {
       return;
     }
-    startCooldown();
+    if (!startCooldown()) {
+      return;
+    }
     void runSearch(query);
   };
 

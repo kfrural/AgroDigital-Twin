@@ -74,7 +74,9 @@ export default function MapCanvas({ properties, onPolygonChange, focusLocation }
   const [drawingEnabled, setDrawingEnabled] = useState(false);
   const [draftPoints, setDraftPoints] = useState<[number, number][]>([]);
 
-  propertiesRef.current = properties;
+  useEffect(() => {
+    propertiesRef.current = properties;
+  }, [properties]);
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) {
