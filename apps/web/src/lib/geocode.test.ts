@@ -8,12 +8,15 @@ afterEach(() => {
 
 describe("searchLocations", () => {
   it("normaliza resultados do Nominatim e limita a busca ao Brasil", async () => {
-    const fetchMock = vi.fn(async () => ({
-      ok: true,
-      json: async () => [
-        { place_id: 42, display_name: "Belo Horizonte, MG", lat: "-19.9", lon: "-43.9" }
-      ]
-    }));
+    const fetchMock = vi.fn(async (input: URL | string) => {
+      expect(String(input)).toContain("nominatim.openstreetmap.org");
+      return {
+        ok: true,
+        json: async () => [
+          { place_id: 42, display_name: "Belo Horizonte, MG", lat: "-19.9", lon: "-43.9" }
+        ]
+      };
+    });
     vi.stubGlobal("fetch", fetchMock);
 
     const results = await searchLocations("Belo Horizonte");
