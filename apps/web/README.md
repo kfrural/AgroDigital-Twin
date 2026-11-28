@@ -27,3 +27,7 @@ Scaffold frontend responsivo para o AgroDigital Twin.
 - `VITE_MAP_API_KEY`
 
 O mapa usa `VITE_MAP_STYLE_URL` quando definido. Sem chave de mapa, aplica um estilo de fallback sem dependência de segredo.
+
+## Busca de localização
+
+A busca usa o Nominatim do OpenStreetMap, limitada ao Brasil e ao idioma português. Os resultados servem apenas para navegar no mapa: não definem o perímetro nem substituem a validação do produtor.
