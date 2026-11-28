@@ -3,6 +3,15 @@ import { z } from "zod";
 import { apiGet } from "@/lib/api";
 import type { Property } from "@/types/api";
 
+export type PropertyFilters = {
+  name?: string;
+  municipality?: string;
+  state?: string;
+  size_class?: string;
+  limit?: number;
+  offset?: number;
+};
+
 const geometrySchema = z.object({
   type: z.enum(["Polygon", "MultiPolygon", "Point", "LineString"]),
   coordinates: z.array(z.unknown())
@@ -17,7 +26,7 @@ const propertySchema = z.object({
   perimeter_m: z.coerce.number(),
   municipality: z.string().nullable(),
   state: z.string().nullable(),
-  fiscal_module_ha: z.coerce.number().nullable(),
+  fiscal_module_ha: z.union([z.coerce.number(), z.null()]),
   size_class: z.string().nullable(),
   activities: z.array(z.string()),
   geometry_source: z.string(),
@@ -26,14 +35,25 @@ const propertySchema = z.object({
   inferences: z.array(z.unknown()).default([])
 });
 
-const propertiesSchema = z.array(propertySchema);
+export function parseProperty(value: unknown): Property {
+  return propertySchema.parse(value) as unknown as Property;
+}
 
-export function useProperties() {
+export function useProperties(filters: PropertyFilters = {}) {
   return useQuery<Property[]>({
-    queryKey: ["properties"],
+    queryKey: ["properties", filters],
     queryFn: async () => {
-      const data = await apiGet<unknown>("/properties");
-      return propertiesSchema.parse(data) as unknown as Property[];
+      const searchParams = new URLSearchParams();
+      for (const [key, value] of Object.entries(filters)) {
+        if (value !== undefined) {
+          searchParams.set(key, String(value));
+        }
+      }
+      const query = searchParams.toString();
+      const data = await apiGet<unknown>(
+        query ? `/properties?${query}` : "/properties"
+      );
+      return z.array(propertySchema).parse(data) as unknown as Property[];
     }
   });
 }
