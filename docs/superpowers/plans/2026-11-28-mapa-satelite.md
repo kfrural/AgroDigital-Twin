@@ -197,7 +197,7 @@ Add the satellite design doc and plan to `docs/README.md` in the same section as
 - [x] **Step 4: Run verification**
 
 Run: `npm --prefix apps/web run lint && npm --prefix apps/web run typecheck && npm --prefix apps/web test -- --run && npm --prefix apps/web run build`
-Expected: lint and typecheck clean; 25 tests passing; build succeeds.
+Expected: lint and typecheck clean; 26 tests passing; build succeeds.
 
 - [x] **Step 5: Commit**
 
