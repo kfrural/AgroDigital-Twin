@@ -1,8 +1,9 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
-import { vi } from "vitest";
-import App from "./App";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { clearToken, getToken, setToken } from "@/lib/auth";
+import App from "./app/App";
 
 vi.mock("maplibre-gl", () => {
   class MockMap {
@@ -43,28 +44,80 @@ vi.mock("maplibre-gl", () => {
   };
 });
 
-vi.stubGlobal(
-  "fetch",
-  vi.fn(async () => ({
-    ok: true,
-    headers: { get: () => "application/json" },
-    json: async () => []
-  })) as unknown as typeof fetch
-);
+function renderApp(initialEntry: string) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } }
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[initialEntry]}>
+        <App />
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
+}
+
+beforeEach(() => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: string | URL | Request) => {
+      const url = String(input);
+      const body = url.includes("/auth/token")
+        ? JSON.stringify({ access_token: "abc" })
+        : JSON.stringify([]);
+      return new Response(body, {
+        status: 200,
+        headers: { "content-type": "application/json" }
+      });
+    })
+  );
+});
+
+afterEach(() => {
+  clearToken();
+  vi.clearAllMocks();
+});
 
 describe("App", () => {
-  it("renderiza a rota inicial sem quebrar", async () => {
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } }
-    });
+  it("mostra marca e link Propriedades na casca", () => {
+    renderApp("/login");
 
-    render(
-      <QueryClientProvider client={queryClient}>
-        <MemoryRouter initialEntries={["/"]}>
-          <App />
-        </MemoryRouter>
-      </QueryClientProvider>
-    );
+    expect(screen.getByText("AgroDigital Twin")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Propriedades" })).toBeTruthy();
+  });
+
+  it("oferece Entrar quando não há token", () => {
+    renderApp("/login");
+
+    expect(screen.getByRole("link", { name: "Entrar" })).toBeTruthy();
+  });
+
+  it("mostra Sair e limpa o token ao clicar", () => {
+    setToken("abc");
+    renderApp("/login");
+
+    fireEvent.click(screen.getByRole("link", { name: "Sair" }));
+
+    expect(getToken()).toBeNull();
+    expect(screen.getByRole("link", { name: "Entrar" })).toBeTruthy();
+  });
+
+  it("atualiza a casca ao entrar e abrir a home", async () => {
+    renderApp("/login");
+
+    fireEvent.change(screen.getByLabelText("Usuário"), {
+      target: { value: "ana" }
+    });
+    fireEvent.change(screen.getByLabelText("Senha"), {
+      target: { value: "segredo" }
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
+
+    expect(await screen.findByRole("link", { name: "Sair" })).toBeTruthy();
+  });
+
+  it("renderiza a rota inicial sem quebrar", async () => {
+    renderApp("/");
 
     expect(await screen.findByText("Buscar localização")).toBeTruthy();
   });
