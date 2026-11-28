@@ -1,4 +1,4 @@
-COMPOSE := docker compose -f infra/docker-compose.yml
+COMPOSE := docker compose --env-file .env -f infra/docker-compose.yml
 PYTHON ?= python3
 
 .PHONY: dev-up dev-down test lint typecheck migrate seed
@@ -22,4 +22,4 @@ migrate:
 	$(COMPOSE) exec -T api alembic upgrade head
 
 seed:
-	$(COMPOSE) exec -T db psql -U $${POSTGRES_USER:-agrodigital} -d $${POSTGRES_DB:-agrodigital} -c "INSERT INTO data_sources (name, source_type, license, metadata, validation_status) VALUES ('Sentinel-2', 'satellite', 'Copernicus open data', '{}'::json, 'pending') ON CONFLICT (name) DO NOTHING;"
+	$(COMPOSE) exec -T db psql -U $${POSTGRES_USER:-agrodigital} -d $${POSTGRES_DB:-agrodigital} -c "INSERT INTO data_sources (id, name, source_type, license, metadata, validation_status) VALUES (gen_random_uuid(), 'Sentinel-2', 'satellite', 'Copernicus open data', '{}'::json, 'pending') ON CONFLICT (name) DO NOTHING;"
