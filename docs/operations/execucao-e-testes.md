@@ -224,6 +224,8 @@ Resultados esperados:
 
 A barra de localização consulta o Nominatim do OpenStreetMap diretamente do navegador, limitada ao Brasil. A consulta ocorre somente ao enviar o formulário, nunca por digitação automática, e respeita o intervalo mínimo de um segundo. `VITE_GEOCODER_URL` permite trocar o endpoint. A dependência externa é mockada nos testes; para usar a busca na aplicação é necessário acesso à rede. O resultado apenas centraliza o mapa e não altera o perímetro.
 
+O controle de base `Ruas`/`Satélite` mantém uma única instância do MapLibre e alterna a visibilidade das camadas. `VITE_SATELLITE_TILE_URL` define o provedor de tiles; sem essa variável, a aplicação usa a imagem global da Esri. A camada é observacional e não substitui validação em campo.
+
 ### Configuração Compose e documentação
 
 ```bash
