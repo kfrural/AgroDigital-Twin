@@ -35,4 +35,25 @@ describe("PropertyForm", () => {
 
     expect(submittedActivities).toEqual(["agricultura", "mista"]);
   });
+
+  it("normaliza origem de geometria legada ou desconhecida para desenho do produtor", () => {
+    let submittedSource: string | undefined;
+    render(
+      <PropertyForm
+        initialGeometrySource="levantamento_antigo"
+        perimeterPoints={3}
+        onSubmit={(values) => {
+          submittedSource = values.geometrySource;
+        }}
+      />
+    );
+
+    const select = screen.getByLabelText("Origem da geometria") as HTMLSelectElement;
+    expect(select.value).toBe("user_drawing");
+
+    fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "Fazenda Serra" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar propriedade" }));
+
+    expect(submittedSource).toBe("user_drawing");
+  });
 });
