@@ -1,6 +1,6 @@
 # Testagem local do Airflow Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Expor a UI do Airflow e permitir executar as três DAGs localmente com insumos simulados.
 
@@ -47,31 +47,31 @@
 - Consumes: configuração existente `AIRFLOW__DATABASE__SQL_ALCHEMY_CONN` e build `infra/worker/Dockerfile`.
 - Produces: serviço `airflow-webserver` com healthcheck HTTP na porta `${AIRFLOW_PORT:-8082}`.
 
-- [ ] **Step 1: Mover card e criar branch**
+- [x] **Step 1: Mover card e criar branch**
 
 Run: `gh project item-edit 13 --owner @me --url https://github.com/kfrural/AgroDigital-Twin/issues/45 --field Status --value "Em Andamento"` e `git switch -c feature/AGD-045-webserver-airflow`.
 
 Expected: card em `Em Andamento` e branch criada a partir de `developer`.
 
-- [ ] **Step 2: Adicionar serviço no Compose**
+- [x] **Step 2: Adicionar serviço no Compose**
 
-Em `infra/docker-compose.yml`, remover `ports` do `worker` e adicionar `airflow-webserver` com mesmo build, `env_file`, environment Airflow, volumes `../pipelines:/opt/airflow/pipelines` e `airflow_data:/opt/airflow/data`, `depends_on` com `db` healthy, `command: ["sh", "-c", "airflow db migrate && exec airflow webserver"]`, healthcheck via `python -c` em `http://127.0.0.1:8080/health` e porta `${AIRFLOW_PORT:-8082}:8080`.
+Em `infra/docker-compose.yml`, remover `ports` do `worker` e adicionar `airflow-webserver` com mesmo build, `env_file`, environment Airflow, volumes `../pipelines:/opt/airflow/pipelines` e `airflow_data:/opt/airflow/data`, healthcheck via `python -c` em `http://127.0.0.1:8080/health` e porta `${AIRFLOW_PORT:-8082}:8080`. Adicionar `airflow-init` para executar `airflow db migrate` uma vez; `worker` e `airflow-webserver` dependem dele com `condition: service_completed_successfully`.
 
 Expected: `docker compose --env-file .env -f infra/docker-compose.yml config -q` sem erro.
 
-- [ ] **Step 3: Atualizar documentação**
+- [x] **Step 3: Atualizar documentação**
 
 Ajustar textos que dizem que o worker publica UI; descrever `airflow-webserver`, healthcheck e a URL `http://localhost:8082`.
 
 Expected: nenhuma referência a `/health/ready` ou a worker servindo UI.
 
-- [ ] **Step 4: Verificar serviço**
+- [x] **Step 4: Verificar serviço**
 
 Run: `make dev-up`, `docker compose --env-file .env -f infra/docker-compose.yml ps` e `curl -fsS http://localhost:8082/health`.
 
 Expected: `airflow-webserver` saudável e corpo da resposta sem erro HTTP.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add infra/docker-compose.yml .env.example docs/operations/execucao-e-testes.md docs/operations/instalacao.md docs/quality/guia-verificacao.md
@@ -88,19 +88,19 @@ git commit -m "feat(infra): adicionar webserver do airflow" -m "Refs: AGD-045"
 - Consumes: `rasterio`, `numpy`, paths de `/opt/airflow/data` definidos em `.env`.
 - Produces: `create_simulated_inputs(output: Path) -> dict[str, Path]` e(entrypoint CLI) `--output`.
 
-- [ ] **Step 1: Mover card e criar branch**
+- [x] **Step 1: Mover card e criar branch**
 
 Run: `gh project item-edit 13 --owner @me --url https://github.com/kfrural/AgroDigital-Twin/issues/46 --field Status --value "Em Andamento"` e `git switch -c feature/AGD-046-fixtures-simuladas`.
 
 Expected: card em `Em Andamento` e branch criada a partir de `developer`.
 
-- [ ] **Step 2: Implementar gerador**
+- [x] **Step 2: Implementar gerador**
 
 Criar `create_simulated_inputs(output: Path) -> dict[str, Path]`. O gerador deve criar `sentinel/catalog.json`, `property.geojson`, `sentinel/B04.tif`, `sentinel/property_B04.tif`, `sentinel/property_B08.tif`, `sentinel/property_B03.tif`, `sentinel/cloud_mask.tif`, `plots.geojson`, `climate/inmet.csv`. Usar raster 20x20 com `from_origin(-44.0, -19.9, 0.005, 0.005)`, CRS `EPSG:4326`, polígono da propriedade dentro da extensão, dois plots com `property_id` e `element_id`, e nove ou mais linhas INMET com `;` e coluna `data`. Marcar origem como `simulado` em catalog, GeoJSON e tags dos rasters.
 
 Expected: arquivos criados e determinísticos ao executar duas vezes.
 
-- [ ] **Step 3: Verificar contrato dos arquivos**
+- [x] **Step 3: Verificar contrato dos arquivos**
 
 Run no worker:
 
@@ -111,7 +111,7 @@ docker compose --env-file .env -f infra/docker-compose.yml exec -T worker python
 
 Expected: `simulado`, shape do CSV com pelo menos nove linhas, e quatro rasters com `(1, 20, 20)`.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add pipelines/scripts/create_simulated_inputs.py docs/superpowers/specs/2026-11-28-airflow-testagem-local-design.md
@@ -130,25 +130,25 @@ git commit -m "feat(pipelines): gerar insumos simulados para dags" -m "Refs: AGD
 - Consumes: `create_simulated_inputs(output: Path)` via script montado em `/opt/airflow/pipelines/scripts`.
 - Produces: alvo `make airflow-smoke`.
 
-- [ ] **Step 1: Adicionar alvo no Makefile**
+- [x] **Step 1: Adicionar alvo no Makefile**
 
 Definir `AIRFLOW_LOGICAL_DATE ?= 2026-01-01` e alvo `airflow-smoke` que execute o gerador no `worker` e, em sequência, `airflow dags test ingest_sentinel`, `update_climate` e `compute_indicators` com a data lógica configurável. Incluir `airflow-smoke` em `.PHONY`.
 
 Expected: `make -n airflow-smoke` mostra quatro comandos Compose na ordem correta.
 
-- [ ] **Step 2: Documentar uso e limitação**
+- [x] **Step 2: Documentar uso e limitação**
 
 Descrever que o smoke usa dados simulados, grava saídas no volume `airflow_data`, não persiste no banco aplicacional e não substitui validação científica.
 
 Expected: documentação sem promessa de diagnóstico ou produção.
 
-- [ ] **Step 3: Verificar smoke ponta a ponta**
+- [x] **Step 3: Verificar smoke ponta a ponta**
 
 Run: `make airflow-smoke`.
 
 Expected: três execuções `airflow dags test` terminam com `State: success`.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add Makefile docs/operations/execucao-e-testes.md docs/quality/guia-verificacao.md pipelines/README.md
