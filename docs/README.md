@@ -56,6 +56,7 @@
 - [Plano da camada 1 — fundação verificável](../docs/superpowers/plans/2026-11-27-camada-1-fundacao-verificavel.md)
 - [Design doc de testagem local do Airflow](../docs/superpowers/specs/2026-11-28-airflow-testagem-local-design.md)
 - [Plano de testagem local do Airflow](../docs/superpowers/plans/2026-11-28-airflow-testagem-local.md)
+- [Design doc de login local do Airflow](../docs/superpowers/specs/2026-11-28-airflow-login-local-design.md)
 
 ## Projeto
 

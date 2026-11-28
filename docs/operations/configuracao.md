@@ -45,6 +45,14 @@ Decisão adotada para este scaffold: expor `POSTGRES_PORT` e `API_PORT` como var
 | `WORKER_CONCURRENCY` | `4` | Não | Concorrência do worker |
 | `AIRFLOW__CORE__FERNET_KEY` | `...` | Sim em staging/prod | Criptografia Airflow |
 | `AIRFLOW__DATABASE__SQL_ALCHEMY_CONN` | `postgresql+psycopg2://agrodigital:change-me@db:5432/agrodigital_airflow` | Sim | Metadata database do Airflow |
+| `AIRFLOW__WEBSERVER__AUTHENTICATE` | `True` | Sim | Exige login na UI do Airflow |
+| `AIRFLOW__WEBSERVER__SECRET_KEY` | `change-me` | Sim | Chave de sessão da UI do Airflow |
+| `AIRFLOW_ADMIN_USERNAME` | `kfrural` | Sim | Usuário administrador criado no init |
+| `AIRFLOW_ADMIN_EMAIL` | `kfrural@example.invalid` | Sim | Email do usuário administrador |
+| `AIRFLOW_ADMIN_PASSWORD` | `change-me` | Sim | Senha do usuário administrador; valor real apenas no `.env` local |
+| `AIRFLOW_ADMIN_FIRSTNAME` | `Kf` | Não | Primeiro nome do usuário administrador |
+| `AIRFLOW_ADMIN_LASTNAME` | `Rural` | Não | Sobrenome do usuário administrador |
+| `AIRFLOW_ADMIN_ROLE` | `Admin` | Não | Role do usuário administrador |
 | `PROCESSING_MAX_AREA_HA` | `50000` | Não | Limite de segurança para jobs |
 
 ### Armazenamento de objetos
@@ -105,6 +113,11 @@ AIRFLOW__CORE__EXECUTOR=LocalExecutor
 AIRFLOW__CORE__LOAD_EXAMPLES=False
 AIRFLOW__CORE__DAGS_FOLDER=/opt/airflow/pipelines/dags
 AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=postgresql+psycopg2://agrodigital:change-me@db:5432/agrodigital_airflow
+AIRFLOW__WEBSERVER__AUTHENTICATE=True
+AIRFLOW__WEBSERVER__SECRET_KEY=change-me
+AIRFLOW_ADMIN_USERNAME=kfrural
+AIRFLOW_ADMIN_EMAIL=kfrural@example.invalid
+AIRFLOW_ADMIN_PASSWORD=change-me
 
 SENTINEL_STAC_PATH=/opt/airflow/data/sentinel/catalog.json
 PROPERTY_GEOJSON_PATH=/opt/airflow/data/property.geojson
