@@ -24,6 +24,8 @@ cd AgroDigital-Twin
 cp .env.example .env
 ```
 
+Substitua os placeholders `change-me` antes de subir o stack, principalmente `AIRFLOW_ADMIN_PASSWORD` e `AIRFLOW__WEBSERVER__SECRET_KEY`.
+
 3. Subir serviços:
 
 ```bash
@@ -59,7 +61,7 @@ docker compose --env-file .env -f infra/docker-compose.yml exec -T api alembic u
 | `nginx` | Proxy local | `NGINX_HTTP_PORT=8080` |
 | `web` | Web React/MapLibre | `WEB_PORT=8081` |
 | `api` | FastAPI | `API_PORT=8000` |
-| `airflow-init` | Migração única do metadata database | sem porta HTTP |
+| `airflow-init` | Migração do metadata database e recriação do usuário administrador | sem porta HTTP |
 | `worker` | Scheduler do Airflow e pipelines | sem porta HTTP |
 | `airflow-webserver` | UI e API do Airflow | `AIRFLOW_PORT=8082` |
 | `db` | PostgreSQL + PostGIS | `POSTGRES_PORT=5432` |
