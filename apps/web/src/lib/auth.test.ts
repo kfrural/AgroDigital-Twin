@@ -14,7 +14,7 @@ describe("auth", () => {
     expect(getToken()).toBeNull();
   });
 
-  it("autentica com form-urlencoded e guarda o token", async () => {
+  it("envia login para /api/v1/auth/token e guarda o token", async () => {
     const fetchMock = vi.fn(async () => ({
       ok: true,
       status: 200,
@@ -28,7 +28,7 @@ describe("auth", () => {
     expect(token).toBe("token-login");
     expect(getToken()).toBe("token-login");
     expect(fetchMock).toHaveBeenCalledWith(
-      "http://localhost:8000/api/v1/token",
+      "http://localhost:8000/api/v1/auth/token",
       expect.objectContaining({
         method: "POST",
         body: "username=produtor%40simulado.local&password=senha-teste"

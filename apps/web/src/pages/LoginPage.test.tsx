@@ -11,7 +11,7 @@ afterEach(() => {
 });
 
 describe("LoginPage", () => {
-  it("faz login e grava o token", async () => {
+  it("faz login em /api/v1/auth/token e grava o token", async () => {
     const fetchMock = vi.fn(async () => ({
       ok: true,
       status: 200,
@@ -35,7 +35,7 @@ describe("LoginPage", () => {
 
     await waitFor(() => expect(getToken()).toBe("abc"));
     expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringContaining("/token"),
+      "http://localhost:8000/api/v1/auth/token",
       expect.objectContaining({ method: "POST" })
     );
   });

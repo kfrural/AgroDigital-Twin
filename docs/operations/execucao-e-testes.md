@@ -261,7 +261,6 @@ A primeira tentativa da integração falhou com `password authentication failed 
 Limitações registradas:
 
 - Inferências são observações rastreáveis, não diagnóstico, produtividade ou regularização ambiental/fundiária; dados territoriais e climáticos de referência podem ser simulados e devem estar identificados como tal.
-- O helper de login da web chama `POST {VITE_API_BASE_URL}/token`, enquanto a API expõe `POST /auth/token`; os testes web mockam a chamada, então a integração real do login pela interface ainda depende do alinhamento desse caminho.
 - A alternância de mapa com satélite (AGD-050) está no PR #51, em `Revisão`, e não integra esta branch.
 
 ## O que já foi implementado
@@ -283,7 +282,6 @@ Limites atuais:
 - ingestão raster e clima dependem de insumos externos não versionados;
 - não há execução ponta a ponta validada das DAGs com dados reais;
 - NDVI, NDWI e estimativas climáticas são indicadores de observação, não diagnóstico, laudo ou garantia de produtividade;
-- o login da web ainda precisa alinhar o caminho `/token` com o endpoint `/auth/token` da API para integração real;
 - a camada de satélite de AGD-050 permanece em PR separado;
 - funcionalidades V2/V3, incluindo simulação e sensores, permanecem planejadas e fora do escopo atual.
 

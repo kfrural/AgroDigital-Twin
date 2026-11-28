@@ -15,7 +15,7 @@ export function clearToken(): void {
 }
 
 export async function login(username: string, password: string): Promise<string> {
-  const response = await fetch(`${BASE_URL}/token`, {
+  const response = await fetch(`${BASE_URL}/auth/token`, {
     method: "POST",
     headers: {
       Accept: "application/json",
