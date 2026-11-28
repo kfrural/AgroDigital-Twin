@@ -1,12 +1,19 @@
 import { useEffect, useRef, useState } from "react";
-import maplibregl, { type GeoJSONSource, type LngLatLike, type Map } from "maplibre-gl";
+import maplibregl, {
+  type GeoJSONSource,
+  type LngLatLike,
+  type Map,
+  type Marker
+} from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+import type { GeocodeResult } from "@/lib/geocode";
 import { getMapStyle, INITIAL_CENTER, INITIAL_ZOOM } from "@/lib/mapConfig";
 import type { Property } from "@/types/api";
 
 type MapCanvasProps = {
   properties: Property[];
   onPolygonChange?: (coordinates: [number, number][]) => void;
+  focusLocation?: GeocodeResult | null;
 };
 
 const EMPTY_FEATURE_COLLECTION: GeoJSON.FeatureCollection = {
@@ -59,9 +66,10 @@ function draftToFeatureCollection(points: [number, number][]): GeoJSON.FeatureCo
   return { type: "FeatureCollection", features };
 }
 
-export default function MapCanvas({ properties, onPolygonChange }: MapCanvasProps) {
+export default function MapCanvas({ properties, onPolygonChange, focusLocation }: MapCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<Map | null>(null);
+  const markerRef = useRef<Marker | null>(null);
   const [drawingEnabled, setDrawingEnabled] = useState(false);
   const [draftPoints, setDraftPoints] = useState<[number, number][]>([]);
 
@@ -140,6 +148,22 @@ export default function MapCanvas({ properties, onPolygonChange }: MapCanvasProp
       source.setData(propertiesToFeatureCollection(properties));
     }
   }, [properties]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !focusLocation) {
+      return;
+    }
+
+    const coordinates: [number, number] = [focusLocation.longitude, focusLocation.latitude];
+    map.flyTo({ center: coordinates, zoom: 14, essential: true });
+    markerRef.current = new maplibregl.Marker().setLngLat(coordinates).addTo(map);
+
+    return () => {
+      markerRef.current?.remove();
+      markerRef.current = null;
+    };
+  }, [focusLocation]);
 
   useEffect(() => {
     const map = mapRef.current;
