@@ -27,12 +27,12 @@ Permitir acesso à UI local do Airflow com um usuário administrador definido pe
 ## Abordagens consideradas
 
 1. Criar usuário manualmente com `airflow users create` após subir o stack. Simples, mas não sobrevive a uma recriação do volume e depende de ação manual.
-2. Criar usuário no `airflow-init` a partir de variáveis de ambiente. Idempotente, reproduzível e mantém a senha fora do repositório. Escolhida.
+2. Recriar usuário no `airflow-init` a partir de variáveis de ambiente. Idempotente, reproduzível, aplica a senha atual e mantém a senha fora do repositório. Escolhida.
 3. Usar um arquivo de senha montado no container. Evita argumentos de linha de comando, mas adiciona um segundo mecanismo de segredo sem necessidade para o scaffold local.
 
 ## Decisão adotada
 
-`airflow-init` executa `airflow db migrate` e depois `infra/airflow/create-admin-user.sh`. O script verifica `airflow users list -o json` e cria o usuário somente quando ele não existe. A UI usa `AIRFLOW__WEBSERVER__AUTHENTICATE=True` e `AIRFLOW__WEBSERVER__SECRET_KEY`. A senha real fica somente em `.env`.
+`airflow-init` executa `airflow db migrate` e depois `infra/airflow/create-admin-user.sh`. O script verifica `airflow users list -o json`, remove o usuário quando ele já existe e o recria com a senha atual do `.env`; isso mantém a configuração idempotente e aplica rotação de senha. A UI usa `AIRFLOW__WEBSERVER__AUTHENTICATE=True` e `AIRFLOW__WEBSERVER__SECRET_KEY`. A senha real fica somente em `.env`.
 
 ## Verificação
 
