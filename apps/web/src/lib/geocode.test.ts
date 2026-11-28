@@ -57,6 +57,34 @@ describe("searchLocations", () => {
     expect(results[0].label).toBe("Válido");
   });
 
+  it("descarta coordenadas fora do intervalo válido", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => [
+          { place_id: 1, display_name: "Inválido", lat: "91", lon: "-43.9" },
+          { place_id: 2, display_name: "Válido", lat: "-19.1", lon: "-42.2" }
+        ]
+      }))
+    );
+
+    const results = await searchLocations("Minas Gerais");
+
+    expect(results).toHaveLength(1);
+    expect(results[0].label).toBe("Válido");
+  });
+
+  it("rejeita resposta que não é uma lista", async () => {
+    vi.stubGlobal(
+      "fetch",
+        vi.fn(async () => ({ ok: true, json: async () => ({ error: "invalid" }) }))
+
+    );
+
+    await expect(searchLocations("Uberlândia")).rejects.toThrow("Resposta de localização inválida");
+  });
+
   it("não consulta a rede para textos curtos", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);

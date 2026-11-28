@@ -70,8 +70,11 @@ export default function MapCanvas({ properties, onPolygonChange, focusLocation }
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<Map | null>(null);
   const markerRef = useRef<Marker | null>(null);
+  const propertiesRef = useRef(properties);
   const [drawingEnabled, setDrawingEnabled] = useState(false);
   const [draftPoints, setDraftPoints] = useState<[number, number][]>([]);
+
+  propertiesRef.current = properties;
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) {
@@ -90,7 +93,7 @@ export default function MapCanvas({ properties, onPolygonChange, focusLocation }
     map.on("load", () => {
       map.addSource("properties", {
         type: "geojson",
-        data: propertiesToFeatureCollection(properties)
+        data: propertiesToFeatureCollection(propertiesRef.current)
       });
       map.addLayer({
         id: "properties-fill",
@@ -135,7 +138,7 @@ export default function MapCanvas({ properties, onPolygonChange, focusLocation }
       map.remove();
       mapRef.current = null;
     };
-  }, [properties]);
+  }, []);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -156,7 +159,7 @@ export default function MapCanvas({ properties, onPolygonChange, focusLocation }
     }
 
     const coordinates: [number, number] = [focusLocation.longitude, focusLocation.latitude];
-    map.flyTo({ center: coordinates, zoom: 14, essential: true });
+    map.flyTo({ center: coordinates, zoom: 14 });
     markerRef.current = new maplibregl.Marker().setLngLat(coordinates).addTo(map);
 
     return () => {
