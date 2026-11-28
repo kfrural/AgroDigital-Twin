@@ -78,6 +78,8 @@ make dev-up
 make migrate
 ```
 
+O guia [Execução local e testes](docs/operations/execucao-e-testes.md) descreve a instalação em venvs separadas para API e Airflow, os testes e a execução fora do Compose.
+
 Acessos padrão:
 
 | Serviço | Endereço local |
@@ -85,11 +87,13 @@ Acessos padrão:
 | Proxy/nginx | `http://localhost:8080` |
 | Frontend direto | `http://localhost:8081` |
 | API | `http://localhost:8000/api/v1` |
-| Health da API | `http://localhost:8000/health/ready` |
+| Health da API | `http://localhost:8000/health` |
 | Airflow | `http://localhost:8082` |
 | MinIO API | `http://localhost:9000` |
 | MinIO Console | `http://localhost:9001` |
 | PostgreSQL/PostGIS | `localhost:5432` |
+
+`API_PORT` e `POSTGRES_PORT` podem ser definidos em `.env` para evitar conflitos locais; o Makefile carrega esse arquivo automaticamente.
 
 Para encerrar: `make dev-down`.
 
@@ -103,14 +107,14 @@ Comandos usados para validar o scaffold:
 make lint
 make typecheck
 make test
-docker compose -f infra/docker-compose.yml config -q
+docker compose --env-file .env -f infra/docker-compose.yml config -q
 npm --prefix apps/web run lint
 npm --prefix apps/web run typecheck
 npm --prefix apps/web run test -- --run
 npm --prefix apps/web run build
 ```
 
-O build do frontend pode emitir aviso de chunk grande; isso não invalida o build, mas deve ser acompanhado quando o bundle crescer. O guia detalhado por camada, incluindo PostGIS, Airflow e board, está em [docs/quality/guia-verificacao.md](docs/quality/guia-verificacao.md).
+O build do frontend pode emitir aviso de chunk grande; isso não invalida o build, mas deve ser acompanhado quando o bundle crescer.
 
 ## Como contribuir
 
@@ -147,6 +151,7 @@ A documentação completa está indexada em [docs/README.md](docs/README.md). Po
 - [Qualidade e rastreabilidade](docs/data/qualidade-rastreabilidade.md)
 - [Instalação local](docs/operations/instalacao.md)
 - [Configuração](docs/operations/configuracao.md)
+- [Execução local e testes](docs/operations/execucao-e-testes.md)
 - [Runbook](docs/operations/runbook.md)
 - [Plano de testes](docs/quality/plano-testes.md)
 - [Critérios de aceite](docs/quality/criterios-aceite.md)
@@ -169,5 +174,4 @@ A documentação completa está indexada em [docs/README.md](docs/README.md). Po
 A wiki do GitHub ainda não foi criada. Ao finalizar a configuração do repositório, publicar nela páginas derivadas de [docs/README.md](docs/README.md), mantendo a documentação versionada como fonte canônica.
 
 ## Licença
-
 Distribuído sob a licença MIT. Ver [LICENSE](LICENSE).
