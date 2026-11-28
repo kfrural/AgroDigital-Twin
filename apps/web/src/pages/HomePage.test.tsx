@@ -114,4 +114,55 @@ describe("HomePage", () => {
 
     await waitFor(() => expect(screen.getByText("0 vértices")).toBeTruthy());
   });
+
+  it("mantém a listagem com dados carregados ao desligar a camada de propriedades", async () => {
+    const property = {
+      id: "p1",
+      owner_id: "u1",
+      name: "Fazenda Serra",
+      geometry: {
+        type: "Polygon",
+        coordinates: [[[-44, -20], [-43, -20], [-43, -19], [-44, -20]]]
+      },
+      area_ha: 10,
+      perimeter_m: 1000,
+      municipality: "Belo Horizonte",
+      state: "MG",
+      fiscal_module_ha: null,
+      size_class: null,
+      activities: ["agricultura"],
+      geometry_source: "user_drawing",
+      validation_status: "validated",
+      created_at: "2026-11-28T00:00:00Z",
+      inferences: []
+    };
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      headers: new Headers({ "content-type": "application/json" }),
+      json: async () => [property]
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } }
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <HomePage />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    await waitFor(() => expect(screen.getByText("Fazenda Serra")).toBeTruthy());
+    const layers = screen.getByRole("region", { name: "Camadas" });
+    const layerToggle = within(layers).getByLabelText("Propriedades");
+    fireEvent.click(layerToggle);
+
+    expect((layerToggle as HTMLInputElement).checked).toBe(false);
+    const list = screen.getByRole("region", { name: "Propriedades" });
+    expect(within(list).getByText("Fazenda Serra")).toBeTruthy();
+    expect(within(list).queryByText("Nenhuma propriedade cadastrada.")).toBeNull();
+  });
 });
