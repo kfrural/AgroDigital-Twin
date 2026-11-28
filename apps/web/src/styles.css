@@ -156,6 +156,16 @@ select {
   align-items: center;
 }
 
+.map-vertex-controls {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 0.5rem;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+}
+
 .button {
   border: 1px solid var(--border);
   background: var(--surface);
@@ -339,6 +349,7 @@ select {
   }
 
   .map-toolbar .button,
+  .map-vertex-controls .button,
   .row .button {
     width: auto;
   }
