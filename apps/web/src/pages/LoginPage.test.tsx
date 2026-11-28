@@ -1,42 +1,87 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { clearToken, getToken } from "@/lib/auth";
+import { clearToken } from "@/lib/auth";
 import LoginPage from "./LoginPage";
+
+function renderLoginPage() {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } }
+  });
+  render(
+    <MemoryRouter initialEntries={["/login"]}>
+      <QueryClientProvider client={client}>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/" element={<div>Home</div>} />
+        </Routes>
+      </QueryClientProvider>
+    </MemoryRouter>
+  );
+}
+
+function fillAndSubmit() {
+  fireEvent.change(screen.getByLabelText("Usuário"), {
+    target: { value: "ana" }
+  });
+  fireEvent.change(screen.getByLabelText("Senha"), {
+    target: { value: "segredo" }
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
+}
 
 afterEach(() => {
   clearToken();
-  vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
 
 describe("LoginPage", () => {
-  it("faz login em /api/v1/auth/token e grava o token", async () => {
-    const fetchMock = vi.fn(async () => ({
-      ok: true,
-      status: 200,
-      headers: new Headers({ "content-type": "application/json" }),
-      json: async () => ({ access_token: "abc", token_type: "bearer" })
-    }));
+  it("entra com usuário e senha e abre a home", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ access_token: "abc" }), { status: 200 })
+    );
     vi.stubGlobal("fetch", fetchMock);
 
-    render(
-      <MemoryRouter>
-        <LoginPage />
-      </MemoryRouter>
-    );
-    fireEvent.change(screen.getByLabelText("E-mail"), {
-      target: { value: "produtor@simulado.local" }
-    });
-    fireEvent.change(screen.getByLabelText("Senha"), {
-      target: { value: "senha123" }
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
+    renderLoginPage();
+    fillAndSubmit();
 
-    await waitFor(() => expect(getToken()).toBe("abc"));
+    expect(await screen.findByText("Home")).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/v1/auth/token",
-      expect.objectContaining({ method: "POST" })
+      expect.objectContaining({
+        method: "POST",
+        body: "username=ana&password=segredo"
+      })
+    );
+  });
+
+  it("mostra erro de credenciais inválidas", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ detail: "Unauthorized" }), {
+          status: 401
+        })
+      )
+    );
+
+    renderLoginPage();
+    fillAndSubmit();
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Credenciais inválidas."
+    );
+  });
+
+  it("mostra erro de conexão com a API", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
+
+    renderLoginPage();
+    fillAndSubmit();
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Não foi possível conectar à API."
     );
   });
 });
