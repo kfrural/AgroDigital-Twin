@@ -70,9 +70,9 @@ Situação real conferida em 2026-11-28 via `gh project item-list 13 --owner @me
 
 | Backlog | Pronto | Em Andamento | Revisão | Concluído |
 |---|---|---|---|---|
-| AGD-010, AGD-014, AGD-017, AGD-021, AGD-022, AGD-024 a AGD-030, AGD-035, AGD-036, AGD-041, AGD-042 | - | AGD-001 a AGD-007, AGD-011 a AGD-013, AGD-015, AGD-016, AGD-018 a AGD-020, AGD-023 | AGD-047 | AGD-008, AGD-009, AGD-031 a AGD-034, AGD-037 a AGD-046 |
+| AGD-010, AGD-014, AGD-017, AGD-021, AGD-022, AGD-024 a AGD-030, AGD-035, AGD-036, AGD-041, AGD-042 | - | AGD-001 a AGD-007, AGD-011 a AGD-013, AGD-015, AGD-016, AGD-018 a AGD-020, AGD-023 | - | AGD-008, AGD-009, AGD-031 a AGD-034, AGD-037 a AGD-047 |
 
-`AGD-033` foi movido para `Concluído` após as correções da revisão final com verificações passando. `AGD-015` permanece em `Em Andamento`: as sugestões de território agora têm proveniência e validação pendente, mas a geração completa de elementos interpretados continua fora desta camada. `AGD-044` foi concluído com o guia de execução local e venvs isoladas. `AGD-045` foi concluído com webserver do Airflow exposto em `8082` e healthcheck HTTP. `AGD-046` foi concluído com gerador de insumos simulados e `make airflow-smoke` executando as três DAGs sem erro. `AGD-047` está em `Revisão` com login obrigatório na UI do Airflow, usuário recriado no init e senha mantida apenas no `.env` local.
+`AGD-033` foi movido para `Concluído` após as correções da revisão final com verificações passando. `AGD-015` permanece em `Em Andamento`: as sugestões de território agora têm proveniência e validação pendente, mas a geração completa de elementos interpretados continua fora desta camada. `AGD-044` foi concluído com o guia de execução local e venvs isoladas. `AGD-045` foi concluído com webserver do Airflow exposto em `8082` e healthcheck HTTP. `AGD-046` foi concluído com gerador de insumos simulados e `make airflow-smoke` executando as três DAGs sem erro. `AGD-047` foi concluído com login obrigatório na UI do Airflow, usuário recriado no init e senha mantida apenas no `.env` local.
 
 ## Referências
 
