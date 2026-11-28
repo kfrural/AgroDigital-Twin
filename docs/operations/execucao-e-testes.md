@@ -122,7 +122,7 @@ make dev-down
 
 O metadata database do Airflow fica em `agrodigital_airflow`, separado do banco aplicacional `agrodigital`. O script `infra/db/init/01-create-airflow-db.sql` cria esse banco na primeira inicialização do volume do Postgres.
 
-A UI do Airflow exige login. O serviço `airflow-init` cria o usuário definido em `AIRFLOW_ADMIN_USERNAME` com a senha de `AIRFLOW_ADMIN_PASSWORD` quando o usuário ainda não existe. A senha real fica apenas no `.env` local; `.env.example` contém somente placeholder. Para alterar a senha depois da criação, use `docker compose --env-file .env -f infra/docker-compose.yml exec -T airflow-webserver airflow users delete --username <usuario>` seguido de `make dev-up`.
+A UI do Airflow exige login. O serviço `airflow-init` recria o usuário definido em `AIRFLOW_ADMIN_USERNAME` com a senha de `AIRFLOW_ADMIN_PASSWORD` em cada subida, aplicando mudanças do `.env` e invalidando sessões antigas. A senha real fica apenas no `.env` local; `.env.example` contém somente placeholder.
 
 ### API fora do Compose (opcional)
 
