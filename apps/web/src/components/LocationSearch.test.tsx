@@ -1,6 +1,12 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import LocationSearch from "./LocationSearch";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+let LocationSearchComponent: typeof import("./LocationSearch").default;
+
+beforeEach(async () => {
+  vi.resetModules();
+  LocationSearchComponent = (await import("./LocationSearch")).default;
+});
 
 afterEach(() => {
   vi.useRealTimers();
@@ -20,7 +26,7 @@ describe("LocationSearch", () => {
     vi.stubGlobal("fetch", successFetch(7, "Poços de Caldas, MG", "-21.47", "-46.56"));
     const onSelect = vi.fn();
 
-    render(<LocationSearch onSelect={onSelect} />);
+    render(<LocationSearchComponent onSelect={onSelect} />);
     fireEvent.change(screen.getByLabelText("Endereço ou município"), {
       target: { value: "Poços de Caldas" }
     });
@@ -42,7 +48,7 @@ describe("LocationSearch", () => {
   it("mostra estado vazio quando não há resultados", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => [] })));
 
-    render(<LocationSearch onSelect={vi.fn()} />);
+    render(<LocationSearchComponent onSelect={vi.fn()} />);
     fireEvent.change(screen.getByLabelText("Endereço ou município"), {
       target: { value: "Lugar que não existe" }
     });
@@ -56,7 +62,7 @@ describe("LocationSearch", () => {
   it("mostra erro quando a busca falha", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, status: 500 })));
 
-    render(<LocationSearch onSelect={vi.fn()} />);
+    render(<LocationSearchComponent onSelect={vi.fn()} />);
     fireEvent.change(screen.getByLabelText("Endereço ou município"), {
       target: { value: "Uberlândia" }
     });
@@ -72,7 +78,7 @@ describe("LocationSearch", () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
 
-    render(<LocationSearch onSelect={vi.fn()} />);
+    render(<LocationSearchComponent onSelect={vi.fn()} />);
     fireEvent.change(screen.getByLabelText("Endereço ou município"), {
       target: { value: "Belo Horizonte" }
     });
@@ -85,7 +91,7 @@ describe("LocationSearch", () => {
     vi.useFakeTimers();
     vi.stubGlobal("fetch", successFetch(1, "Belo Horizonte, MG", "-19.9", "-43.9"));
 
-    render(<LocationSearch onSelect={vi.fn()} />);
+    render(<LocationSearchComponent onSelect={vi.fn()} />);
     fireEvent.change(screen.getByLabelText("Endereço ou município"), {
       target: { value: "Belo Horizonte" }
     });
@@ -100,6 +106,44 @@ describe("LocationSearch", () => {
     expect(button.disabled).toBe(false);
   });
 
+  it("não desabilita a busca para texto curto", () => {
+    vi.stubGlobal("fetch", successFetch(1, "Belo Horizonte, MG", "-19.9", "-43.9"));
+
+    render(<LocationSearchComponent onSelect={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("Endereço ou município"), {
+      target: { value: "BH" }
+    });
+    const button = screen.getByRole("button", { name: "Buscar" }) as HTMLButtonElement;
+    fireEvent.click(button);
+
+    expect(button.disabled).toBe(false);
+  });
+
+  it("respeita o intervalo mínimo entre instâncias diferentes", async () => {
+    const fetchMock = successFetch(1, "Belo Horizonte, MG", "-19.9", "-43.9");
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <>
+        <LocationSearchComponent onSelect={vi.fn()} />
+        <LocationSearchComponent onSelect={vi.fn()} />
+      </>
+    );
+    const inputs = screen.getAllByRole("textbox");
+    const buttons = screen.getAllByRole("button", { name: "Buscar" });
+    fireEvent.change(inputs[0], { target: { value: "Belo Horizonte" } });
+    fireEvent.change(inputs[1], { target: { value: "Uberlândia" } });
+    fireEvent.click(buttons[0]);
+    fireEvent.click(buttons[1]);
+
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("não mostra resultado de uma busca cancelada ao limpar o campo", async () => {
     let resolveFetch: (value: unknown) => void = () => undefined;
     const fetchMock = vi.fn(
@@ -109,7 +153,7 @@ describe("LocationSearch", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    render(<LocationSearch onSelect={vi.fn()} />);
+    render(<LocationSearchComponent onSelect={vi.fn()} />);
     fireEvent.change(screen.getByLabelText("Endereço ou município"), {
       target: { value: "Belo Horizonte" }
     });
@@ -132,7 +176,7 @@ describe("LocationSearch", () => {
     const fetchMock = successFetch(1, "Belo Horizonte, MG", "-19.9", "-43.9");
     vi.stubGlobal("fetch", fetchMock);
 
-    render(<LocationSearch onSelect={vi.fn()} />);
+    render(<LocationSearchComponent onSelect={vi.fn()} />);
     fireEvent.change(screen.getByLabelText("Endereço ou município"), {
       target: { value: "Belo Horizonte" }
     });

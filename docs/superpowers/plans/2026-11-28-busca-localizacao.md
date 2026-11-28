@@ -72,7 +72,7 @@ Expected: FAIL com módulo não encontrado.
 
 - [x] **Step 3: Implement `searchLocations`**
 
-Implementar URL em `VITE_GEOCODER_URL` (padrão Nominatim) com `format=jsonv2`, `addressdetails=1`, `limit=5`, `countrycodes=br`, `accept-language=pt-BR`, `q` codificado; retornar `[]` para query com menos de 3 caracteres; lançar erro para `response.ok === false` ou payload não array; descartar itens sem `lat`/`lon` válidos dentro de `-90..90` e `-180..180`.
+Implementar URL em `VITE_GEOCODER_URL` (padrão Nominatim quando vazia) com `format=jsonv2`, `addressdetails=1`, `limit=5`, `countrycodes=br`, `accept-language=pt-BR`, `q` codificado; retornar `[]` para query com menos de 3 caracteres; lançar erro para `response.ok === false` ou payload não array; descartar itens malformados e coordenadas fora de `-90..90` e `-180..180`.
 
 - [x] **Step 4: Run test to verify it passes**
 
@@ -129,7 +129,8 @@ Expected: FAIL com componente não encontrado.
 
 - [x] **Step 3: Implement `LocationSearch`**
 
-Implementar formulário com `role="search"`, `label` visível e consulta somente no submit; sem autocomplete por digitação. Usar `AbortController`, termo da requisição em ref, limpeza ao alterar o campo e intervalo mínimo de um segundo entre consultas com botão desabilitado. Lista de resultados como botões, estados `idle`, `loading`, `empty` e `error`, container `aria-live="polite"`. Texto de erro: "Não foi possível buscar a localização. Tente novamente." Texto vazio: "Nenhuma localização encontrada. Tente outro termo." Cada resultado e a seleção devem exibir `source`.
+Implementar formulário com `role="search"`, `label` visível e consulta somente no submit; sem autocomplete por digitação. Usar `AbortController`, termo da requisição em ref, limpeza ao alterar o campo e intervalo mínimo de um segundo entre consultas com botão desabilitado e marcação compartilhada entre instâncias do componente.
+ Lista de resultados como botões, estados `idle`, `loading`, `empty` e `error`, container `aria-live="polite"`. Texto de erro: "Não foi possível buscar a localização. Tente novamente." Texto vazio: "Nenhuma localização encontrada. Tente outro termo." Cada resultado e a seleção devem exibir `source`.
 
 - [x] **Step 4: Add styles**
 
