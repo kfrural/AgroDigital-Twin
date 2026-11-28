@@ -42,6 +42,8 @@ vi.mock("maplibre-gl", () => ({
     },
     NavigationControl: class {},
     Marker: class {
+      private dragCallbacks: Array<() => void> = [];
+
       constructor(options: { draggable?: boolean } = {}) {
         maplibreMock.markerOptions.push(options);
       }
@@ -55,13 +57,19 @@ vi.mock("maplibre-gl", () => ({
       on(event: string, callback: () => void) {
         if (event === "dragend") {
           maplibreMock.dragEndCallbacks.push(callback);
+          this.dragCallbacks.push(callback);
         }
         return this;
       }
       getLngLat() {
         return maplibreMock.draggedLngLat;
       }
-      remove = maplibreMock.markerRemove;
+      remove() {
+        maplibreMock.markerRemove();
+        maplibreMock.dragEndCallbacks = maplibreMock.dragEndCallbacks.filter(
+          (callback) => !this.dragCallbacks.includes(callback)
+        );
+      }
     }
   }
 }));
@@ -186,7 +194,7 @@ describe("MapCanvas", () => {
       />
     );
 
-    expect(onChange).not.toHaveBeenCalled();
+    expect(onChange).toHaveBeenCalledWith(POLYGON_COORDINATES.slice(0, 3));
     expect(screen.getByText("3 vértices")).toBeTruthy();
     expect(maplibreMock.markerOptions).toEqual([
       { draggable: true },
@@ -196,7 +204,7 @@ describe("MapCanvas", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Remover vértice 2" }));
 
-    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledTimes(2);
     expect(onChange).toHaveBeenCalledWith(expect.arrayContaining([POLYGON_COORDINATES[0]]));
     expect(onChange).toHaveBeenLastCalledWith([POLYGON_COORDINATES[0], POLYGON_COORDINATES[2]]);
     expect(maplibreMock.mapRemove).not.toHaveBeenCalled();
@@ -253,5 +261,34 @@ describe("MapCanvas", () => {
 
     expect(first).not.toHaveBeenCalled();
     expect(second).not.toHaveBeenCalled();
+  });
+
+  it("descarta os callbacks de dragend dos marcadores removidos", () => {
+    render(
+      <MapCanvas properties={[]} editable initialGeometry={POLYGON} onPolygonChange={vi.fn()} />
+    );
+
+    expect(maplibreMock.dragEndCallbacks).toHaveLength(3);
+
+    fireEvent.click(screen.getByRole("button", { name: "Remover vértice 2" }));
+
+    expect(maplibreMock.dragEndCallbacks).toHaveLength(2);
+  });
+
+  it("ignora vértice consecutivo idêntico", () => {
+    const onChange = vi.fn();
+    render(<MapCanvas properties={[]} onPolygonChange={onChange} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Desenhar polígono" }));
+    for (let index = 0; index < 2; index += 1) {
+      act(() => {
+        maplibreMock.clickCallbacks.at(-1)?.({
+          lngLat: { lng: -43.9, lat: -19.9 }
+        });
+      });
+    }
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("1 vértices")).toBeTruthy();
   });
 });

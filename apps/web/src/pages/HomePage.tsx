@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import Dashboard from "@/components/Dashboard";
 import LayerPanel, { type LayerOption } from "@/components/LayerPanel";
 import LocationSearch from "@/components/LocationSearch";
@@ -8,6 +9,8 @@ import PropertyList from "@/components/PropertyList";
 import SuggestionReview from "@/components/SuggestionReview";
 import { useCreateProperty } from "@/hooks/useProperty";
 import { useProperties, type PropertyFilters } from "@/hooks/useProperties";
+import { ApiError } from "@/lib/api";
+import { clearToken } from "@/lib/auth";
 import type { GeocodeResult } from "@/lib/geocode";
 import type { Alert, TerritoryElement } from "@/types/api";
 
@@ -105,6 +108,21 @@ export default function HomePage() {
   };
 
   const mutationError = createProperty.error as Error | null;
+  const unauthorized =
+    (error instanceof ApiError && error.status === 401) ||
+    (createProperty.error instanceof ApiError && createProperty.error.status === 401);
+
+  useEffect(() => {
+    if (unauthorized) {
+      clearToken();
+    }
+  }, [unauthorized]);
+
+  const alertMessage = unauthorized
+    ? "Sessão expirada. Faça login novamente."
+    : (formError ??
+      mutationError?.message ??
+      (error ? "Erro ao carregar propriedades." : null));
 
   return (
     <div className="page-grid">
@@ -117,7 +135,6 @@ export default function HomePage() {
           weatherSummary="Sem dados climáticos"
         />
         {isLoading ? <div className="status">Carregando propriedades...</div> : null}
-        {error ? <div className="status error">Erro ao carregar propriedades.</div> : null}
         <LocationSearch onSelect={setFocusLocation} />
         <MapCanvas
           properties={visibleProperties}
@@ -131,9 +148,16 @@ export default function HomePage() {
           perimeterPoints={draftPoints.length}
           onSubmit={handleCreateProperty}
         />
-        {formError ? <div className="status error" role="alert">{formError}</div> : null}
-        {mutationError ? (
-          <div className="status error" role="alert">{mutationError.message}</div>
+        {alertMessage ? (
+          <div className="status error" role="alert">
+            {alertMessage}
+            {unauthorized ? (
+              <>
+                {" "}
+                <Link to="/login">Ir para login</Link>
+              </>
+            ) : null}
+          </div>
         ) : null}
         <PropertyList
           properties={properties ?? []}

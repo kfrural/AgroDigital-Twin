@@ -39,6 +39,28 @@ describe("PropertyList", () => {
     );
   });
 
+  it("filtra propriedades por classe", () => {
+    const onFilterChange = vi.fn();
+    const filters: PropertyFilters = {};
+
+    render(
+      <MemoryRouter>
+        <PropertyList
+          properties={properties}
+          filters={filters}
+          onFilterChange={onFilterChange}
+        />
+      </MemoryRouter>
+    );
+    fireEvent.change(screen.getByLabelText("Classe"), {
+      target: { value: "media" }
+    });
+
+    expect(onFilterChange).toHaveBeenCalledWith(
+      expect.objectContaining({ size_class: "media" })
+    );
+  });
+
   it("abre o detalhe da propriedade", () => {
     render(
       <MemoryRouter>

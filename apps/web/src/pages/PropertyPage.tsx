@@ -76,7 +76,11 @@ export default function PropertyPage() {
   }
 
   if (error) {
-    return <div className="status error">Erro ao carregar propriedade.</div>;
+    return (
+      <div className="status error" role="alert">
+        Erro ao carregar propriedade.
+      </div>
+    );
   }
 
   if (!property) {
@@ -85,6 +89,7 @@ export default function PropertyPage() {
 
   const mutationError =
     updateProperty.error ?? updateGeometry.error ?? deleteProperty.error;
+  const alertMessage = formError ?? mutationError?.message ?? null;
 
   return (
     <div className="stack">
@@ -149,14 +154,9 @@ export default function PropertyPage() {
         editable
         onPolygonChange={setDraftPoints}
       />
-      {formError ? (
+      {alertMessage ? (
         <div className="status error" role="alert">
-          {formError}
-        </div>
-      ) : null}
-      {mutationError ? (
-        <div className="status error" role="alert">
-          {mutationError.message}
+          {alertMessage}
         </div>
       ) : null}
     </div>

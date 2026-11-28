@@ -48,6 +48,23 @@ export default function PropertyList({
             placeholder="MG"
           />
         </label>
+        <label className="field">
+          <span>Classe</span>
+          <select
+            value={filters.size_class ?? ""}
+            onChange={(event) =>
+              onFilterChange({
+                ...filters,
+                size_class: event.target.value || undefined
+              })
+            }
+          >
+            <option value="">Todas</option>
+            <option value="pequena">Pequena</option>
+            <option value="media">Média</option>
+            <option value="grande">Grande</option>
+          </select>
+        </label>
       </div>
       <ul className="list">
         {properties.length === 0 ? (

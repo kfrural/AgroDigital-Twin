@@ -283,7 +283,8 @@ describe("PropertyPage", () => {
     );
     renderPage(fetchMock);
 
-    await waitFor(() => expect(screen.getByText("Erro ao carregar propriedade.")).toBeTruthy());
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Erro ao carregar propriedade.");
   });
 
   it("exibe erro retornado pela mutation", async () => {
@@ -304,5 +305,60 @@ describe("PropertyPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Salvar propriedade" }));
 
     await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Nome já cadastrado"));
+  });
+
+  it("salva a geometria carregada sem editar vértices", async () => {
+    const fetchMock = createFetchMock();
+    renderPage(fetchMock);
+    await screen.findByText("Fazenda Serra");
+
+    const form = screen.getByRole("region", { name: "Cadastro da propriedade" });
+    expect(within(form).getByText("4 vértices definidos no mapa")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Salvar geometria" }));
+
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining("/properties/p1/geometry"),
+        expect.objectContaining({ method: "PUT" })
+      )
+    );
+    const putCall = fetchMock.mock.calls.find(([, init]) => init?.method === "PUT");
+    const body = JSON.parse(String(putCall?.[1]?.body)) as {
+      geometry: { coordinates: number[][][] };
+    };
+    const exteriorRing = body.geometry.coordinates[0];
+    expect(exteriorRing).toHaveLength(5);
+    expect(exteriorRing[4]).toEqual(exteriorRing[0]);
+  });
+
+  it("mantém um único alerta quando há erro de formulário e da mutation", async () => {
+    const fetchMock = createFetchMock();
+    fetchMock.mockImplementation(async (input: string | URL | Request, init?: RequestInit) => {
+      if (init?.method === "PATCH" && String(input).includes("/properties/p1")) {
+        return jsonResponse({ detail: "Nome já cadastrado" }, 400);
+      }
+      if (init?.method === "GET" && String(input).includes("/properties/p1")) {
+        return jsonResponse(structuredClone(propertyFixture()));
+      }
+      return jsonResponse([]);
+    });
+    renderPage(fetchMock);
+    await screen.findByText("Fazenda Serra");
+
+    fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "Nome inválido" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar propriedade" }));
+    await waitFor(() =>
+      expect(screen.getByRole("alert").textContent).toContain("Nome já cadastrado")
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Remover vértice 4" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remover vértice 3" }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar geometria" }));
+
+    await waitFor(() =>
+      expect(screen.getByRole("alert").textContent).toContain("Desenhe ao menos três vértices")
+    );
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
   });
 });

@@ -177,7 +177,7 @@ export DATABASE_URL=$(.venv/bin/python -c "from sqlalchemy.engine import make_ur
 PYTHONPATH=apps/api/src:pipelines .venv/bin/python -m pytest apps/api/tests/integration/test_property_management.py -q -o addopts=''
 ```
 
-Resultado observado na verificação da AGD-051: `7 passed in 1.10s` (reexecução final: `7 passed in 1.01s`). Não imprimir a URL nem a senha no terminal compartilhado ou em relatórios.
+Resultado observado na verificação original da AGD-051: `7 passed in 1.10s` (reexecução: `7 passed in 1.01s`). Após a correção dos achados da revisão final, a suíte completa de integração terminou com `23 passed in 3.34s`. Não imprimir a URL nem a senha no terminal compartilhado ou em relatórios.
 
 A suíte completa de integração pode ser executada com `-m integration` ou com `-m ""`, conforme o estado do banco local. Cada teste de integração cria um schema exclusivo `test_<uuid>` e remove apenas esse schema no teardown. As tabelas compartilhadas em `public` não são apagadas.
 
@@ -238,22 +238,23 @@ Verificação da Task 7 (AGD-051) executada em 28/11/2026 no worktree `/tmp/open
 |---|---|
 | `make lint PYTHON="$PYTHON"` | `All checks passed!` (saída 0) |
 | `make typecheck PYTHON="$PYTHON"` | `Success: no issues found in 23 source files` (saída 0) |
-| `make test PYTHON="$PYTHON"` | `collected 49 items / 17 deselected / 32 selected`; `28 passed, 4 skipped, 17 deselected in 0.04s` (saída 0) |
-| `pytest apps/api/tests/integration/test_property_management.py -q -o addopts=''` com `DATABASE_URL` reescrito para `localhost:15432` | `7 passed in 1.10s` (reexecução: `7 passed in 1.01s`; saída 0) |
+| `make test PYTHON="$PYTHON"` | `collected 55 items / 23 deselected / 32 selected`; `28 passed, 4 skipped, 23 deselected in 0.04s` (saída 0) |
+| `pytest apps/api/tests/integration -q -o addopts=''` com `DATABASE_URL` reescrito para `localhost:15432` | `23 passed in 3.34s` (saída 0) |
 | `npm --prefix apps/web run lint` | sem saída de erro (saída 0) |
 | `npm --prefix apps/web run typecheck` | sem saída de erro (saída 0) |
-| `npm --prefix apps/web test -- --run` | `Test Files 13 passed (13)`; `Tests 46 passed (46)`; avisos do React Router sobre future flags (saída 0) |
-| `npm --prefix apps/web run build` | `✓ 109 modules transformed`; `dist/assets/index-Dh8T0Add.js 1,092.98 kB │ gzip: 306.06 kB`; aviso de chunk acima de 500 kB; `✓ built in 1.99s` (reexecução: `2.08s`; saída 0) |
+| `npm --prefix apps/web test` | `Test Files 13 passed (13)`; `Tests 54 passed (54)`; avisos do React Router sobre future flags (saída 0) |
+| `npm --prefix apps/web run build` | `✓ 109 modules transformed`; `dist/assets/index-DYp979v4.js 1,093.63 kB │ gzip: 306.38 kB`; aviso de chunk acima de 500 kB; `✓ built in 1.96s` (saída 0) |
+| `docker compose -f infra/docker-compose.yml config -q` no worktree | falha: variáveis `AIRFLOW_ADMIN_PASSWORD`, `AIRFLOW_ADMIN_USERNAME` e `AIRFLOW__WEBSERVER__SECRET_KEY` não estão definidas no worktree (saída 1) |
 | `docker compose --env-file /home/kfrural/Documentos/github/AgroDigital-Twin/.env -f infra/docker-compose.yml config -q` | sem saída (saída 0) |
 
-A primeira tentativa da integração falhou com `password authentication failed for user "agrodigital"` porque `print(make_url(...))` mascarou a senha como `***` na URL exportada. Com `render_as_string(hide_password=False)`, os sete testes passaram. A falha era do comando de verificação, não do banco ou da aplicação.
+A primeira tentativa da integração falhou com `password authentication failed for user "agrodigital"` porque `print(make_url(...))` mascarou a senha como `***` na URL exportada. Com `render_as_string(hide_password=False)`, a verificação passou; na reverificação final, os 23 testes de integração passaram. A falha era do comando de verificação, não do banco ou da aplicação.
 
 ### Fluxo AGD-051 documentado
 
-- Login local: a interface envia e-mail e senha como formulário e guarda o token em `sessionStorage` sob `agrodigital.token`; as chamadas seguintes usam `Authorization: Bearer <token>`.
+- Login local: a interface envia e-mail e senha como formulário e guarda o token em `sessionStorage` sob `agrodigital.token`; as chamadas seguintes usam `Authorization: Bearer <token>`. Em resposta `401`, o token é removido e a interface oferece link para `/login`.
 - Base da API: `VITE_API_BASE_URL` substitui o padrão `http://localhost:8000/api/v1`.
 - Cadastro: polígono desenhado em SRID 4326; área e perímetro calculados no backend em UTM antes de hectares e metros.
-- Lista: `GET /properties` em array simples, com `name`, `municipality`, `state`, `limit` e `offset`, sem envelope de cursor.
+- Lista: `GET /properties` em array simples, com `name`, `municipality`, `state`, `size_class`, `limit` e `offset`, sem envelope de cursor.
 - Detalhe e edição: `GET /properties/{id}`, `PATCH /properties/{id}` e `PUT /properties/{id}/geometry` com mínimo de três vértices; a geometria atualizada preserva município, UF e módulo fiscal e não gera novas inferências.
 - Edição de vértices: o MapCanvas altera as overlays sem recriar o mapa nem trocar o estilo.
 - Exclusão: física, restrita a `owner_id`, com confirmação em duas etapas na interface.
