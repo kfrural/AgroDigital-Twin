@@ -19,6 +19,7 @@ export function useProperties(filters: PropertyFilters = {}) {
           searchParams.set(key, String(value));
         }
       }
+      searchParams.set("limit", "100");
       const query = searchParams.toString();
       const data = await apiGet<unknown>(
         query ? `/properties?${query}` : "/properties"
