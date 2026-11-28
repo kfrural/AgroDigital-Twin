@@ -59,6 +59,8 @@
 - [Design doc de login local do Airflow](../docs/superpowers/specs/2026-11-28-airflow-login-local-design.md)
 - [Design doc de busca de localização](../docs/superpowers/specs/2026-11-28-busca-localizacao-design.md)
 - [Plano de busca de localização](../docs/superpowers/plans/2026-11-28-busca-localizacao.md)
+- [Design doc de gestão de propriedades](../docs/superpowers/specs/2026-11-28-gestao-propriedades-design.md)
+- [Plano de gestão de propriedades](../docs/superpowers/plans/2026-11-28-gestao-propriedades.md)
 
 ## Projeto
 

@@ -88,11 +88,13 @@ Decisão adotada para este scaffold: expor `POSTGRES_PORT` e `API_PORT` como var
 ### Frontend
 
 | Variável | Exemplo | Obrigatória | Descrição |
-|---|---|---|:---:|
-| `VITE_API_BASE_URL` | `http://localhost:18100/api/v1` | Não | Base da API no dev server |
+|---|:---:|:---:|:---:|
+| `VITE_API_BASE_URL` | `http://localhost:8000/api/v1` | Não | Base da API no frontend; substitui o padrão `http://localhost:8000/api/v1` |
 | `VITE_MAP_STYLE_URL` | `https://.../{key}` | Não | Estilo MapLibre substituto do fallback OSM |
 | `VITE_MAP_API_KEY` | `change-me` | Não | Chave substituída em `{key}` |
 | `VITE_GEOCODER_URL` | `https://nominatim.openstreetmap.org/search` | Não | Endpoint da busca de localização |
+
+O cliente web usa `VITE_API_BASE_URL` quando definida e, na ausência dela, `http://localhost:8000/api/v1`. Se a API estiver exposta apenas pelo proxy local na porta `18100`, defina `VITE_API_BASE_URL=http://localhost:18100/api/v1` antes de iniciar o Vite. O token de login é guardado em `sessionStorage` sob `agrodigital.token` e enviado como `Authorization: Bearer <token>`; nenhuma credencial real deve ser versionada.
 
 ## `.env.example`
 
@@ -144,7 +146,7 @@ CLIMATE_OUTPUT_PATH=/opt/airflow/data/climate/climate.parquet
 PLOTS_PATH=/opt/airflow/data/plots.geojson
 INDICATORS_OUTPUT=/opt/airflow/data/indicators.parquet
 
-VITE_API_BASE_URL=http://localhost:18100/api/v1
+VITE_API_BASE_URL=http://localhost:8000/api/v1
 VITE_MAP_STYLE_URL=
 VITE_MAP_API_KEY=
 VITE_GEOCODER_URL=https://nominatim.openstreetmap.org/search
