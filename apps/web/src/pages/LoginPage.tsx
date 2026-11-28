@@ -1,11 +1,26 @@
 import { useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
+import { login } from "@/lib/auth";
 
 export default function LoginPage() {
+  const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setError(null);
+    setIsSubmitting(true);
+    try {
+      await login(email, password);
+      navigate("/");
+    } catch {
+      setError("Não foi possível entrar. Verifique e-mail e senha.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -31,7 +46,8 @@ export default function LoginPage() {
             required
           />
         </label>
-        <button className="button primary" type="submit">
+        {error ? <div className="status error" role="alert">{error}</div> : null}
+        <button className="button primary" type="submit" disabled={isSubmitting}>
           Entrar
         </button>
       </form>

@@ -19,14 +19,27 @@ vi.mock("maplibre-gl", () => {
     }
     remove() {}
     off() {}
+    flyTo() {}
   }
 
   class MockNavigationControl {}
 
+  class MockMarker {
+    setLngLat() {
+      return { addTo: () => this };
+    }
+    remove() {}
+  }
+
   return {
-    default: { Map: MockMap, NavigationControl: MockNavigationControl },
+    default: {
+      Map: MockMap,
+      NavigationControl: MockNavigationControl,
+      Marker: MockMarker
+    },
     Map: MockMap,
-    NavigationControl: MockNavigationControl
+    NavigationControl: MockNavigationControl,
+    Marker: MockMarker
   };
 });
 

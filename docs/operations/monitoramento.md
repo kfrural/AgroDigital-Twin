@@ -34,7 +34,7 @@
 
 | Alerta | Condição | Severidade | Ação |
 |---|---|---|---|
-| API down | `/health/ready` falha | Alta | Ver runbook API down |
+| API down | `/health` falha | Alta | Ver runbook API down |
 | Pipeline falho | falhas consecutivas > N | Alta | Ver runbook pipeline |
 | Banco saturado | conexões/locks altos | Alta | Escalar/diagnosticar queries |
 | Storage indisponível | erros S3/MinIO | Alta | Verificar credenciais/rede/disco |
