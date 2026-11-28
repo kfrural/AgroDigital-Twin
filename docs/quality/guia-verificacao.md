@@ -55,13 +55,15 @@ Comandos:
 
 ```bash
 make dev-up
+curl -fsS http://localhost:8082/health
 docker compose --env-file .env -f infra/docker-compose.yml exec -T worker airflow dags list
 docker compose --env-file .env -f infra/docker-compose.yml exec -T worker airflow dags list-import-errors
 ```
 
 Evidências esperadas:
 
-- `make dev-up`: serviços ativos e saudáveis, incluindo `db`, `minio`, `api`, `web`, `nginx` e `worker`.
+- `make dev-up`: serviços ativos e saudáveis, incluindo `db`, `minio`, `api`, `web`, `nginx`, `worker` e `airflow-webserver`.
+- `curl -fsS http://localhost:8082/health`: resposta HTTP `200` da UI do Airflow.
 - `airflow version`: `2.11.2` na faixa `>=2.9,<3`.
 - `airflow dags list`: DAGs `ingest_sentinel`, `update_climate` e `compute_indicators` aparecem registradas.
 - `airflow dags list-import-errors`: `No data found`.
