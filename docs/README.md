@@ -27,6 +27,7 @@
 
 - [Instalação local](operations/instalacao.md)
 - [Configuração](operations/configuracao.md)
+- [Execução local e testes](operations/execucao-e-testes.md)
 - [Deploy](operations/deploy.md)
 - [Monitoramento](operations/monitoramento.md)
 - [Runbook](operations/runbook.md)

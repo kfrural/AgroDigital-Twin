@@ -66,13 +66,13 @@ Item só vai para `Concluído` quando:
 
 ## Estado atual do board
 
-Situação real conferida em 2026-11-27 via `gh project item-list 13 --owner @me --limit 100 --format json`, após as correções finais da Camada 1. Total de 42 itens.
+Situação real conferida em 2026-11-28 via `gh project item-list 13 --owner @me --limit 100 --format json`. Total de 43 itens.
 
 | Backlog | Pronto | Em Andamento | Revisão | Concluído |
 |---|---|---|---|---|
-| AGD-010, AGD-014, AGD-017, AGD-021, AGD-022, AGD-024 a AGD-030, AGD-035, AGD-036, AGD-041, AGD-042 | - | AGD-001 a AGD-007, AGD-011 a AGD-013, AGD-015, AGD-016, AGD-018 a AGD-020, AGD-023 | - | AGD-008, AGD-009, AGD-031 a AGD-034, AGD-037 a AGD-040 |
+| AGD-010, AGD-014, AGD-017, AGD-021, AGD-022, AGD-024 a AGD-030, AGD-035, AGD-036, AGD-041, AGD-042 | - | AGD-001 a AGD-007, AGD-011 a AGD-013, AGD-015, AGD-016, AGD-018 a AGD-020, AGD-023, AGD-044 | - | AGD-008, AGD-009, AGD-031 a AGD-034, AGD-037 a AGD-040, AGD-043 |
 
-`AGD-033` foi movido para `Concluído` após as correções da revisão final com verificações passando. `AGD-015` permanece em `Em Andamento`: as sugestões de território agora têm proveniência e validação pendente, mas a geração completa de elementos interpretados continua fora desta camada.
+`AGD-033` foi movido para `Concluído` após as correções da revisão final com verificações passando. `AGD-015` permanece em `Em Andamento`: as sugestões de território agora têm proveniência e validação pendente, mas a geração completa de elementos interpretados continua fora desta camada. `AGD-044` está em andamento para documentar execução local e testes com venvs isoladas.
 
 ## Referências
 
