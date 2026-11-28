@@ -21,6 +21,8 @@ Evidências esperadas:
 
 Os exemplos usam `python` do ambiente virtual ativo; substitua `.venv` pelo diretório real do seu ambiente. Se o interpretador do ambiente não estiver no `PATH`, use `PYTHON=<caminho-do-python> make lint`, `PYTHON=<caminho-do-python> make typecheck` e `PYTHON=<caminho-do-python> make test`.
 
+Decisão adotada para este scaffold: usar `.venv` para API/testes e `.venv-airflow` para pipelines/Airflow. Motivo: a API exige `sqlalchemy>=2.0` e o Airflow 2.x exige `sqlalchemy<2.0`; uma única venv não resolve ambas as árvores. Instruções completas em [Execução local e testes](../operations/execucao-e-testes.md).
+
 ## PostGIS/GIS
 
 Comandos:
@@ -29,7 +31,7 @@ Comandos:
 
 ```bash
 source .venv/bin/activate
-docker compose -f infra/docker-compose.yml up -d db
+docker compose --env-file .env -f infra/docker-compose.yml up -d db
 export DATABASE_URL=postgresql+psycopg://agrodigital:change-me@localhost:5432/agrodigital
 PYTHONPATH=apps/api/src:pipelines python -m pytest apps/api/tests pipelines/tests -m integration
 PYTHONPATH=apps/api/src:pipelines python -m pytest apps/api/tests pipelines/tests -m "integration or not integration"
@@ -39,27 +41,37 @@ Evidências esperadas:
 
 - `docker compose ... up -d db`: serviço `db` ativo e saudável (`postgis/postgis:16-3.4`).
 - `pytest ... -m integration`: testes de integração com PostGIS real passam, incluindo validação de SRID 4326, preenchimento territorial simulado e sugestões com proveniência; `current_schema()` começa com `test_` em cada teste.
-- `pytest ... -m "integration or not integration"`: suíte completa executa testes de integração e não integração, com resultado esperado de 36 testes aprovados.
+- `pytest ... -m "integration or not integration"`: suíte completa executa testes de integração e não integração, com resultado esperado de 37 testes aprovados.
 
 Dados simulados e ressalvas:
 
 - O território de referência usado nos testes e no serviço territorial é simulado e deve permanecer rotulado como simulado nos dados de origem (`apps/api/src/agrodigital/data/municipalities_mg.geojson`, `apps/api/src/agrodigital/data/fiscal_modules.json`).
 - Cada teste de integração cria um schema exclusivo `test_<uuid>` e define `search_path` como `<schema>,public`, permitindo usar PostGIS em `public`. No teardown, apenas esse schema é removido; tabelas compartilhadas não são apagadas.
-- Nota local deste host: a porta `5432` estava ocupada por projeto alheio; as validações locais usaram `15432` apenas no valor de `DATABASE_URL` do ambiente, sem alterar Compose versionado nem credenciais reais.
+- Nota local deste host: a porta `5432` estava ocupada por projeto alheio; `POSTGRES_PORT` e `API_PORT` podem ser sobrescritos em `.env`, e o Makefile carrega esse arquivo com `--env-file`. Nenhuma credencial real foi versionada.
 
 ## Airflow
 
 Comandos:
 
 ```bash
-docker compose -f infra/docker-compose.yml up -d worker
-docker compose -f infra/docker-compose.yml exec -T worker airflow dags list
+make dev-up
+curl -fsS http://localhost:8082/health
+curl -sS -o /dev/null -w '%{http_code} %{redirect_url}\n' http://localhost:8082/home
+docker compose --env-file .env -f infra/docker-compose.yml exec -T worker airflow dags list
+docker compose --env-file .env -f infra/docker-compose.yml exec -T worker airflow dags list-import-errors
+make airflow-smoke
 ```
 
 Evidências esperadas:
 
-- `docker compose ... up -d worker`: serviço `worker` ativo com Airflow LocalExecutor e dependências `db` e `minio` saudáveis.
+- `make dev-up`: serviços ativos e saudáveis, incluindo `db`, `minio`, `api`, `web`, `nginx`, `worker` e `airflow-webserver`; `airflow-init` termina com sucesso antes de `worker` e `airflow-webserver`.
+- `curl -fsS http://localhost:8082/health`: resposta HTTP `200` da UI do Airflow, sem sessão.
+- `curl ... /home`: redirecionamento `302` para `/login`; login com `AIRFLOW_ADMIN_USERNAME` e a senha do `.env` abre a home.
+- `airflow version`: `2.11.2` na faixa `>=2.9,<3`.
 - `airflow dags list`: DAGs `ingest_sentinel`, `update_climate` e `compute_indicators` aparecem registradas.
+- `airflow dags list-import-errors`: `No data found`.
+- `make airflow-smoke`: três execuções terminam com `state=success` e as saídas em `/opt/airflow/data` indicam origem simulada.
+- Metadados do Airflow ficam em `agrodigital_airflow`, separados do banco aplicacional `agrodigital`.
 
 ## Frontend
 

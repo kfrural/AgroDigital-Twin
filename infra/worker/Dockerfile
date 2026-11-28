@@ -16,6 +16,9 @@ COPY pipelines/requirements.txt /opt/airflow/requirements.txt
 RUN pip install --no-cache-dir -r /opt/airflow/requirements.txt
 
 COPY pipelines /opt/airflow/pipelines
+COPY infra/airflow/create-admin-user.sh /usr/local/bin/create-airflow-admin
+
+RUN chmod +x /usr/local/bin/create-airflow-admin
 
 EXPOSE 8080
 

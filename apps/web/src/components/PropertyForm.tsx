@@ -1,28 +1,66 @@
 import { useState, type FormEvent } from "react";
 
-type PropertyFormValues = {
+export type PropertyFormValues = {
   name: string;
   activities: string[];
+  geometrySource: string;
   perimeterPoints: number;
 };
 
 type PropertyFormProps = {
   initialName?: string;
   initialActivities?: string[];
+  initialGeometrySource?: string;
   perimeterPoints: number;
   onSubmit: (values: PropertyFormValues) => void;
 };
 
-const ACTIVITY_OPTIONS = ["Agricultura", "Pecuária", "Mista", "Hortifruti"];
+const ACTIVITY_OPTIONS = [
+  { value: "agricultura", label: "Agricultura" },
+  { value: "pecuaria", label: "Pecuária" },
+  { value: "mista", label: "Mista" },
+  { value: "hortifruti", label: "Hortifruti" }
+];
+
+const GEOMETRY_SOURCE_OPTIONS = [
+  { value: "user_drawing", label: "Desenho do produtor" },
+  { value: "survey", label: "Levantamento técnico" }
+];
+
+function normalizeGeometrySource(value: string | undefined): string {
+  const option = GEOMETRY_SOURCE_OPTIONS.find(
+    (candidate) => candidate.value === value?.trim().toLowerCase()
+  );
+  return option?.value ?? "user_drawing";
+}
+
+function normalizeActivityLabel(value: string): string {
+  return value.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+function normalizeActivities(values: string[]): string[] {
+  const normalizedValues = values.map(normalizeActivityLabel);
+  return ACTIVITY_OPTIONS.filter((option) =>
+    normalizedValues.some(
+      (value) =>
+        value === normalizeActivityLabel(option.value) ||
+        value === normalizeActivityLabel(option.label)
+    )
+  ).map((option) => option.value);
+}
 
 export default function PropertyForm({
   initialName = "",
   initialActivities = [],
+  initialGeometrySource = "user_drawing",
   perimeterPoints,
   onSubmit
 }: PropertyFormProps) {
   const [name, setName] = useState(initialName);
-  const [activities, setActivities] = useState<string[]>(initialActivities);
+  const [activities, setActivities] = useState<string[]>(() => normalizeActivities(initialActivities));
+  const [geometrySource, setGeometrySource] = useState(() =>
+    normalizeGeometrySource(initialGeometrySource)
+  );
 
   const toggleActivity = (activity: string) => {
     setActivities((current) =>
@@ -34,7 +72,7 @@ export default function PropertyForm({
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    onSubmit({ name, activities, perimeterPoints });
+    onSubmit({ name, activities, geometrySource, perimeterPoints });
   };
 
   return (
@@ -55,17 +93,30 @@ export default function PropertyForm({
           <legend>Atividades</legend>
           <div className="stack" style={{ gap: "0.4rem" }}>
             {ACTIVITY_OPTIONS.map((activity) => (
-              <label key={activity} className="checkbox">
+              <label key={activity.value} className="checkbox">
                 <input
                   type="checkbox"
-                  checked={activities.includes(activity)}
-                  onChange={() => toggleActivity(activity)}
+                  checked={activities.includes(activity.value)}
+                  onChange={() => toggleActivity(activity.value)}
                 />
-                <span>{activity}</span>
+                <span>{activity.label}</span>
               </label>
             ))}
           </div>
         </fieldset>
+        <label className="field">
+          <span>Origem da geometria</span>
+          <select
+            value={geometrySource}
+            onChange={(event) => setGeometrySource(event.target.value)}
+          >
+            {GEOMETRY_SOURCE_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
         <div className="field">
           <span>Perímetro desenhado</span>
           <div className="status">
