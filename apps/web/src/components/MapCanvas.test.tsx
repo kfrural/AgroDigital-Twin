@@ -1,12 +1,16 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import MapCanvas from "./MapCanvas";
+import type { GeoJsonGeometry } from "@/types/api";
 
 const maplibreMock = vi.hoisted(() => ({
   clickCallbacks: [] as Array<(event: { lngLat: { lng: number; lat: number } }) => void>,
+  dragEndCallbacks: [] as Array<() => void>,
+  markerOptions: [] as Array<{ draggable?: boolean }>,
+  draggedLngLat: { lng: 0, lat: 0 },
   flyTo: vi.fn(),
   mapRemove: vi.fn(),
-  setLngLat: vi.fn(() => ({ addTo: vi.fn() })),
+  setLngLat: vi.fn(),
   markerRemove: vi.fn(),
   sources: new Map<string, { setData: (data: GeoJSON.FeatureCollection) => void }>()
 }));
@@ -38,20 +42,56 @@ vi.mock("maplibre-gl", () => ({
     },
     NavigationControl: class {},
     Marker: class {
-      setLngLat = maplibreMock.setLngLat;
+      constructor(options: { draggable?: boolean } = {}) {
+        maplibreMock.markerOptions.push(options);
+      }
+      setLngLat(coordinates: [number, number]) {
+        maplibreMock.setLngLat(coordinates);
+        return this;
+      }
+      addTo() {
+        return this;
+      }
+      on(event: string, callback: () => void) {
+        if (event === "dragend") {
+          maplibreMock.dragEndCallbacks.push(callback);
+        }
+        return this;
+      }
+      getLngLat() {
+        return maplibreMock.draggedLngLat;
+      }
       remove = maplibreMock.markerRemove;
     }
   }
 }));
 
+const POLYGON_COORDINATES: [number, number][] = [
+  [-43.9, -19.9],
+  [-43.8, -19.9],
+  [-43.8, -19.8],
+  [-43.9, -19.9]
+];
+
+const POLYGON: GeoJsonGeometry = {
+  type: "Polygon",
+  coordinates: [POLYGON_COORDINATES]
+};
+
 beforeEach(() => {
   maplibreMock.clickCallbacks.length = 0;
+  maplibreMock.dragEndCallbacks.length = 0;
+  maplibreMock.markerOptions.length = 0;
+  maplibreMock.draggedLngLat = { lng: 0, lat: 0 };
   maplibreMock.sources.clear();
   vi.clearAllMocks();
 });
 
 afterEach(() => {
   maplibreMock.clickCallbacks.length = 0;
+  maplibreMock.dragEndCallbacks.length = 0;
+  maplibreMock.markerOptions.length = 0;
+  maplibreMock.draggedLngLat = { lng: 0, lat: 0 };
   maplibreMock.sources.clear();
   vi.clearAllMocks();
 });
@@ -133,5 +173,85 @@ describe("MapCanvas", () => {
     expect(screen.getByText("0 vértices")).toBeTruthy();
     expect(draftSetData).toHaveBeenLastCalledWith({ type: "FeatureCollection", features: [] });
     expect(maplibreMock.mapRemove).not.toHaveBeenCalled();
+  });
+
+  it("carrega geometria inicial e permite remover um vértice", () => {
+    const onChange = vi.fn();
+    render(
+      <MapCanvas
+        properties={[]}
+        editable
+        initialGeometry={POLYGON}
+        onPolygonChange={onChange}
+      />
+    );
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByText("3 vértices")).toBeTruthy();
+    expect(maplibreMock.markerOptions).toEqual([
+      { draggable: true },
+      { draggable: true },
+      { draggable: true }
+    ]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Remover vértice 2" }));
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith(expect.arrayContaining([POLYGON_COORDINATES[0]]));
+    expect(onChange).toHaveBeenLastCalledWith([POLYGON_COORDINATES[0], POLYGON_COORDINATES[2]]);
+    expect(maplibreMock.mapRemove).not.toHaveBeenCalled();
+  });
+
+  it("arrastar um vértice atualiza a geometria sem recriar o mapa", () => {
+    const onChange = vi.fn();
+    maplibreMock.draggedLngLat = { lng: -43.7, lat: -19.7 };
+    render(
+      <MapCanvas
+        properties={[]}
+        editable
+        initialGeometry={POLYGON}
+        onPolygonChange={onChange}
+      />
+    );
+
+    act(() => {
+      maplibreMock.dragEndCallbacks[1]();
+    });
+
+    expect(onChange).toHaveBeenCalledWith([
+      POLYGON_COORDINATES[0],
+      [-43.7, -19.7],
+      POLYGON_COORDINATES[2]
+    ]);
+    expect(maplibreMock.markerOptions[0]).toEqual({ draggable: true });
+    expect(maplibreMock.mapRemove).not.toHaveBeenCalled();
+  });
+
+  it("desfaz a última edição de vértice", () => {
+    const onChange = vi.fn();
+    render(
+      <MapCanvas
+        properties={[]}
+        editable
+        initialGeometry={POLYGON}
+        onPolygonChange={onChange}
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Remover vértice 2" }));
+    fireEvent.click(screen.getByRole("button", { name: "Desfazer" }));
+
+    expect(onChange).toHaveBeenLastCalledWith(POLYGON_COORDINATES.slice(0, 3));
+  });
+
+  it("não notifica novamente quando um callback inline é trocado", () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    const { rerender } = render(<MapCanvas properties={[]} onPolygonChange={first} />);
+
+    rerender(<MapCanvas properties={[]} onPolygonChange={second} />);
+
+    expect(first).not.toHaveBeenCalled();
+    expect(second).not.toHaveBeenCalled();
   });
 });
