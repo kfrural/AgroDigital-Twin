@@ -93,6 +93,7 @@ Decisão adotada para este scaffold: expor `POSTGRES_PORT` e `API_PORT` como var
 | `VITE_MAP_STYLE_URL` | `https://.../{key}` | Não | Estilo MapLibre substituto do fallback OSM |
 | `VITE_MAP_API_KEY` | `change-me` | Não | Chave substituída em `{key}` |
 | `VITE_GEOCODER_URL` | `https://nominatim.openstreetmap.org/search` | Não | Endpoint da busca de localização |
+| `VITE_SATELLITE_TILE_URL` | `https://server.arcgisonline.com/.../{z}/{y}/{x}` | Não | URL dos tiles de satélite |
 
 ## `.env.example`
 
@@ -148,6 +149,7 @@ VITE_API_BASE_URL=http://localhost:18100/api/v1
 VITE_MAP_STYLE_URL=
 VITE_MAP_API_KEY=
 VITE_GEOCODER_URL=https://nominatim.openstreetmap.org/search
+VITE_SATELLITE_TILE_URL=https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}
 ```
 
 ## Boas práticas

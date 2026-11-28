@@ -14,12 +14,19 @@ vi.mock("maplibre-gl", () => {
     addControl() {}
     addSource() {}
     addLayer() {}
+    getLayer() {
+      return true;
+    }
     getSource() {
       return { setData: vi.fn() };
+    }
+    getStyle() {
+      return { layers: [{ id: "osm" }] };
     }
     remove() {}
     off() {}
     flyTo() {}
+    setLayoutProperty() {}
   }
 
   class MockNavigationControl {}

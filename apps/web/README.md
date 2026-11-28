@@ -26,8 +26,13 @@ Scaffold frontend responsivo para o AgroDigital Twin.
 - `VITE_MAP_STYLE_URL`
 - `VITE_MAP_API_KEY`
 - `VITE_GEOCODER_URL`
+- `VITE_SATELLITE_TILE_URL`
 
 O mapa usa `VITE_MAP_STYLE_URL` quando definido. Sem chave de mapa, aplica um estilo de fallback sem dependência de segredo.
+
+## Base de satélite
+
+O controle `Ruas`/`Satélite` alterna a base do mapa sem recriar a instância do MapLibre. Por padrão, as imagens vêm da Esri; `VITE_SATELLITE_TILE_URL` permite trocar o provedor. A imagem é apenas uma camada de observação: não substitui validação em campo nem diagnóstico.
 
 ## Busca de localização
 

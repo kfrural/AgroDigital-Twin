@@ -59,6 +59,8 @@
 - [Design doc de login local do Airflow](../docs/superpowers/specs/2026-11-28-airflow-login-local-design.md)
 - [Design doc de busca de localização](../docs/superpowers/specs/2026-11-28-busca-localizacao-design.md)
 - [Plano de busca de localização](../docs/superpowers/plans/2026-11-28-busca-localizacao.md)
+- [Design doc da camada de satélite](../docs/superpowers/specs/2026-11-28-mapa-satelite-design.md)
+- [Plano da camada de satélite](../docs/superpowers/plans/2026-11-28-mapa-satelite.md)
 
 ## Projeto
 
