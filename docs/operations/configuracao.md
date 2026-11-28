@@ -25,7 +25,7 @@ Decisão adotada para este scaffold: expor `POSTGRES_PORT` e `API_PORT` como var
 | `APP_ENV` | `development` | Sim | `development`, `staging`, `production` |
 | `APP_SECRET_KEY` | `trocar-em-producao` | Sim | Segredo de aplicação/sessão |
 | `API_BASE_URL` | `http://localhost:8000/api/v1` | Sim | Base da API |
-| `FRONTEND_URL` | `http://localhost:3000` | Sim | Origem permitida CORS |
+| `FRONTEND_URL` | `http://localhost:3002` | Sim | Origem permitida CORS |
 | `LOG_LEVEL` | `INFO` | Sim | Nível de log |
 
 ### Banco e geoespacial
@@ -81,7 +81,7 @@ Decisão adotada para este scaffold: expor `POSTGRES_PORT` e `API_PORT` como var
 |---|---|:---:|---|
 | `JWT_ISSUER` | `https://idp.local/realms/agro` | Sim | Emissor OIDC/JWT |
 | `JWT_AUDIENCE` | `agro-api` | Sim | Audiência do token |
-| `CORS_ORIGINS` | `http://localhost:3000` | Sim | Origens permitidas |
+| `CORS_ORIGINS` | `http://localhost:3002` | Sim | Origens permitidas |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | `http://otel:4318` | Não | Exportador OTEL |
 | `METRICS_ENABLED` | `true` | Não | Exposição de métricas |
 
@@ -95,7 +95,7 @@ POSTGRES_PORT=5432
 
 DATABASE_URL=postgresql+psycopg://agrodigital:change-me@db:5432/agrodigital
 JWT_SECRET=change-me
-CORS_ORIGINS=["http://localhost:3000","http://localhost:8080"]
+CORS_ORIGINS=["http://localhost:3002","http://localhost:8080"]
 
 MINIO_ROOT_USER=change-me
 MINIO_ROOT_PASSWORD=change-me
