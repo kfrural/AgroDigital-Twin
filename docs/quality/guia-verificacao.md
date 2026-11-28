@@ -58,6 +58,7 @@ make dev-up
 curl -fsS http://localhost:8082/health
 docker compose --env-file .env -f infra/docker-compose.yml exec -T worker airflow dags list
 docker compose --env-file .env -f infra/docker-compose.yml exec -T worker airflow dags list-import-errors
+make airflow-smoke
 ```
 
 Evidências esperadas:
@@ -67,6 +68,7 @@ Evidências esperadas:
 - `airflow version`: `2.11.2` na faixa `>=2.9,<3`.
 - `airflow dags list`: DAGs `ingest_sentinel`, `update_climate` e `compute_indicators` aparecem registradas.
 - `airflow dags list-import-errors`: `No data found`.
+- `make airflow-smoke`: três execuções terminam com `State: success` e as saídas em `/opt/airflow/data` indicam origem simulada.
 - Metadados do Airflow ficam em `agrodigital_airflow`, separados do banco aplicacional `agrodigital`.
 
 ## Frontend
