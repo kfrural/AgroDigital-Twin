@@ -1,6 +1,6 @@
 # Busca de localização no mapa Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Permitir pesquisar uma localização e centralizar o mapa no resultado sem alterar o perímetro desenhado.
 
@@ -39,7 +39,7 @@
 - Consumes: `fetch` global.
 - Produces: `GeocodeResult` (`id`, `label`, `latitude`, `longitude`, `source`) e `searchLocations(query: string, signal?: AbortSignal): Promise<GeocodeResult[]>`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```ts
 it("normaliza resultados do Nominatim e limita a busca ao Brasil", async () => {
@@ -65,21 +65,21 @@ it("normaliza resultados do Nominatim e limita a busca ao Brasil", async () => {
 });
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `npm --prefix apps/web test -- --run src/lib/geocode.test.ts`  
 Expected: FAIL com módulo não encontrado.
 
-- [ ] **Step 3: Implement `searchLocations`**
+- [x] **Step 3: Implement `searchLocations`**
 
-Implementar URL com `format=jsonv2`, `addressdetails=1`, `limit=5`, `countrycodes=br`, `accept-language=pt-BR`, `q` codificado; retornar `[]` para query com menos de 3 caracteres; lançar erro para `response.ok === false`; descartar itens sem `lat`/`lon` numéricos válidos.
+Implementar URL em `VITE_GEOCODER_URL` (padrão Nominatim) com `format=jsonv2`, `addressdetails=1`, `limit=5`, `countrycodes=br`, `accept-language=pt-BR`, `q` codificado; retornar `[]` para query com menos de 3 caracteres; lançar erro para `response.ok === false` ou payload não array; descartar itens sem `lat`/`lon` válidos dentro de `-90..90` e `-180..180`.
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `npm --prefix apps/web test -- --run src/lib/geocode.test.ts`  
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/web/src/lib/geocode.ts apps/web/src/lib/geocode.test.ts
@@ -97,7 +97,7 @@ git commit -m "feat(web): normalizar busca do nominatim" -m "Refs: AGD-049"
 - Consumes: `searchLocations`, `GeocodeResult`.
 - Produces: `LocationSearch` com props `{ onSelect: (location: GeocodeResult) => void }`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```tsx
 it("mostra resultados e permite selecionar um local", async () => {
@@ -122,25 +122,25 @@ it("mostra resultados e permite selecionar um local", async () => {
 });
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `npm --prefix apps/web test -- --run src/components/LocationSearch.test.tsx`  
 Expected: FAIL com componente não encontrado.
 
-- [ ] **Step 3: Implement `LocationSearch`**
+- [x] **Step 3: Implement `LocationSearch`**
 
-Implementar formulário com `role="search"`, `label` visível, debounce de 300 ms, submissão imediata, `AbortController`, lista de resultados como botões, estados `idle`, `loading`, `empty` e `error`. Texto de erro: "Não foi possível buscar a localização. Tente novamente." Texto vazio: "Nenhuma localização encontrada." Cada resultado deve exibir `source`.
+Implementar formulário com `role="search"`, `label` visível e consulta somente no submit; sem autocomplete por digitação. Usar `AbortController`, termo da requisição em ref, limpeza ao alterar o campo e intervalo mínimo de um segundo entre consultas com botão desabilitado. Lista de resultados como botões, estados `idle`, `loading`, `empty` e `error`, container `aria-live="polite"`. Texto de erro: "Não foi possível buscar a localização. Tente novamente." Texto vazio: "Nenhuma localização encontrada. Tente outro termo." Cada resultado e a seleção devem exibir `source`.
 
-- [ ] **Step 4: Add styles**
+- [x] **Step 4: Add styles**
 
 Adicionar estilos para `.location-search`, `.search-form`, `.search-results`, `.search-result`, `.search-meta` e `.search-status` sem sobrescrever `.button` ou `.field`.
 
-- [ ] **Step 5: Run test to verify it passes**
+- [x] **Step 5: Run test to verify it passes**
 
 Run: `npm --prefix apps/web test -- --run src/components/LocationSearch.test.tsx`  
 Expected: PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add apps/web/src/components/LocationSearch.tsx apps/web/src/components/LocationSearch.test.tsx apps/web/src/styles.css
@@ -159,7 +159,7 @@ git commit -m "feat(web): adicionar barra de busca de localizacao" -m "Refs: AGD
 - Consumes: `GeocodeResult` de Task 1; `LocationSearch` de Task 2.
 - Produces: `MapCanvas` aceita `focusLocation?: GeocodeResult | null`; `HomePage` guarda `focusLocation` em estado local.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```tsx
 it("centraliza o mapa no resultado selecionado", () => {
@@ -180,29 +180,29 @@ it("centraliza o mapa no resultado selecionado", () => {
 });
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `npm --prefix apps/web test -- --run src/components/MapCanvas.test.tsx`  
 Expected: FAIL porque `focusLocation` não existe.
 
-- [ ] **Step 3: Implement `focusLocation`**
+- [x] **Step 3: Implement `focusLocation`**
 
-Adicionar prop `focusLocation?: GeocodeResult | null`; criar `markerRef`; em efeito, chamar `map.flyTo({ center: [longitude, latitude], zoom: 14, essential: true })`, remover marcador anterior, criar `new maplibregl.Marker().setLngLat([...]).addTo(map)` e limpar marcador no cleanup. Não alterar `draftPoints`.
+Adicionar prop `focusLocation?: GeocodeResult | null`; criar `markerRef`; em efeito, chamar `map.flyTo({ center: [longitude, latitude], zoom: 14 })`, remover marcador anterior, criar `new maplibregl.Marker().setLngLat([...]).addTo(map)` e limpar marcador no cleanup. Manter a criação do mapa fora das dependências de `properties` e usar `propertiesRef.current` no `load`. Não alterar `draftPoints`.
 
-- [ ] **Step 4: Update `App.test.tsx` mock**
+- [x] **Step 4: Update `App.test.tsx` mock**
 
 Adicionar `flyTo`, `Marker`, `setLngLat` e `remove` ao mock existente de `maplibre-gl`.
 
-- [ ] **Step 5: Wire `HomePage`**
+- [x] **Step 5: Wire `HomePage`**
 
 Adicionar `const [focusLocation, setFocusLocation] = useState<GeocodeResult | null>(null)`; renderizar `<LocationSearch onSelect={setFocusLocation} />` antes de `<MapCanvas ... focusLocation={focusLocation} />`.
 
-- [ ] **Step 6: Run tests to verify they pass**
+- [x] **Step 6: Run tests to verify they pass**
 
 Run: `npm --prefix apps/web test -- --run src/components/MapCanvas.test.tsx src/App.test.tsx`  
 Expected: PASS.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add apps/web/src/components/MapCanvas.tsx apps/web/src/components/MapCanvas.test.tsx apps/web/src/App.test.tsx apps/web/src/pages/HomePage.tsx
@@ -220,16 +220,16 @@ git commit -m "feat(web): centralizar mapa no resultado da busca" -m "Refs: AGD-
 **Interfaces:**
 - Consumes: comportamento das Tasks 1 a 3.
 
-- [ ] **Step 1: Documentar**
+- [x] **Step 1: Documentar**
 
-Adicionar link para o design doc em `docs/README.md`; registrar que a busca usa Nominatim externo apenas para navegação e não define limites; acrescentar `npm run dev` → busca no mapa em `apps/web/README.md`; adicionar checagem ao guia de execução.
+Adicionar link para o design doc em `docs/README.md`; registrar que a busca usa Nominatim externo apenas para navegação, não define limites e dispara somente no submit; documentar `VITE_GEOCODER_URL` em `.env.example` e `docs/operations/configuracao.md`; acrescentar `npm run dev` → busca no mapa em `apps/web/README.md`; adicionar checagem ao guia de execução.
 
-- [ ] **Step 2: Verificar**
+- [x] **Step 2: Verificar**
 
 Run: `npm --prefix apps/web run lint && npm --prefix apps/web run typecheck && npm --prefix apps/web test -- --run && npm --prefix apps/web run build`  
 Expected: PASS.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add docs/README.md docs/operations/execucao-e-testes.md apps/web/README.md docs/project/kanban.md

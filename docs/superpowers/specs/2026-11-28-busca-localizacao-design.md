@@ -35,6 +35,8 @@ A proposta descreve que o produtor “pesquisa a localização ou navega até a 
 
 `Decisão adotada para este scaffold: usar Nominatim do OpenStreetMap, restrito a `countrycodes=br` e `accept-language=pt-BR`, somente para navegação do mapa.` Motivo: é a forma mais direta de cumprir o passo 3 do Módulo 1 sem adicionar chave, backend ou dependência de API paga. Resultados devem ser exibidos como localização aproximada, com fonte declarada e sem efeito sobre a geometria desenhada.
 
+`Decisão adotada para este scaffold: a consulta acontece apenas quando o usuário envia o formulário, nunca por digitação automática, com intervalo mínimo de um segundo entre consultas.` Motivo: a política de uso do Nominatim proíbe autocomplete no cliente e limita o serviço a uma requisição por segundo por aplicação.
+
 ## Partes da solução
 
 - `src/lib/geocode.ts`: converte texto em resultados tipados a partir do Nominatim.
@@ -49,12 +51,13 @@ A proposta descreve que o produtor “pesquisa a localização ou navega até a 
 - Identificadores em inglês; textos de interface em português do Brasil.
 - Sem novas dependências de runtime.
 - Sem credenciais no repositório.
+- Endpoint configurável por `VITE_GEOCODER_URL`, com padrão no Nominatim.
 - Testes com `fetch` e MapLibre mockados; nenhum teste depende de rede.
 - Geometrias continuam em `EPSG:4326`; área e perímetro continuam sendo calculados em projeção métrica na API.
 
 ## Critérios de aceite
 
-- Digitar pelo menos 3 caracteres e submeter a busca apresenta resultados ou estado vazio.
+- Digitar pelo menos 3 caracteres e submeter a busca apresenta resultados ou estado vazio; a digitação não dispara consultas.
 - Cada resultado mostra rótulo e fonte `OpenStreetMap Nominatim`.
 - Falha de rede ou resposta não OK apresenta mensagem de erro sem quebrar a página.
 - Selecionar um resultado centraliza o mapa nas coordenadas recebidas.
