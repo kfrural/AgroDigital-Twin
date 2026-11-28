@@ -54,7 +54,7 @@ Procedimentos para falhas comuns. Registrar incidente com horário, impacto, cau
 
 ## 4. API down / degradada
 
-**Sintoma:** 5xx, timeout, `/health/ready` falhando.
+**Sintoma:** 5xx, timeout, `/health` falhando.
 
 **Diagnóstico:**
 1. Verificar pods/containers e logs da API.

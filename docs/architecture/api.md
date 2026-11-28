@@ -262,6 +262,12 @@ Atualiza status (`open`, `acknowledged`, `resolved`, `dismissed`) com comentári
 
 ## Saúde e operação
 
+Implementado no scaffold:
+
+- `GET /health`: verificação básica do processo, com resposta `{"status":"ok"}`.
+
+Planejado para evolução da operação:
+
 - `GET /health/live`: processo ativo.
 - `GET /health/ready`: banco, fila e dependências críticas.
 - `GET /metrics`: métricas Prometheus (restrito por rede/auth).

@@ -119,7 +119,7 @@ Mudanças incompatíveis usam `!` no tipo/escopo ou o rodapé `BREAKING CHANGE:`
 make lint
 make typecheck
 make test
-docker compose -f infra/docker-compose.yml config -q
+docker compose --env-file .env -f infra/docker-compose.yml config -q
 ```
 
 Além disso:
