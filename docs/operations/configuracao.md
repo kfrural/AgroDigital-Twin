@@ -45,6 +45,11 @@ Decisão adotada para este scaffold: expor `POSTGRES_PORT` e `API_PORT` como var
 | `WORKER_CONCURRENCY` | `4` | Não | Concorrência do worker |
 | `AIRFLOW__CORE__FERNET_KEY` | `...` | Sim em staging/prod | Criptografia Airflow |
 | `AIRFLOW__DATABASE__SQL_ALCHEMY_CONN` | `postgresql+psycopg2://agrodigital:change-me@db:5432/agrodigital_airflow` | Sim | Metadata database do Airflow |
+| `AIRFLOW__WEBSERVER__AUTHENTICATE` | `True` | Sim | Exige login na UI do Airflow |
+| `AIRFLOW__WEBSERVER__SECRET_KEY` | `change-me` | Sim | Chave de sessão da UI do Airflow |
+| `AIRFLOW_ADMIN_USERNAME` | `kfrural` | Sim | Usuário administrador criado no init |
+| `AIRFLOW_ADMIN_EMAIL` | `kfrural@example.invalid` | Sim | Email do usuário administrador |
+| `AIRFLOW_ADMIN_PASSWORD` | `change-me` | Sim | Senha do usuário administrador; valor real apenas no `.env` local |
 | `PROCESSING_MAX_AREA_HA` | `50000` | Não | Limite de segurança para jobs |
 
 ### Armazenamento de objetos
