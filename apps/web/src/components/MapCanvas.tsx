@@ -25,6 +25,11 @@ type MapCanvasProps = {
   focusLocation?: GeocodeResult | null;
 };
 
+type BaseLayerState = {
+  id: string;
+  visibility: string;
+};
+
 const EMPTY_FEATURE_COLLECTION: GeoJSON.FeatureCollection = {
   type: "FeatureCollection",
   features: []
@@ -33,14 +38,14 @@ const EMPTY_FEATURE_COLLECTION: GeoJSON.FeatureCollection = {
 function applyBaseLayerVisibility(
   map: Map,
   mode: BaseLayerMode,
-  baseLayerIds: string[]
+  baseLayers: BaseLayerState[]
 ): void {
   const satelliteVisible = mode === "satellite";
   map.setLayoutProperty(SATELLITE_LAYER_ID, "visibility", satelliteVisible ? "visible" : "none");
 
-  baseLayerIds.forEach((id) => {
+  baseLayers.forEach(({ id, visibility }) => {
     if (map.getLayer(id)) {
-      map.setLayoutProperty(id, "visibility", satelliteVisible ? "none" : "visible");
+      map.setLayoutProperty(id, "visibility", satelliteVisible ? "none" : visibility);
     }
   });
 }
@@ -95,7 +100,7 @@ export default function MapCanvas({ properties, onPolygonChange, focusLocation }
   const mapRef = useRef<Map | null>(null);
   const markerRef = useRef<Marker | null>(null);
   const propertiesRef = useRef(properties);
-  const baseLayerIdsRef = useRef<string[]>([]);
+  const baseLayersRef = useRef<BaseLayerState[]>([]);
   const baseLayerModeRef = useRef<BaseLayerMode>("streets");
   const mapLoadedRef = useRef(false);
   const [baseLayer, setBaseLayer] = useState<BaseLayerMode>("streets");
@@ -121,8 +126,11 @@ export default function MapCanvas({ properties, onPolygonChange, focusLocation }
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
 
     map.on("load", () => {
-      const baseLayerIds = map.getStyle().layers.map((layer) => layer.id);
-      baseLayerIdsRef.current = baseLayerIds;
+      const baseLayers = map.getStyle().layers.map((layer) => ({
+        id: layer.id,
+        visibility: layer.layout?.visibility ?? "visible"
+      }));
+      baseLayersRef.current = baseLayers;
 
       map.addSource(SATELLITE_SOURCE_ID, {
         type: "raster",
@@ -137,7 +145,7 @@ export default function MapCanvas({ properties, onPolygonChange, focusLocation }
           source: SATELLITE_SOURCE_ID,
           layout: { visibility: "none" }
         },
-        baseLayerIds[0]
+        baseLayers[0]?.id
       );
 
       map.addSource("properties", {
@@ -181,7 +189,7 @@ export default function MapCanvas({ properties, onPolygonChange, focusLocation }
       });
 
       mapLoadedRef.current = true;
-      applyBaseLayerVisibility(map, baseLayerModeRef.current, baseLayerIdsRef.current);
+      applyBaseLayerVisibility(map, baseLayerModeRef.current, baseLayersRef.current);
     });
 
     mapRef.current = map;
@@ -206,12 +214,12 @@ export default function MapCanvas({ properties, onPolygonChange, focusLocation }
 
   useEffect(() => {
     const map = mapRef.current;
+    baseLayerModeRef.current = baseLayer;
     if (!map || !mapLoadedRef.current) {
       return;
     }
 
-    baseLayerModeRef.current = baseLayer;
-    applyBaseLayerVisibility(map, baseLayer, baseLayerIdsRef.current);
+    applyBaseLayerVisibility(map, baseLayer, baseLayersRef.current);
   }, [baseLayer]);
 
   useEffect(() => {
