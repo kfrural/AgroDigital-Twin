@@ -85,6 +85,15 @@ Decisão adotada para este scaffold: expor `POSTGRES_PORT` e `API_PORT` como var
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | `http://otel:4318` | Não | Exportador OTEL |
 | `METRICS_ENABLED` | `true` | Não | Exposição de métricas |
 
+### Frontend
+
+| Variável | Exemplo | Obrigatória | Descrição |
+|---|---|---|:---:|
+| `VITE_API_BASE_URL` | `http://localhost:18100/api/v1` | Não | Base da API no dev server |
+| `VITE_MAP_STYLE_URL` | `https://.../{key}` | Não | Estilo MapLibre substituto do fallback OSM |
+| `VITE_MAP_API_KEY` | `change-me` | Não | Chave substituída em `{key}` |
+| `VITE_GEOCODER_URL` | `https://nominatim.openstreetmap.org/search` | Não | Endpoint da busca de localização |
+
 ## `.env.example`
 
 ```dotenv
@@ -134,6 +143,11 @@ CLIMATE_OUTPUT_PATH=/opt/airflow/data/climate/climate.parquet
 
 PLOTS_PATH=/opt/airflow/data/plots.geojson
 INDICATORS_OUTPUT=/opt/airflow/data/indicators.parquet
+
+VITE_API_BASE_URL=http://localhost:18100/api/v1
+VITE_MAP_STYLE_URL=
+VITE_MAP_API_KEY=
+VITE_GEOCODER_URL=https://nominatim.openstreetmap.org/search
 ```
 
 ## Boas práticas

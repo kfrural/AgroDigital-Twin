@@ -222,6 +222,8 @@ Resultados esperados:
 - Vitest com testes aprovados;
 - build concluído, com aviso de chunk maior que 500 kB. O aviso não invalida o build, mas deve ser acompanhado quando o bundle crescer.
 
+A barra de localização consulta o Nominatim do OpenStreetMap diretamente do navegador, limitada ao Brasil. A consulta ocorre somente ao enviar o formulário, nunca por digitação automática, e respeita o intervalo mínimo de um segundo. `VITE_GEOCODER_URL` permite trocar o endpoint. A dependência externa é mockada nos testes; para usar a busca na aplicação é necessário acesso à rede. O resultado apenas centraliza o mapa e não altera o perímetro.
+
 ### Configuração Compose e documentação
 
 ```bash
