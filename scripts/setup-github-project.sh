@@ -27,6 +27,8 @@ LABELS=(
   'fase:v2|BFDADC|Evolucao apos validacao inicial'
   'fase:v3|D4C5F9|Ampliacao e piloto em campo'
   'prioridade:alta|B60205|Bloqueante ou necessario na proxima entrega'
+  'prioridade:media|FBCA04|Importante mas nao bloqueante'
+  'prioridade:baixa|0E8A16|Pode esperar proxima entrega'
   'tipo:bug|D73A4A|Comportamento incorreto ou regressao'
   'tipo:tarefa|84B6F4|Unidade de trabalho implementavel'
   'tipo:epico|6F42C1|Agrupamento de tarefas relacionadas'
