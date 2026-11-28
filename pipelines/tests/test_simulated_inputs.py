@@ -118,9 +118,11 @@ class SimulatedInputsTest(unittest.TestCase):
             "property_B03.tif",
             "cloud_mask.tif",
         ):
-            with self.rasterio.open(first / "sentinel" / name) as left:
-                with self.rasterio.open(second / "sentinel" / name) as right:
-                    self.np.testing.assert_array_equal(left.read(), right.read())
+            with (
+                self.rasterio.open(first / "sentinel" / name) as left,
+                self.rasterio.open(second / "sentinel" / name) as right,
+            ):
+                self.np.testing.assert_array_equal(left.read(), right.read())
 
 
 if __name__ == "__main__":
