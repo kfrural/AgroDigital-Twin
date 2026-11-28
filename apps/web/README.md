@@ -14,7 +14,7 @@ Scaffold frontend responsivo para o AgroDigital Twin.
 
 ## Scripts
 
-- `npm run dev`
+- `npm run dev` (servidor em `http://localhost:3002`)
 - `npm run build`
 - `npm run test`
 - `npm run lint`

@@ -99,6 +99,7 @@ Endereços padrão de `.env.example`:
 |---|---|
 | Proxy/nginx | `http://localhost:8080` |
 | Frontend direto | `http://localhost:8081` |
+| Frontend Vite (dev) | `http://localhost:3002` |
 | API | `http://localhost:8000/api/v1` |
 | Health da API | `http://localhost:8000/health` |
 | Airflow | `http://localhost:8082` |
