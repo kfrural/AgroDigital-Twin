@@ -263,6 +263,7 @@ Limitações registradas:
 
 - Inferências são observações rastreáveis, não diagnóstico, produtividade ou regularização ambiental/fundiária; dados territoriais e climáticos de referência podem ser simulados e devem estar identificados como tal.
 - A alternância de mapa com satélite (AGD-050) está no PR #51, em `Revisão`, e não integra esta branch.
+- A gestão de propriedades (AGD-051) está no PR #53, em `Revisão`, com o cartão da issue #52 movido no board após a abertura.
 
 ## O que já foi implementado
 
