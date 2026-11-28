@@ -136,7 +136,7 @@ export default function HomePage() {
           <div className="status error" role="alert">{mutationError.message}</div>
         ) : null}
         <PropertyList
-          properties={visibleProperties}
+          properties={properties ?? []}
           filters={filters}
           onFilterChange={setFilters}
         />
