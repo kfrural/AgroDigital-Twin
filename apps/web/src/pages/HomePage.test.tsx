@@ -118,6 +118,34 @@ describe("HomePage", () => {
     await waitFor(() => expect(screen.getByText("0 vértices")).toBeTruthy());
   });
 
+  it("fixa limit=100 na listagem mesmo sem filtros", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      headers: new Headers({ "content-type": "application/json" }),
+      json: async () => []
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } }
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <HomePage />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/v1/properties?limit=100",
+        expect.objectContaining({ method: "GET" })
+      )
+    );
+  });
+
   it("mostra link de login e limpa o token em resposta 401", async () => {
     sessionStorage.setItem(TOKEN_KEY, "expirado");
     const fetchMock = vi.fn(async () => ({

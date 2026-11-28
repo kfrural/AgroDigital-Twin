@@ -12,7 +12,7 @@ afterEach(() => {
 describe("useProperties", () => {
   it("normalizaAreaEPerimetroEFiltraPeloContratoDaApi", async () => {
     const fetchMock = vi.fn(async (input: string | URL | Request) => {
-      expect(String(input)).toContain("?name=Serra&state=MG");
+      expect(String(input)).toContain("?name=Serra&state=MG&limit=100");
       return {
         ok: true,
         status: 200,

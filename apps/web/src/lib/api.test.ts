@@ -130,6 +130,28 @@ describe("cliente HTTP", () => {
     expect(getToken()).toBeNull();
   });
 
+  it("limpa o token em 401 com corpo JSON malformado", async () => {
+    setToken("token-expirado");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response("{", {
+          status: 401,
+          headers: { "content-type": "application/json" }
+        })
+      )
+    );
+
+    const error = await apiGet("/properties").catch((reason: unknown) => reason);
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({
+      status: 401,
+      message: "Falha na requisição com status 401"
+    });
+    expect(getToken()).toBeNull();
+  });
+
   it("trata resposta 204 como undefined em DELETE", async () => {
     const fetchMock = vi
       .fn()
