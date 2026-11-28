@@ -126,7 +126,7 @@ Expected: falha por módulos/funções ausentes.
 
 - [ ] **Step 3: implementar auth e helpers**
 
-Usar `sessionStorage`; `apiRequest` centraliza `Accept`, `Content-Type` quando houver corpo e `Authorization`; login usa `URLSearchParams` em `/token`.
+Usar `sessionStorage`; `apiRequest` centraliza `Accept`, `Content-Type` quando houver corpo e `Authorization`; login usa `URLSearchParams` em `/auth/token`.
 
 - [ ] **Step 4: rodar os testes e confirmar GREEN**
 
