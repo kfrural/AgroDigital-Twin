@@ -3,9 +3,11 @@ import Dashboard from "@/components/Dashboard";
 import LayerPanel, { type LayerOption } from "@/components/LayerPanel";
 import LocationSearch from "@/components/LocationSearch";
 import MapCanvas from "@/components/MapCanvas";
-import PropertyForm from "@/components/PropertyForm";
+import PropertyForm, { type PropertyFormValues } from "@/components/PropertyForm";
+import PropertyList from "@/components/PropertyList";
 import SuggestionReview from "@/components/SuggestionReview";
-import { useProperties } from "@/hooks/useProperties";
+import { useCreateProperty } from "@/hooks/useProperty";
+import { useProperties, type PropertyFilters } from "@/hooks/useProperties";
 import type { GeocodeResult } from "@/lib/geocode";
 import type { Alert, TerritoryElement } from "@/types/api";
 
@@ -50,10 +52,13 @@ const SAMPLE_ALERTS: Alert[] = [
 ];
 
 export default function HomePage() {
-  const { data: properties, isLoading, error } = useProperties();
+  const [filters, setFilters] = useState<PropertyFilters>({});
+  const { data: properties, isLoading, error } = useProperties(filters);
+  const createProperty = useCreateProperty();
   const [layers, setLayers] = useState(INITIAL_LAYERS);
   const [suggestions, setSuggestions] = useState(INITIAL_SUGGESTIONS);
   const [draftPoints, setDraftPoints] = useState<[number, number][]>([]);
+  const [formError, setFormError] = useState<string | null>(null);
   const [focusLocation, setFocusLocation] = useState<GeocodeResult | null>(null);
 
   const visibleProperties = useMemo(() => {
@@ -72,6 +77,28 @@ export default function HomePage() {
       current.map((item) => (item.id === id ? { ...item, status } : item))
     );
   };
+
+  const handleCreateProperty = (values: PropertyFormValues) => {
+    if (draftPoints.length < 3) {
+      setFormError("Desenhe ao menos três vértices no mapa.");
+      return;
+    }
+    setFormError(null);
+    createProperty.mutate(
+      {
+        name: values.name,
+        activities: values.activities,
+        geometry_source: values.geometrySource,
+        geometry: {
+          type: "Polygon",
+          coordinates: [[...draftPoints, draftPoints[0]]]
+        }
+      },
+      { onSuccess: () => setDraftPoints([]) }
+    );
+  };
+
+  const mutationError = createProperty.error as Error | null;
 
   return (
     <div className="page-grid">
@@ -95,7 +122,16 @@ export default function HomePage() {
       <div className="stack">
         <PropertyForm
           perimeterPoints={draftPoints.length}
-          onSubmit={() => undefined}
+          onSubmit={handleCreateProperty}
+        />
+        {formError ? <div className="status error" role="alert">{formError}</div> : null}
+        {mutationError ? (
+          <div className="status error" role="alert">{mutationError.message}</div>
+        ) : null}
+        <PropertyList
+          properties={visibleProperties}
+          filters={filters}
+          onFilterChange={setFilters}
         />
         <LayerPanel layers={layers} onToggle={handleToggleLayer} />
         <SuggestionReview

@@ -1,0 +1,115 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import HomePage from "./HomePage";
+
+const maplibreMock = vi.hoisted(() => ({
+  clickCallbacks: [] as Array<(event: { lngLat: { lng: number; lat: number } }) => void>,
+  flyTo: vi.fn(),
+  mapRemove: vi.fn(),
+  setLngLat: vi.fn(() => ({ addTo: vi.fn() })),
+  markerRemove: vi.fn()
+}));
+
+vi.mock("maplibre-gl", () => ({
+  default: {
+    Map: class {
+      on(event: string, callback: (event: unknown) => void) {
+        if (event === "load") {
+          callback({});
+        }
+        if (event === "click") {
+          maplibreMock.clickCallbacks.push(
+            callback as (event: { lngLat: { lng: number; lat: number } }) => void
+          );
+        }
+      }
+      addControl() {}
+      addSource() {}
+      addLayer() {}
+      getSource() {
+        return { setData: vi.fn() };
+      }
+      remove = maplibreMock.mapRemove;
+      off() {}
+      flyTo = maplibreMock.flyTo;
+    },
+    NavigationControl: class {},
+    Marker: class {
+      setLngLat = maplibreMock.setLngLat;
+      remove = maplibreMock.markerRemove;
+    }
+  }
+}));
+
+beforeEach(() => {
+  maplibreMock.clickCallbacks.length = 0;
+  vi.clearAllMocks();
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
+});
+
+describe("HomePage", () => {
+  it("envia geometria desenhada ao salvar", async () => {
+    const fetchMock = vi.fn(async (_input: string | URL | Request, init?: RequestInit) => {
+      if (init?.method === "POST") {
+        return {
+          ok: true,
+          status: 201,
+          headers: new Headers({ "content-type": "application/json" }),
+          json: async () => ({ id: "p1", name: "Fazenda Serra" })
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        headers: new Headers({ "content-type": "application/json" }),
+        json: async () => []
+      };
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } }
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <HomePage />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Desenhar polígono" }));
+    for (const point of [
+      [-43.9, -19.9],
+      [-43.8, -19.9],
+      [-43.8, -19.8]
+    ]) {
+      act(() => {
+        maplibreMock.clickCallbacks.at(-1)?.({
+          lngLat: { lng: point[0], lat: point[1] }
+        });
+      });
+    }
+    const form = screen.getByRole("region", { name: "Cadastro da propriedade" });
+    fireEvent.change(within(form).getByLabelText("Nome"), {
+      target: { value: "Fazenda Serra" }
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar propriedade" }));
+
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining("/properties"),
+        expect.objectContaining({
+          method: "POST",
+          body: expect.stringContaining("Polygon")
+        })
+      )
+    );
+  });
+});

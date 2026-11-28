@@ -181,11 +181,7 @@ export default function MapCanvas({ properties, onPolygonChange, focusLocation }
         return;
       }
       const point: [number, number] = [event.lngLat.lng, event.lngLat.lat];
-      setDraftPoints((current) => {
-        const next = [...current, point];
-        onPolygonChange?.(next);
-        return next;
-      });
+      setDraftPoints((current) => [...current, point]);
     };
 
     map.on("click", handleClick);
@@ -205,9 +201,12 @@ export default function MapCanvas({ properties, onPolygonChange, focusLocation }
     }
   }, [draftPoints]);
 
+  useEffect(() => {
+    onPolygonChange?.(draftPoints);
+  }, [draftPoints, onPolygonChange]);
+
   const clearDraft = () => {
     setDraftPoints([]);
-    onPolygonChange?.([]);
   };
 
   return (
