@@ -59,6 +59,7 @@ docker compose --env-file .env -f infra/docker-compose.yml exec -T api alembic u
 | `nginx` | Proxy local | `NGINX_HTTP_PORT=8080` |
 | `web` | Web React/MapLibre | `WEB_PORT=8081` |
 | `api` | FastAPI | `API_PORT=8000` |
+| `airflow-init` | Migração única do metadata database | sem porta HTTP |
 | `worker` | Scheduler do Airflow e pipelines | sem porta HTTP |
 | `airflow-webserver` | UI e API do Airflow | `AIRFLOW_PORT=8082` |
 | `db` | PostgreSQL + PostGIS | `POSTGRES_PORT=5432` |

@@ -63,6 +63,25 @@ services:
       timeout: 5s
       retries: 10
 
+  airflow-init:
+    build:
+      context: ..
+      dockerfile: infra/worker/Dockerfile
+    restart: "no"
+    env_file:
+      - path: ../.env
+        required: false
+    environment:
+      AIRFLOW__CORE__EXECUTOR: ${AIRFLOW__CORE__EXECUTOR:-LocalExecutor}
+      AIRFLOW__CORE__LOAD_EXAMPLES: ${AIRFLOW__CORE__LOAD_EXAMPLES:-False}
+      AIRFLOW__CORE__DAGS_FOLDER: ${AIRFLOW__CORE__DAGS_FOLDER:-/opt/airflow/pipelines/dags}
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: ${AIRFLOW__DATABASE__SQL_ALCHEMY_CONN:-postgresql+psycopg2://agrodigital:change-me@db:5432/agrodigital_airflow}
+      PYTHONPATH: /opt/airflow/pipelines
+    command: ["airflow", "db", "migrate"]
+    depends_on:
+      db:
+        condition: service_healthy
+
   worker:
     build:
       context: ..
@@ -77,6 +96,7 @@ services:
       AIRFLOW__CORE__DAGS_FOLDER: ${AIRFLOW__CORE__DAGS_FOLDER:-/opt/airflow/pipelines/dags}
       AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: ${AIRFLOW__DATABASE__SQL_ALCHEMY_CONN:-postgresql+psycopg2://agrodigital:change-me@db:5432/agrodigital_airflow}
       PYTHONPATH: /opt/airflow/pipelines
+    command: ["airflow", "scheduler"]
     volumes:
       - ../pipelines:/opt/airflow/pipelines
       - airflow_data:/opt/airflow/data
@@ -85,6 +105,8 @@ services:
         condition: service_healthy
       minio:
         condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD-SHELL", "airflow db check"]
       interval: 30s
@@ -104,9 +126,8 @@ services:
       AIRFLOW__CORE__LOAD_EXAMPLES: ${AIRFLOW__CORE__LOAD_EXAMPLES:-False}
       AIRFLOW__CORE__DAGS_FOLDER: ${AIRFLOW__CORE__DAGS_FOLDER:-/opt/airflow/pipelines/dags}
       AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: ${AIRFLOW__DATABASE__SQL_ALCHEMY_CONN:-postgresql+psycopg2://agrodigital:change-me@db:5432/agrodigital_airflow}
-      AIRFLOW__WEBSERVER__HEALTH_CHECK_SERVER_PORT: 8080
       PYTHONPATH: /opt/airflow/pipelines
-    command: ["sh", "-c", "airflow db migrate && exec airflow webserver"]
+    command: ["airflow", "webserver"]
     ports:
       - "${AIRFLOW_PORT:-8082}:8080"
     volumes:
@@ -115,6 +136,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
     healthcheck:
       test:
         - CMD
