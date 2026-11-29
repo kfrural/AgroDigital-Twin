@@ -20,7 +20,13 @@ export type PropertyUpdatePayload = Partial<{
   activities: string[];
   geometry_source: string;
   validation_status: string;
+  inferences: Property["inferences"];
 }>;
+
+export type PropertyGeometryUpdatePayload = {
+  geometry: GeoJsonGeometry;
+  inferences: Property["inferences"];
+};
 
 export function useProperty(id: string | undefined) {
   return useQuery<Property>({
@@ -42,8 +48,8 @@ export function useCreateProperty() {
 export function useUpdateProperty() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, payload }: { id: string; payload: PropertyUpdatePayload }) =>
-      apiPatch<Property>(`/properties/${id}`, payload),
+    mutationFn: async ({ id, payload }: { id: string; payload: PropertyUpdatePayload }) =>
+      parseProperty(await apiPatch<unknown>(`/properties/${id}`, payload)),
     onSuccess: (property) => {
       queryClient.invalidateQueries({ queryKey: ["properties"] });
       queryClient.invalidateQueries({ queryKey: ["property", property.id] });
@@ -54,8 +60,14 @@ export function useUpdateProperty() {
 export function useUpdatePropertyGeometry() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, geometry }: { id: string; geometry: GeoJsonGeometry }) =>
-      apiPut<Property>(`/properties/${id}/geometry`, { geometry }),
+    mutationFn: async ({
+      id,
+      geometry,
+      inferences
+    }: { id: string } & PropertyGeometryUpdatePayload) =>
+      parseProperty(
+        await apiPut<unknown>(`/properties/${id}/geometry`, { geometry, inferences })
+      ),
     onSuccess: (property) => {
       queryClient.invalidateQueries({ queryKey: ["properties"] });
       queryClient.invalidateQueries({ queryKey: ["property", property.id] });
