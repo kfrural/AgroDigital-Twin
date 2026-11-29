@@ -10,6 +10,15 @@ import { ApiError } from "@/lib/api";
 import { clearToken } from "@/lib/auth";
 import type { GeocodeResult } from "@/lib/geocode";
 
+function hasConsecutiveDuplicatePoints(points: [number, number][]): boolean {
+  return points.some(
+    (point, index) =>
+      index > 0 &&
+      point[0] === points[index - 1][0] &&
+      point[1] === points[index - 1][1]
+  );
+}
+
 export default function HomePage() {
   const [filters, setFilters] = useState<PropertyFilters>({});
   const { properties, isLoading, error } = useProperties(filters);
@@ -23,18 +32,25 @@ export default function HomePage() {
       setFormError("Desenhe pelo menos três vértices.");
       return;
     }
+    if (hasConsecutiveDuplicatePoints(draftPoints)) {
+      setFormError("Vértices consecutivos idênticos não são permitidos.");
+      return;
+    }
     setFormError(null);
-    createProperty.mutate({
-      name: values.name,
-      activities: values.activities,
-      geometry_source: values.geometry_source,
-      municipality: values.municipality || null,
-      state: values.state || null,
-      geometry: {
-        type: "Polygon",
-        coordinates: [[...draftPoints, draftPoints[0]]]
-      }
-    });
+    createProperty.mutate(
+      {
+        name: values.name,
+        activities: values.activities,
+        geometry_source: values.geometry_source,
+        municipality: values.municipality || null,
+        state: values.state || null,
+        geometry: {
+          type: "Polygon",
+          coordinates: [[...draftPoints, draftPoints[0]]]
+        }
+      },
+      { onSuccess: () => setDraftPoints([]) }
+    );
   };
 
   const mutationError = createProperty.error as Error | null;
