@@ -190,6 +190,9 @@ describe("MapCanvas", () => {
     );
 
     expect(screen.getByTestId("map-property-count").textContent).toBe("1");
+    expect(
+      screen.getByTestId("map-property-count").parentElement?.textContent
+    ).toContain("da página carregada (até 100)");
     expect(maplibreMock.sources.get("properties")?.setData).toHaveBeenLastCalledWith({
       type: "FeatureCollection",
       features: [

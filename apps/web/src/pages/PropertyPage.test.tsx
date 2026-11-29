@@ -493,6 +493,40 @@ describe("PropertyPage", () => {
     ).toHaveLength(1);
   });
 
+  it("desabilita a confirmação durante a exclusão pendente", async () => {
+    let releaseDelete: (() => void) | undefined;
+    const fetchMock = vi.fn(
+      async (input: string | URL | Request, init?: RequestInit) => {
+        if (init?.method === "DELETE") {
+          return await new Promise<ReturnType<typeof jsonResponse>>((resolve) => {
+            releaseDelete = () => resolve(jsonResponse(undefined, 204));
+          });
+        }
+        if (init?.method === "GET" && String(input).includes("/properties/p1")) {
+          return jsonResponse(structuredClone(propertyFixture()));
+        }
+        return jsonResponse([]);
+      }
+    );
+    renderPropertyPage(fetchMock);
+    await screen.findByText("Fazenda Serra");
+
+    fireEvent.click(screen.getByRole("button", { name: "Excluir propriedade" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar exclusão" }));
+
+    const confirmButton = await waitFor(() => {
+      const button = screen.getByRole("button", { name: "Confirmar exclusão" });
+      expect(button).toHaveProperty("disabled", true);
+      return button;
+    });
+    fireEvent.click(confirmButton);
+
+    expect(
+      fetchMock.mock.calls.filter(([, init]) => init?.method === "DELETE")
+    ).toHaveLength(1);
+    act(() => releaseDelete?.());
+  });
+
   it("invalida a listagem filtrada após a exclusão confirmada", async () => {
     const fetchMock = createFetchMock();
     renderPropertyPage(fetchMock, PropertyPage, { withListProbe: true });
@@ -580,6 +614,28 @@ describe("PropertyPage", () => {
     await waitFor(() =>
       expect(screen.getByRole("alert").textContent).toContain("Nome já cadastrado")
     );
+  });
+
+  it("exibe mensagem em português quando a mutation falha na rede", async () => {
+    const fetchMock = vi.fn(
+      async (input: string | URL | Request, init?: RequestInit) => {
+        if (init?.method === "PATCH") {
+          throw new Error("Failed to fetch");
+        }
+        if (init?.method === "GET" && String(input).includes("/properties/p1")) {
+          return jsonResponse(structuredClone(propertyFixture()));
+        }
+        return jsonResponse([]);
+      }
+    );
+    renderPropertyPage(fetchMock);
+    await screen.findByText("Fazenda Serra");
+
+    fireEvent.click(screen.getByRole("button", { name: "Salvar dados" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Não foi possível conectar à API.");
+    expect(alert.textContent).not.toContain("Failed to fetch");
   });
 
   it("mantém a edição ao recriar o objeto de geometria", async () => {
