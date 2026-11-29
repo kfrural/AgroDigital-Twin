@@ -34,25 +34,41 @@ const GEOMETRY_SOURCE_OPTIONS = [
 ];
 
 function normalizeGeometrySource(value: string | undefined): string {
+  const trimmedValue = value?.trim();
+  if (!trimmedValue) {
+    return "user_drawing";
+  }
   const option = GEOMETRY_SOURCE_OPTIONS.find(
-    (candidate) => candidate.value === value?.trim().toLowerCase()
+    (candidate) => candidate.value === trimmedValue.toLowerCase()
   );
-  return option?.value ?? "user_drawing";
+  return option?.value ?? trimmedValue;
 }
 
 function normalizeActivityLabel(value: string): string {
   return value.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 }
 
+function matchesActivityOption(value: string, option: { value: string; label: string }): boolean {
+  const normalizedValue = normalizeActivityLabel(value);
+  return (
+    normalizedValue === normalizeActivityLabel(option.value) ||
+    normalizedValue === normalizeActivityLabel(option.label)
+  );
+}
+
 function normalizeActivities(values: string[]): string[] {
-  const normalizedValues = values.map(normalizeActivityLabel);
-  return ACTIVITY_OPTIONS.filter((option) =>
-    normalizedValues.some(
-      (value) =>
-        value === normalizeActivityLabel(option.value) ||
-        value === normalizeActivityLabel(option.label)
-    )
+  const knownActivities = ACTIVITY_OPTIONS.filter((option) =>
+    values.some((value) => matchesActivityOption(value, option))
   ).map((option) => option.value);
+  const unknownActivities = values.filter(
+    (value) => !ACTIVITY_OPTIONS.some((option) => matchesActivityOption(value, option))
+  );
+  return [
+    ...knownActivities,
+    ...unknownActivities.filter(
+      (value, index) => unknownActivities.indexOf(value) === index
+    )
+  ];
 }
 
 export default function PropertyForm({
@@ -72,6 +88,18 @@ export default function PropertyForm({
   );
   const [municipality, setMunicipality] = useState(initialMunicipality);
   const [state, setState] = useState(initialState);
+
+  const activityOptions = [
+    ...ACTIVITY_OPTIONS,
+    ...activities
+      .filter((value) => !ACTIVITY_OPTIONS.some((option) => option.value === value))
+      .map((value) => ({ value, label: value }))
+  ];
+  const geometrySourceOptions = GEOMETRY_SOURCE_OPTIONS.some(
+    (option) => option.value === geometrySource
+  )
+    ? GEOMETRY_SOURCE_OPTIONS
+    : [...GEOMETRY_SOURCE_OPTIONS, { value: geometrySource, label: geometrySource }];
 
   const toggleActivity = (activity: string) => {
     setActivities((current) =>
@@ -128,7 +156,7 @@ export default function PropertyForm({
         <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
           <legend>Atividades</legend>
           <div className="stack" style={{ gap: "0.4rem" }}>
-            {ACTIVITY_OPTIONS.map((activity) => (
+            {activityOptions.map((activity) => (
               <label key={activity.value} className="checkbox">
                 <input
                   type="checkbox"
@@ -146,7 +174,7 @@ export default function PropertyForm({
             value={geometrySource}
             onChange={(event) => setGeometrySource(event.target.value)}
           >
-            {GEOMETRY_SOURCE_OPTIONS.map((option) => (
+            {geometrySourceOptions.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>
