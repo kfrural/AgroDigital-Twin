@@ -89,17 +89,17 @@ Serviços esperados:
 | `airflow-init` | Migração única do metadata database do Airflow e criação do usuário administrador |
 | `worker` | Scheduler do Airflow com as DAGs de pipelines |
 | `airflow-webserver` | UI e API do Airflow com healthcheck HTTP |
-| `web` | Frontend React/Vite |
-| `nginx` | Proxy local |
+| `web` | Build React estático servido por nginx, com fallback de SPA |
+| `nginx` | Proxy local para a aplicação e a API |
 | `minio` | Armazenamento de objetos compatível com S3 |
 
 Endereços padrão de `.env.example`:
 
 | Serviço | Endereço |
 |---|---|
-| Proxy/nginx | `http://localhost:8080` |
-| Frontend direto | `http://localhost:8081` |
-| Frontend Vite (dev) | `http://localhost:3002` |
+| Proxy/nginx | `http://localhost:8080` — build real da web e API em `/api/v1` |
+| Frontend direto | `http://localhost:8081` — build real da web em nginx |
+| Frontend Vite (dev) | `http://localhost:3002` — apenas com `npm run dev`, fora do Compose |
 | API | `http://localhost:8000/api/v1` |
 | Health da API | `http://localhost:8000/health` |
 | Airflow | `http://localhost:8082` |
@@ -110,6 +110,8 @@ Endereços padrão de `.env.example`:
 | PostgreSQL/PostGIS | `localhost:5432` |
 
 Substitua as portas pelos valores definidos em `.env` quando houver override. Neste host: health da API em `http://localhost:18100/health` e banco em `localhost:15432`.
+
+`make dev-up` serve a aplicação React reconstruída, não o HTML placeholder: em `8081` o build estático vem do serviço `web` e em `8080` o mesmo build passa pelo proxy nginx. O cliente chama `/api/v1` na mesma origem, sem CORS. O dev server em `3002` é uma opção separada, com proxy `/api` para `API_PROXY_TARGET` (padrão `http://localhost:18100`) e `strictPort: true`. Como o Compose entrega um build estático, mudanças no código exigem rebuild da imagem `web`. Não há dados simulados na home: propriedades e medidas vêm da API; usuários precisam existir via API ou seed, pois a interface não cadastra usuários.
 
 Comandos úteis:
 
@@ -213,11 +215,13 @@ npm --prefix apps/web run test -- --run
 npm --prefix apps/web run build
 ```
 
-Resultados observados na verificação da AGD-051:
+Resultados observados na verificação da AGD-053:
 
 - ESLint e `tsc --noEmit` concluídos sem saída de erro;
-- Vitest: `13` arquivos e `46` testes aprovados, com avisos do React Router sobre future flags;
-- build concluído, com chunk JS de `1.092,98 kB` (`306,06 kB` gzip) e aviso de chunk maior que 500 kB. O aviso não invalida o build, mas deve ser acompanhado quando o bundle crescer.
+- Vitest: `11` arquivos e `68` testes aprovados, com avisos do React Router sobre future flags;
+- build concluído com `113` módulos transformados, chunk JS de `1.097,40 kB` (`307,27 kB` gzip) e aviso de chunk maior que 500 kB.
+
+A suíte não é livre de avisos: permanecem os avisos do React Router sobre `v7_startTransition` e `v7_relativeSplatPath`, o aviso de chunk acima de 500 kB e os avisos do `npm audit` na instalação das dependências. Nenhum invalida os comandos, mas todos devem ser acompanhados. Execute os quatro comandos em sequência: em uma execução com verificações rodando em paralelo, um teste de arraste de vértice falhou por não encontrar o marcador no tempo esperado; a reexecução isolada e a execução sequencial passaram.
 
 A barra de localização consulta o Nominatim do OpenStreetMap diretamente do navegador, limitada ao Brasil. A consulta ocorre somente ao enviar o formulário, nunca por digitação automática, e respeita o intervalo mínimo de um segundo. `VITE_GEOCODER_URL` permite trocar o endpoint. A dependência externa é mockada nos testes; para usar a busca na aplicação é necessário acesso à rede. O resultado apenas centraliza o mapa e não altera o perímetro.
 
@@ -232,7 +236,7 @@ O comando de configuração do Compose precisa de `--env-file .env` porque o arq
 
 ## Evidências observadas neste host
 
-Verificação da Task 7 (AGD-051) executada em 28/11/2026 no worktree `/tmp/opencode/AgroDigital-Twin/feature/AGD-051-gestao-propriedades`, com BASE `56dc3c0`. O worktree não possui `.venv` próprio; foi usado o interpretador absoluto `/home/kfrural/Documentos/github/AgroDigital-Twin/.venv/bin/python`. Nenhuma credencial real foi impressa.
+Verificação da Task 7 (AGD-051) executada em 28/11/2026 no worktree `/tmp/opencode/AgroDigital-Twin/feature/AGD-051-gestao-propriedades`, com BASE `56dc3c0`. O worktree não possui `.venv` próprio; foi usado o interpretador absoluto `/home/kfrural/Documentos/github/AgroDigital-Twin/.venv/bin/python`. Nenhuma credencial real foi impressa. Os números de frontend desta seção são históricos da AGD-051; a verificação atual está registrada abaixo.
 
 | Comando | Saída observada |
 |---|---|
@@ -249,12 +253,30 @@ Verificação da Task 7 (AGD-051) executada em 28/11/2026 no worktree `/tmp/open
 
 A primeira tentativa da integração falhou com `password authentication failed for user "agrodigital"` porque `print(make_url(...))` mascarou a senha como `***` na URL exportada. Com `render_as_string(hide_password=False)`, a verificação passou; na reverificação final, os 23 testes de integração passaram. A falha era do comando de verificação, não do banco ou da aplicação.
 
+### Verificação da Task 6 (AGD-053)
+
+Executada em 29/11/2026 no worktree `/tmp/opencode/AgroDigital-Twin/feature/AGD-053-refazer-frontend`, com BASE `4bb41e7` e os comandos em sequência. O worktree não possui `.env` nem `.venv`: o `.env` do repositório principal foi referenciado por link simbólico temporário apenas durante o comando do Compose, removido em seguida, e o interpretador absoluto `/home/kfrural/Documentos/github/AgroDigital-Twin/.venv/bin/python` foi passado por `PYTHON`. Nenhuma credencial real foi impressa.
+
+| Comando | Saída observada |
+|---|---|
+| `npm --prefix apps/web run lint` | sem saída de erro (saída 0) |
+| `npm --prefix apps/web run typecheck` | sem saída de erro (saída 0) |
+| `npm --prefix apps/web test -- --run` | `Test Files 11 passed (11)`; `Tests 68 passed (68)`; avisos do React Router sobre future flags (saída 0) |
+| `npm --prefix apps/web run build` | `✓ 113 modules transformed`; `dist/assets/index-B3dK5BIb.js 1,097.40 kB │ gzip: 307.27 kB`; aviso de chunk acima de 500 kB; `✓ built in 3.71s` (saída 0) |
+| `make lint PYTHON="$PYTHON"` | `All checks passed!` (saída 0) |
+| `make typecheck PYTHON="$PYTHON"` | `Success: no issues found in 23 source files` (saída 0) |
+| `make test PYTHON="$PYTHON"` | `collected 55 items / 23 deselected / 32 selected`; `28 passed, 4 skipped, 23 deselected in 0.06s` (saída 0) |
+| `docker compose --env-file .env -f infra/docker-compose.yml config -q` | sem saída (saída 0) |
+| `git diff --check` | sem saída (saída 0) |
+
+A integração com PostGIS real não foi reexecutada nesta task; o resultado histórico da AGD-051 permanece registrado acima.
+
 ### Fluxo AGD-051 documentado
 
-- Login local: a interface envia e-mail e senha como formulário e guarda o token em `sessionStorage` sob `agrodigital.token`; as chamadas seguintes usam `Authorization: Bearer <token>`. Em resposta `401`, o token é removido e a interface oferece link para `/login`.
-- Base da API: `VITE_API_BASE_URL` substitui o padrão `http://localhost:8000/api/v1`.
+- Login local: a interface envia `username` e `password` como formulário para `POST /auth/token` e guarda o token em `sessionStorage` sob `agrodigital.token`; as chamadas seguintes usam `Authorization: Bearer <token>`. Em resposta `401`, o token é removido e a interface oferece caminho para `/login`. Não há cadastro de usuário na interface: usuários vêm da API ou do seed.
+- Base da API: o padrão de `VITE_API_BASE_URL` é `/api/v1`, na mesma origem da interface. O nginx do Compose e o Vite dev server encaminham `/api` para a API, sem CORS; `API_PROXY_TARGET` define o destino do proxy no dev server.
 - Cadastro: polígono desenhado em SRID 4326; área e perímetro calculados no backend em UTM antes de hectares e metros.
-- Lista: `GET /properties` em array simples, com `name`, `municipality`, `state`, `size_class`, `limit` e `offset`, sem envelope de cursor.
+- Lista: `GET /properties` em array simples, com filtros `name`, `municipality`, `state` e `size_class`, sem envelope de cursor. A interface fixa `limit=100` e não expõe `offset`; contagem e área total exibidas são da página carregada.
 - Detalhe e edição: `GET /properties/{id}`, `PATCH /properties/{id}` e `PUT /properties/{id}/geometry` com mínimo de três vértices; a geometria atualizada preserva município, UF e módulo fiscal e não gera novas inferências.
 - Edição de vértices: o MapCanvas altera as overlays sem recriar o mapa nem trocar o estilo.
 - Exclusão: física, restrita a `owner_id`, com confirmação em duas etapas na interface.
@@ -263,7 +285,9 @@ Limitações registradas:
 
 - Inferências são observações rastreáveis, não diagnóstico, produtividade ou regularização ambiental/fundiária; dados territoriais e climáticos de referência podem ser simulados e devem estar identificados como tal.
 - A alternância de mapa com satélite (AGD-050) está no PR #51, em `Revisão`, e não integra esta branch.
-- A gestão de propriedades (AGD-051) está no PR #53, em `Revisão`, com o cartão da issue #52 movido no board após a abertura.
+- A gestão de propriedades (AGD-051) foi mesclada pelo PR #53; o cartão da issue #52 está em `Concluído`.
+- A documentação e as verificações do Airflow local (AGD-052, issue #54) permanecem pendentes no `Backlog`.
+- A reconstrução do frontend (AGD-053, issue #55) permanece em andamento na branch `feature/AGD-053-refazer-frontend` até o merge em `developer`.
 
 ## O que já foi implementado
 
@@ -277,6 +301,7 @@ Limitações registradas:
 - Armazenamento MinIO, proxy nginx e frontend React/TypeScript/Vite com MapLibre.
 - Stack Docker Compose, documentação de produto/arquitetura/qualidade e plano de implementação da Camada 1.
 - Gestão de propriedades ponta a ponta (AGD-051): login na web com token Bearer em `sessionStorage`, cadastro com polígono desenhado, listagem filtrável em array simples, detalhe por id, edição de metadados e vértices e exclusão física com confirmação e isolamento por `owner_id`.
+- Frontend reconstruído e integrado ao Compose (AGD-053): build real em nginx nas portas `8081` e `8080`, dev server em `3002` com proxy `/api`, base da API em `/api/v1`, identidade visual própria e remoção de dados simulados da home.
 
 Limites atuais:
 
@@ -285,6 +310,7 @@ Limites atuais:
 - não há execução ponta a ponta validada das DAGs com dados reais;
 - NDVI, NDWI e estimativas climáticas são indicadores de observação, não diagnóstico, laudo ou garantia de produtividade;
 - a camada de satélite de AGD-050 permanece em PR separado;
+- a home não apresenta sugestões, alertas ou camadas temáticas simuladas; `inferences` reais da API podem aparecer na ficha com origem, data, método, confiança quando aplicável e estado de validação;
 - funcionalidades V2/V3, incluindo simulação e sensores, permanecem planejadas e fora do escopo atual.
 
 ## Solução de problemas
