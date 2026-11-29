@@ -40,7 +40,7 @@ describe("PropertyForm", () => {
     );
   });
 
-  it("normaliza atividades legadas e origem desconhecida", () => {
+  it("preserva atividades e origem desconhecidas ao editar apenas o nome", () => {
     const onSubmit = vi.fn();
     render(
       <PropertyForm
@@ -52,9 +52,10 @@ describe("PropertyForm", () => {
     );
 
     expect((screen.getByLabelText("Agricultura") as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByLabelText("Soja") as HTMLInputElement).checked).toBe(true);
     expect((screen.getByLabelText("Pecuária") as HTMLInputElement).checked).toBe(false);
     expect((screen.getByLabelText("Origem da geometria") as HTMLSelectElement).value).toBe(
-      "user_drawing"
+      "levantamento_antigo"
     );
 
     fireEvent.change(screen.getByLabelText("Nome"), {
@@ -64,8 +65,9 @@ describe("PropertyForm", () => {
 
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({
-        activities: ["agricultura"],
-        geometry_source: "user_drawing"
+        name: "Sítio Novo",
+        activities: ["agricultura", "Soja"],
+        geometry_source: "levantamento_antigo"
       })
     );
   });

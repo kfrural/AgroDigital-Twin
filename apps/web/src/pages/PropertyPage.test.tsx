@@ -303,6 +303,35 @@ describe("PropertyPage", () => {
     expect(requestWithMethod(fetchMock, "PUT")).toBeUndefined();
   });
 
+  it("preserva atividades, origem e campos nulos da API ao editar apenas o nome", async () => {
+    const property = {
+      ...propertyFixture(),
+      activities: ["agricultura", "soja"],
+      geometry_source: "levantamento_antigo",
+      municipality: null,
+      state: null
+    };
+    const fetchMock = createFetchMock({ property });
+    renderPropertyPage(fetchMock);
+    await screen.findByText("Fazenda Serra");
+
+    fireEvent.change(screen.getByLabelText("Nome"), {
+      target: { value: "Sítio Novo" }
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar dados" }));
+
+    await waitFor(() => expect(requestWithMethod(fetchMock, "PATCH")).toBeDefined());
+    const patchCall = requestWithMethod(fetchMock, "PATCH");
+    const body = JSON.parse(String(patchCall?.[1]?.body)) as Record<string, unknown>;
+    expect(body).toMatchObject({
+      name: "Sítio Novo",
+      activities: ["agricultura", "soja"],
+      geometry_source: "levantamento_antigo",
+      municipality: null,
+      state: null
+    });
+  });
+
   it("atualiza a listagem filtrada após salvar metadados", async () => {
     const fetchMock = createFetchMock();
     renderPropertyPage(fetchMock, PropertyPage, { withListProbe: true });
@@ -458,6 +487,32 @@ describe("PropertyPage", () => {
         expect.objectContaining({ method: "DELETE" })
       )
     );
+    expect(
+      fetchMock.mock.calls.filter(([, init]) => init?.method === "DELETE")
+    ).toHaveLength(1);
+  });
+
+  it("invalida a listagem filtrada após a exclusão confirmada", async () => {
+    const fetchMock = createFetchMock();
+    renderPropertyPage(fetchMock, PropertyPage, { withListProbe: true });
+    await screen.findByText("Fazenda Serra");
+
+    const countListCalls = () =>
+      fetchMock.mock.calls.filter(([input]) =>
+        String(input).includes("/properties?name=Serra")
+      ).length;
+    await waitFor(() => expect(countListCalls()).toBeGreaterThan(0));
+    const callsBeforeDelete = countListCalls();
+
+    fireEvent.click(screen.getByRole("button", { name: "Excluir propriedade" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar exclusão" }));
+
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.filter(([, init]) => init?.method === "DELETE")
+      ).toHaveLength(1)
+    );
+    await waitFor(() => expect(countListCalls()).toBeGreaterThan(callsBeforeDelete));
   });
 
   it("exige confirmação antes de excluir e navega para a raiz", async () => {
@@ -477,6 +532,9 @@ describe("PropertyPage", () => {
 
     await waitFor(() => expect(requestWithMethod(fetchMock, "DELETE")).toBeDefined());
     await waitFor(() => expect(screen.getByText("Página inicial")).toBeTruthy());
+    expect(
+      fetchMock.mock.calls.filter(([, init]) => init?.method === "DELETE")
+    ).toHaveLength(1);
   });
 
   it("oferece login quando o detalhe responde 401", async () => {
