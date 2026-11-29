@@ -207,7 +207,8 @@ function clickMapPoint(longitude: number, latitude: number) {
   });
 }
 
-function dragVertex(index: number, longitude: number, latitude: number) {
+async function dragVertex(index: number, longitude: number, latitude: number) {
+  await waitFor(() => expect(maplibreMock.markers[index]).toBeDefined());
   act(() => {
     const marker = maplibreMock.markers[index];
     if (!marker) {
@@ -357,7 +358,7 @@ describe("PropertyPage", () => {
     renderPropertyPage(fetchMock);
     await screen.findByText("Fazenda Serra");
 
-    dragVertex(0, -44.05, -20);
+    await dragVertex(0, -44.05, -20);
     fireEvent.click(screen.getByRole("button", { name: "Salvar geometria" }));
 
     await waitFor(() =>
