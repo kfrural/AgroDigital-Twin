@@ -66,14 +66,15 @@ Item só vai para `Concluído` quando:
 
 ## Estado atual do board
 
-Situação real conferida em 2026-11-28 via `gh project item-list 13 --owner @me --limit 100 --format json`. Total de 50 itens.
+Situação real conferida em 29/11/2026 via `gh project item-list 13 --owner @me --limit 100 --format json`, com `gh` autenticado. Total de 53 itens.
 
 | Backlog | Pronto | Em Andamento | Revisão | Concluído |
 |---|---|---|---|---|
-| AGD-010, AGD-014, AGD-017, AGD-021, AGD-022, AGD-024 a AGD-030, AGD-035, AGD-036, AGD-041, AGD-042 | - | AGD-001 a AGD-007, AGD-011 a AGD-013, AGD-015, AGD-016, AGD-018 a AGD-020, AGD-023 | AGD-050 | AGD-008, AGD-009, AGD-031 a AGD-034, AGD-037 a AGD-049 |
+| AGD-010, AGD-014, AGD-017, AGD-021, AGD-022, AGD-024 a AGD-030, AGD-035, AGD-036, AGD-041, AGD-042 | - | AGD-001 a AGD-007, AGD-011 a AGD-013, AGD-015, AGD-016, AGD-018 a AGD-020, AGD-023 | - | AGD-008, AGD-009, AGD-031 a AGD-034, AGD-037 a AGD-040, AGD-043 a AGD-053 |
 
-`AGD-033` foi movido para `Concluído` após as correções da revisão final com verificações passando. `AGD-015` permanece em `Em Andamento`: as sugestões de território agora têm proveniência e validação pendente, mas a geração completa de elementos interpretados continua fora desta camada. `AGD-044` foi concluído com o guia de execução local e venvs isoladas. `AGD-045` foi concluído com webserver do Airflow exposto em `8082` e healthcheck HTTP. `AGD-046` foi concluído com gerador de insumos simulados e `make airflow-smoke` executando as três DAGs sem erro. `AGD-047` foi concluído com login obrigatório na UI do Airflow, usuário recriado no init e senha mantida apenas no `.env` local. `AGD-048` foi concluído com Vite e CORS migrados para `localhost:3002`. `AGD-049` foi concluído com busca de localização integrada ao mapa, submissão explícita e limite de requisições.
- `AGD-050` está em `Revisão` com a alternância entre ruas e imagem de satélite implementada e o PR #51 aberto para `developer`.
+`AGD-050` (issue #50) foi integrada ao PR #51 após a reconstrução da AGD-053: o controle de ruas e satélite preserva geometria, marcadores e busca sem recriar o mapa. `AGD-051` (issue #52) foi mesclada pelo PR #53 e está em `Concluído`; a documentação e as verificações finais são registradas em `docs/operations/execucao-e-testes.md`. `AGD-052` (issue #54) foi mesclada pelo PR #58 em `developer`; a sessão do Airflow local é preservada entre restarts e o card está em `Concluído`. `AGD-053` (issue #55) foi mesclada pelo PR #56 em `developer`; a issue foi fechada e o card está em `Concluído`. A documentação da reconstrução está em `apps/web/README.md`, `docs/operations/configuracao.md` e `docs/operations/execucao-e-testes.md`.
+
+`AGD-033` foi movido para `Concluído` após as correções da revisão final com verificações passando. `AGD-015` permanece em `Em Andamento`: as sugestões de território agora têm proveniência e validação pendente, mas a geração completa de elementos interpretados continua fora desta camada. `AGD-044` foi concluído com o guia de execução local e venvs isoladas. `AGD-045` foi concluído com webserver do Airflow exposto em `8082` e healthcheck HTTP. `AGD-046` foi concluído com gerador de insumos simulados e `make airflow-smoke` executando as três DAGs sem erro. `AGD-047` foi concluído com login obrigatório na UI do Airflow, usuário criado no init quando ausente e senha mantida apenas no `.env` local. `AGD-048` foi concluído com Vite e CORS migrados para `localhost:3002`. `AGD-049` foi concluído com busca de localização integrada ao mapa, submissão explícita e limite de requisições.
 
 ## Referências
 

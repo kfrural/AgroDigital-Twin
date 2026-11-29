@@ -27,15 +27,19 @@ Permitir acesso à UI local do Airflow com um usuário administrador definido pe
 ## Abordagens consideradas
 
 1. Criar usuário manualmente com `airflow users create` após subir o stack. Simples, mas não sobrevive a uma recriação do volume e depende de ação manual.
-2. Recriar usuário no `airflow-init` a partir de variáveis de ambiente. Idempotente, reproduzível, aplica a senha atual e mantém a senha fora do repositório. Escolhida.
-3. Usar um arquivo de senha montado no container. Evita argumentos de linha de comando, mas adiciona um segundo mecanismo de segredo sem necessidade para o scaffold local.
+2. Recriar usuário no `airflow-init` a partir de variáveis de ambiente. Idempotente e reproduzível, mas troca o identificador do usuário a cada restart e invalida sessões ativas. Descartada.
+3. Criar usuário no `airflow-init` somente quando ele estiver ausente. Idempotente, reproduzível, preserva sessões e mantém a senha fora do repositório. Escolhida.
+4. Usar um arquivo de senha montado no container. Evita argumentos de linha de comando, mas adiciona um segundo mecanismo de segredo sem necessidade para o scaffold local.
 
 ## Decisão adotada
 
-`airflow-init` executa `airflow db migrate` e depois `infra/airflow/create-admin-user.sh`. O script verifica `airflow users list -o json`, remove o usuário quando ele já existe e o recria com a senha atual do `.env`; isso mantém a configuração idempotente e aplica rotação de senha. A UI usa `AIRFLOW__WEBSERVER__AUTHENTICATE=True` e `AIRFLOW__WEBSERVER__SECRET_KEY`. A senha real fica somente em `.env`.
+`airflow-init` executa `airflow db migrate` e depois `infra/airflow/create-admin-user.sh`. O script verifica `airflow users list -o json`, cria o usuário quando ele está ausente e termina sem alterações quando ele já existe. A UI usa `AIRFLOW__WEBSERVER__AUTHENTICATE=True` e `AIRFLOW__WEBSERVER__SECRET_KEY`. A senha real fica somente em `.env`.
+
+`Decisão adotada para AGD-052: não alterar a senha de um usuário existente no restart, porque isso invalida sessões ativas sem necessidade.` A rotação de senha passa a ser operação manual e explícita, feita pela CLI `airflow users reset-password` quando necessário; essa operação também encerra sessões e por isso não é automática.
 
 ## Verificação
 
-- `curl -L http://localhost:8082/home` abre a tela de login.
+- `curl -sS -o /dev/null -w '%{http_code} %{redirect_url}\n' http://localhost:8082/home` responde `302` para `/login`.
 - Login com `AIRFLOW_ADMIN_USERNAME` e `AIRFLOW_ADMIN_PASSWORD` abre a home do Airflow.
 - `curl -fsS http://localhost:8082/health` continua respondendo sem sessão.
+- Após `make dev-down && make dev-up`, o cookie da sessão anterior continua válido, desde que `AIRFLOW__WEBSERVER__SECRET_KEY` e o volume do metadata database não tenham sido alterados.

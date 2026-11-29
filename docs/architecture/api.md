@@ -7,13 +7,14 @@
 - Datas: ISO 8601 UTC (`2026-11-27T12:00:00Z`).
 - Autenticação: `Authorization: Bearer <jwt>`.
 - IDs: UUID.
-- Paginação: cursor-based por padrão.
+- Paginação: `limit`/`offset` nas listas implementadas; resposta em array simples.
+- Layout de erro implementado: `{"detail": "..."}`; o envelope abaixo é o formato alvo para evolução futura.
 
-Decisão adotada para este scaffold: usar paginação por cursor (`limit`, `cursor`) para listas potencialmente grandes, porque evita inconsistências de offset em dados mutáveis.
+Decisão adotada para AGD-051: `GET /properties` responde um array simples de `PropertyRead`, com `limit` (1 a 500, padrão 100) e `offset` (padrão 0), sem envelope `data`/`pagination`. Motivo: manter o contrato já consumido pela UI; a paginação por cursor permanece como evolução futura e não foi implementada nesta issue.
 
 ## Erros
 
-Formato padrão:
+Formato alvo (planejado, não implementado nesta issue):
 
 ```json
 {
@@ -39,24 +40,15 @@ Formato padrão:
 
 ## Paginação
 
-Request:
+Implementado em `GET /api/v1/properties`:
 
 ```http
-GET /api/v1/properties/{propertyId}/elements?limit=50&cursor=eyJpZCI6Ii4uLiJ9
+GET /api/v1/properties?name=Sítio&municipality=Belo%20Horizonte&state=MG&limit=50&offset=0
 ```
 
-Response:
+A resposta é um array simples, ordenado por `created_at` decrescente, sem `data` e sem `pagination`. Cada item segue `PropertyRead`, com `id`, `owner_id`, `name`, `geometry` em GeoJSON, `area_ha`, `perimeter_m`, `municipality`, `state`, `fiscal_module_ha`, `size_class`, `activities`, `geometry_source`, `validation_status`, `created_at` e `inferences`.
 
-```json
-{
-  "data": [],
-  "pagination": {
-    "limit": 50,
-    "next_cursor": "eyJpZCI6Ii4uLiJ9",
-    "has_more": true
-  }
-}
-```
+O envelope com `data` e `pagination.next_cursor` apresentado nas seções de elementos, indicadores e alertas descreve o contrato alvo do MVP. Esses endpoints não passaram por alteração na AGD-051 e não devem ser lidos como contrato implementado nesta branch.
 
 ## Auth
 
@@ -83,24 +75,16 @@ Cria usuário.
 }
 ```
 
-### POST `/auth/login`
-Autentica usuário.
-
-```json
-{ "email": "produtor@exemplo.org", "password": "..." }
-```
+### POST `/auth/token`
+Autentica usuário com corpo `application/x-www-form-urlencoded` (`username` recebe o e-mail; `password` a senha).
 
 `200 OK`
 
 ```json
-{
-  "data": {
-    "access_token": "jwt",
-    "token_type": "Bearer",
-    "expires_in": 3600
-  }
-}
+{ "access_token": "jwt", "token_type": "bearer" }
 ```
+
+O cliente web envia esse token como `Authorization: Bearer <access_token>` nas chamadas autenticadas e o mantém em `sessionStorage` sob `agrodigital.token`.
 
 ### GET `/auth/me`
 Retorna usuário autenticado. `200 OK`.
@@ -117,51 +101,50 @@ Cria propriedade com perímetro.
     "type": "Polygon",
     "coordinates": [[[-44.1,-19.9],[-44.0,-19.9],[-44.0,-19.8],[-44.1,-19.8],[-44.1,-19.9]]]
   },
-  "activities": ["pecuaria_leiteira", "agricultura_anual"]
+  "activities": ["agricultura", "pecuaria"],
+  "geometry_source": "user_drawing"
 }
 ```
 
-`201 Created`
+`201 Created`. A geometria é gravada em SRID 4326; área e perímetro são calculados no backend em projeção métrica UTM antes da conversão para hectares e metros.
 
 ```json
 {
-  "data": {
-    "id": "uuid",
-    "name": "Sítio Boa Água",
-    "area_ha": 42.31,
-    "perimeter_m": 2810.4,
-    "municipality": {"ibge_code": "3123456", "name": "Município", "uf": "MG"},
-    "territorial_class_reference": "pequena",
-    "fiscal_module_ha": 20.0,
-    "validation": {"geometry_valid": true}
-  }
+  "id": "uuid",
+  "owner_id": "uuid",
+  "name": "Sítio Boa Água",
+  "geometry": {"type": "Polygon", "coordinates": [[[-44.1,-19.9],[-44.0,-19.9],[-44.0,-19.8],[-44.1,-19.8],[-44.1,-19.9]]]},
+  "area_ha": 42.31,
+  "perimeter_m": 2810.4,
+  "municipality": "Município",
+  "state": "MG",
+  "fiscal_module_ha": 20.0,
+  "size_class": "pequena",
+  "activities": ["agricultura", "pecuaria"],
+  "geometry_source": "user_drawing",
+  "validation_status": "validated",
+  "created_at": "2026-11-27T12:00:00Z",
+  "inferences": []
 }
 ```
 
 ### GET `/properties`
-Lista propriedades do usuário/organização. Suporta `limit`, `cursor`.
+Lista apenas as propriedades de `owner_id`. Filtros implementados: `name`, `municipality` e `state` (busca parcial case-insensitive para os dois primeiros, UF exata em maiúsculas); `size_class` também é aceito. Paginação por `limit` e `offset`, em array simples.
 
 ### GET `/properties/{propertyId}`
-Detalhe da propriedade, resumo e metadados.
+Detalhe da propriedade por id, restrito a `owner_id`; fora do escopo autorizado responde `404`.
 
 ### PATCH `/properties/{propertyId}`
-Atualiza nome, atividades ou metadados não geométricos.
+Atualiza metadados não geométricos (`name`, `municipality`, `state`, `activities`, `geometry_source`, `validation_status`) e preenche `updated_by`.
 
 ### PUT `/properties/{propertyId}/geometry`
-Atualiza perímetro; recalcula área/perímetro/município/classificação.
+Atualiza o perímetro com `Polygon` de ao menos três vértices. Recalcula área e perímetro em UTM e a classe quando há módulo fiscal; preserva município, UF e módulo fiscal e não cria novas inferências. Geometria inválida responde `422`.
+
+### DELETE `/properties/{propertyId}`
+Exclusão física da propriedade, restrita a `owner_id`; responde `204` sem corpo. A interface pede confirmação explícita antes da chamada.
 
 ### POST `/properties/{propertyId}/process`
-Dispara processamento inicial/reprocessamento.
-
-```json
-{ "mode": "initial", "sources": ["sentinel2", "ibge", "mde"] }
-```
-
-`202 Accepted`
-
-```json
-{ "data": { "job_id": "uuid", "status": "queued" } }
-```
+Endpoint planejado para processamento inicial/reprocessamento; não implementado nesta issue.
 
 ## Elementos
 

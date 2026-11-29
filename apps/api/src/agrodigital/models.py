@@ -144,9 +144,15 @@ class Property(AuditMixin, Base):
     )
 
     owner: Mapped[User] = relationship(back_populates="properties")
-    elements: Mapped[list[TerritoryElement]] = relationship(back_populates="property")
-    indicators: Mapped[list[Indicator]] = relationship(back_populates="property")
-    alerts: Mapped[list[Alert]] = relationship(back_populates="property")
+    elements: Mapped[list[TerritoryElement]] = relationship(
+        back_populates="property", passive_deletes=True
+    )
+    indicators: Mapped[list[Indicator]] = relationship(
+        back_populates="property", passive_deletes=True
+    )
+    alerts: Mapped[list[Alert]] = relationship(
+        back_populates="property", passive_deletes=True
+    )
 
 
 class TerritoryElement(AuditMixin, Base):

@@ -1,0 +1,18 @@
+:root {
+  color-scheme: light;
+  --ink: #15251F;
+  --field: #234636;
+  --leaf: #6B9B58;
+  --paper: #F2F3EA;
+  --line: #CBD6C7;
+  --signal: #C9773E;
+  --font-sans: "IBM Plex Sans", sans-serif;
+  --font-mono: "IBM Plex Mono", monospace;
+  --text-12: 12px;
+  --text-14: 14px;
+  --text-16: 16px;
+  --text-20: 20px;
+  --text-28: 28px;
+  --text-40: 40px;
+  --radius: 8px;
+}

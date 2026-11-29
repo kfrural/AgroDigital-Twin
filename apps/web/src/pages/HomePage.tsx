@@ -1,108 +1,141 @@
-import { useMemo, useState } from "react";
-import Dashboard from "@/components/Dashboard";
-import LayerPanel, { type LayerOption } from "@/components/LayerPanel";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import LocationSearch from "@/components/LocationSearch";
 import MapCanvas from "@/components/MapCanvas";
-import PropertyForm from "@/components/PropertyForm";
-import SuggestionReview from "@/components/SuggestionReview";
-import { useProperties } from "@/hooks/useProperties";
+import PropertyForm, { type PropertyFormValues } from "@/components/PropertyForm";
+import PropertyList from "@/components/PropertyList";
+import { useCreateProperty } from "@/hooks/useProperty";
+import { useProperties, type PropertyFilters } from "@/hooks/useProperties";
+import { ApiError } from "@/lib/api";
+import { clearToken } from "@/lib/auth";
 import type { GeocodeResult } from "@/lib/geocode";
-import type { Alert, TerritoryElement } from "@/types/api";
 
-const INITIAL_LAYERS: LayerOption[] = [
-  { id: "properties", label: "Propriedades", enabled: true },
-  { id: "vegetation", label: "Vegetação", enabled: true },
-  { id: "water", label: "Recursos hídricos", enabled: false },
-  { id: "infrastructure", label: "Infraestrutura", enabled: false }
-];
+const areaFormatter = new Intl.NumberFormat("pt-BR", {
+  maximumFractionDigits: 2
+});
 
-const INITIAL_SUGGESTIONS: TerritoryElement[] = [
-  {
-    id: "s1",
-    propertyId: "demo",
-    type: "vegetation",
-    name: "Vegetação densa",
-    geometry: { type: "Point", coordinates: [-43.91, -19.91] },
-    confidence: 0.82,
-    status: "detected"
-  },
-  {
-    id: "s2",
-    propertyId: "demo",
-    type: "water",
-    name: "Reservatório identificado",
-    geometry: { type: "Point", coordinates: [-43.92, -19.92] },
-    confidence: 0.67,
-    status: "detected"
-  }
-];
-
-const SAMPLE_ALERTS: Alert[] = [
-  {
-    id: "a1",
-    propertyId: "demo",
-    severity: "medium",
-    title: "Redução de vegetação",
-    description: "Variação detectada em área de pastagem.",
-    observedAt: "2026-11-20",
-    status: "open"
-  }
-];
+function hasConsecutiveDuplicatePoints(points: [number, number][]): boolean {
+  return points.some(
+    (point, index) =>
+      index > 0 &&
+      point[0] === points[index - 1][0] &&
+      point[1] === points[index - 1][1]
+  );
+}
 
 export default function HomePage() {
-  const { data: properties, isLoading, error } = useProperties();
-  const [layers, setLayers] = useState(INITIAL_LAYERS);
-  const [suggestions, setSuggestions] = useState(INITIAL_SUGGESTIONS);
+  const [filters, setFilters] = useState<PropertyFilters>({});
+  const { properties, isLoading, error, refetch } = useProperties(filters);
+  const createProperty = useCreateProperty();
   const [draftPoints, setDraftPoints] = useState<[number, number][]>([]);
+  const [formError, setFormError] = useState<string | null>(null);
   const [focusLocation, setFocusLocation] = useState<GeocodeResult | null>(null);
 
-  const visibleProperties = useMemo(() => {
-    const enabled = layers.find((layer) => layer.id === "properties")?.enabled;
-    return enabled ? properties ?? [] : [];
-  }, [layers, properties]);
-
-  const handleToggleLayer = (id: string) => {
-    setLayers((current) =>
-      current.map((layer) => (layer.id === id ? { ...layer, enabled: !layer.enabled } : layer))
+  const handleCreateProperty = (values: PropertyFormValues) => {
+    if (draftPoints.length < 3) {
+      setFormError("Desenhe pelo menos três vértices.");
+      return;
+    }
+    if (hasConsecutiveDuplicatePoints(draftPoints)) {
+      setFormError("Vértices consecutivos idênticos não são permitidos.");
+      return;
+    }
+    setFormError(null);
+    createProperty.mutate(
+      {
+        name: values.name,
+        activities: values.activities,
+        geometry_source: values.geometry_source,
+        municipality: values.municipality || null,
+        state: values.state || null,
+        geometry: {
+          type: "Polygon",
+          coordinates: [[...draftPoints, draftPoints[0]]]
+        }
+      },
+      { onSuccess: () => setDraftPoints([]) }
     );
   };
 
-  const updateSuggestion = (id: string, status: TerritoryElement["status"]) => {
-    setSuggestions((current) =>
-      current.map((item) => (item.id === id ? { ...item, status } : item))
-    );
-  };
+  const mutationError = createProperty.error as Error | null;
+  const unauthorized =
+    (error instanceof ApiError && error.status === 401) ||
+    (createProperty.error instanceof ApiError && createProperty.error.status === 401);
+
+  useEffect(() => {
+    if (unauthorized) {
+      clearToken();
+    }
+  }, [unauthorized]);
+
+  const listingErrorMessage =
+    error instanceof ApiError && error.status === 0
+      ? error.message
+      : "Erro ao carregar propriedades.";
+  const alertMessage = unauthorized
+    ? "Sessão expirada. Faça login novamente."
+    : (formError ?? mutationError?.message ?? (error ? listingErrorMessage : null));
+  const totalAreaHa = properties.reduce(
+    (total, property) => total + property.area_ha,
+    0
+  );
 
   return (
     <div className="page-grid">
       <div className="stack">
-        <Dashboard
-          areaHa={visibleProperties.reduce((sum, property) => sum + property.areaHa, 0)}
-          elementsCount={suggestions.length}
-          activitiesCount={new Set(visibleProperties.flatMap((property) => property.activities)).size}
-          alerts={SAMPLE_ALERTS}
-          weatherSummary="Sem dados climáticos"
-        />
         {isLoading ? <div className="status">Carregando propriedades...</div> : null}
-        {error ? <div className="status error">Erro ao carregar propriedades.</div> : null}
         <LocationSearch onSelect={setFocusLocation} />
         <MapCanvas
-          properties={visibleProperties}
-          onPolygonChange={setDraftPoints}
+          properties={properties}
+          draftPoints={draftPoints}
+          onDraftChange={setDraftPoints}
           focusLocation={focusLocation}
         />
       </div>
       <div className="stack">
         <PropertyForm
           perimeterPoints={draftPoints.length}
-          onSubmit={() => undefined}
+          submitLabel="Cadastrar propriedade"
+          onSubmit={handleCreateProperty}
         />
-        <LayerPanel layers={layers} onToggle={handleToggleLayer} />
-        <SuggestionReview
-          suggestions={suggestions}
-          onConfirm={(id) => updateSuggestion(id, "confirmed")}
-          onCorrect={(id) => updateSuggestion(id, "corrected")}
-          onReject={(id) => updateSuggestion(id, "rejected")}
+        {alertMessage ? (
+          <div className="status error" role="alert">
+            {alertMessage}
+            {unauthorized ? (
+              <>
+                {" "}
+                <Link to="/login">Ir para login</Link>
+              </>
+            ) : null}
+            {error && !unauthorized ? (
+              <button
+                className="button"
+                type="button"
+                onClick={() => void refetch()}
+              >
+                Tentar novamente
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+        <section className="card stack" aria-label="Resumo da listagem">
+          <h3>Resumo da listagem</h3>
+          <p className="muted">Contagem e área total da página carregada (até 100).</p>
+          <dl className="stack">
+            <div>
+              <dt>Propriedades carregadas</dt>
+              <dd className="mono">{properties.length}</dd>
+            </div>
+            <div>
+              <dt>Área total</dt>
+              <dd className="mono">{areaFormatter.format(totalAreaHa)} ha</dd>
+            </div>
+          </dl>
+        </section>
+        <PropertyList
+          properties={properties}
+          filters={filters}
+          onFilterChange={setFilters}
         />
       </div>
     </div>

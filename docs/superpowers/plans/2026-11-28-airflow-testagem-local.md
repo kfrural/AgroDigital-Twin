@@ -154,3 +154,17 @@ Expected: três execuções `airflow dags test` terminam com `State: success`.
 git add Makefile docs/operations/execucao-e-testes.md docs/quality/guia-verificacao.md pipelines/README.md
 git commit -m "feat(pipelines): adicionar smoke local das dags" -m "Refs: AGD-046"
 ```
+
+## Manutenção posterior (AGD-052)
+
+- [x] **Step 5: Preservar sessões do Airflow local**
+
+Substituir a recriação do usuário administrador no `airflow-init` por criação somente quando o usuário estiver ausente, com teste de regressão em `pipelines/tests/test_create_admin_user.py`.
+
+Expected: restart do stack sem invalidar sessão ativa; rotação de senha permanece manual e explícita.
+
+- [x] **Step 6: Documentar operação das DAGs**
+
+Criar `docs/operations/airflow-local.md` com login, DAGs, insumos simulados, saídas e verificação de sessão; atualizar índices, guias e o design doc de login local.
+
+Expected: guia navegável a partir de `docs/README.md`, `docs/operations/instalacao.md`, `docs/quality/guia-verificacao.md` e `pipelines/README.md`.
