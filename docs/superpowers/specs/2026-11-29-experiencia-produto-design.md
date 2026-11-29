@@ -4,7 +4,7 @@
 
 **Data:** 2026-11-29
 **Issue:** AGD-054
-**Status:** aprovado para implementação direta
+**Status:** implementado em 2026-11-29
 
 ## Objetivo
 
@@ -17,6 +17,8 @@ Transformar o frontend em uma experiência completa: uma landing pública que ex
 - Decisão adotada para este scaffold: a API recebe `GET`, `PATCH` e `DELETE /properties/{property_id}/elements/{element_id}` para que o inventário seja realmente editável, reaproveitando o modelo e a validação de geometria existentes.
 - Decisão adotada para este scaffold: recomendações são apresentadas a partir de `alerts` e `indicators` existentes; o frontend não inventa diagnóstico nem resultado produtivo.
 - Decisão adotada para este scaffold: a landing usa um desenho vetorial de folha de levantamento em vez de foto ou ilustração de banco de imagens, para manter a identidade ligada ao cadastro geométrico.
+- Decisão adotada para este scaffold: casa e curral usam `Point`; lago e lavoura usam `Polygon` fechado, porque lagos e lavouras são áreas e o desenho de perímetro existente já garante no mínimo três vértices.
+- Decisão adotada para este scaffold: `MapCanvas` expõe `selectionMode`, `selectedGeometry` e `onGeometryChange` para reutilizar o mesmo palco de mapa sem duplicar instâncias do MapLibre.
 
 ## Sistema visual
 

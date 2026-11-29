@@ -5,6 +5,7 @@
 **Goal:** entregar a AGD-054 com landing pública, login, painel autenticado, ficha da propriedade, inventário editável de casa/lago/lavoura/curral e recomendações rastreáveis, mantendo `developer` verificada e o board atualizado.
 
 **Design:** `docs/superpowers/specs/2026-11-29-experiencia-produto-design.md`.
+**Status:** Tasks 1 a 7 concluídas em 2026-11-29.
 
 ## Tech Stack
 
@@ -123,7 +124,7 @@
 
 **Passos:**
 1. RED: escrever testes de integração para os três endpoints, incluindo tentativa de acesso a elemento de outro usuário; executar `make PYTHON=/tmp/opencode/venv-agd050/bin/python test` e registrar se o PostGIS local não estiver disponível.
-2. GREEN: adicionar `TerritoryElementUpdate` e os três handlers, reaproveitando `ensure_property_owner` e a validação de contenção existente.
+2. GREEN: adicionar `TerritoryElementUpdate` e os três handlers, reaproveitando `get_owned_property` e a validação de contenção existente.
 3. REFACTOR: extrair helper de carregamento de elemento se o mesmo filtro aparecer mais de uma vez.
 4. Verificar: `make PYTHON=/tmp/opencode/venv-agd050/bin/python lint`, `typecheck`, `test` e `docker compose -f infra/docker-compose.yml config -q`.
 5. Commit: `feat(api): permitir editar elementos`, `Refs: AGD-054`.
@@ -142,30 +143,30 @@
 **Interface e comportamento esperado:**
 - A ficha da propriedade linka para `/propriedades/:id/elementos/casa`, `.../lago`, `.../lavoura` e `.../curral`.
 - `ElementCategoryPage` mostra apenas elementos da categoria da URL, com formulário de criação e ações de editar e excluir.
-- Casa, lago e curral usam geometria `Point`; lavoura usa `Polygon`, com no mínimo três vértices.
-- `MapCanvas` aceita `pointSelection` e `onPointChange` sem quebrar o modo de desenho de polígono existente.
+- Casa e curral usam geometria `Point`; lago e lavoura usam `Polygon`, com no mínimo três vértices.
+- `MapCanvas` aceita `selectionMode`, `selectedGeometry` e `onGeometryChange` sem quebrar o modo de desenho de polígono existente.
 - Cada item exibe origem, data, método, confiança e validação quando presentes.
 
 **Passos:**
 1. RED: testes de navegação por categoria, criação de ponto, erro de polígono curto e confirmação de exclusão; observar falha.
 2. GREEN: implementar formulário, lista, página por categoria e seleção de ponto no mapa.
-3. REFACTOR: manter a lógica de validação de geometria em `src/lib/geometry.ts`, sem duplicar em páginas.
+3. REFACTOR: manter a validação de contenção no backend e reutilizar o mesmo MapCanvas nas telas de propriedade e elementos.
 4. Verificar: `npm --prefix apps/web run lint`, `typecheck`, `test`, `build`.
-5. Commit: `feat(web): inventariar elementos da propriedade`, `Refs: AGD-054`.
+5. Commit: `feat(web): registrar elementos por categoria`, `Refs: AGD-054`.
 
 ### Task 6: recomendações rastreáveis
 
 **Arquivos:**
 - `apps/web/src/pages/RecommendationsPage.tsx`
 - `apps/web/src/pages/RecommendationsPage.test.tsx`
-- `apps/web/src/components/SignalList.tsx`
+- `apps/web/src/components/RecommendationList.tsx`
 - `apps/web/src/styles/app.css`
 
 **Interface e comportamento esperado:**
 - `RecommendationsPage` lista alertas e indicadores da propriedade ativa.
 - Cada linha mostra título, origem, data, método, confiança quando houver e estado de validação.
 - Quando origem ou data estiverem ausentes, o texto é "Não informada"; nunca há texto sugerindo diagnóstico ou garantia de resultado.
-- O cabeçalho explicita: "Observações para apoio à decisão.".
+- O cabeçalho explicita: "Sinais de observação; não substituem diagnóstico de campo.".
 
 **Passos:**
 1. RED: teste com alerta simulado sem origem e indicador com confiança; observar falha.

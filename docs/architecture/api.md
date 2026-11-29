@@ -148,43 +148,38 @@ Endpoint planejado para processamento inicial/reprocessamento; não implementado
 
 ## Elementos
 
+Os endpoints de elementos são escopados pela propriedade autenticada. Fora do escopo do `owner_id`, qualquer leitura, edição ou exclusão responde `404`.
+
 ### POST `/properties/{propertyId}/elements`
-Cria elemento interno ou registra sugestão validada.
+Cria elemento interno. `category`, `name`, `geometry`, `attributes`, `source_id`, `confidence`, `detection_method` e `observed_at` são aceitos. A geometria precisa estar em EPSG:4326 e contida no polígono da propriedade; caso contrário, a API responde `422` com `{"detail": "Element geometry must be inside the property"}`.
 
 ```json
 {
-  "category": "productive_area",
-  "subtype": "pasture",
-  "name": "Piquete 1",
-  "geometry": {"type": "Polygon", "coordinates": [[[...]]]},
-  "attributes": {"pasture_type": "brachiaria", "area_note": "informado pelo produtor"},
-  "source_type": "user"
+  "category": "casa",
+  "name": "Casa principal",
+  "geometry": {"type": "Point", "coordinates": [-43.935, -19.915]},
+  "attributes": {},
+  "source_id": null,
+  "detection_method": "manual"
 }
 ```
 
-`201 Created`
+`201 Created`. A resposta segue `TerritoryElementRead`, com `id`, `property_id`, `source_id`, `category`, `name`, `geometry`, `attributes`, `confidence`, `detection_method`, `observed_at`, `validation_status` e `created_at`.
 
 ### GET `/properties/{propertyId}/elements`
-Filtros: `category`, `validation_status`, `source_type`, `bbox`, `limit`, `cursor`.
+Lista os elementos da propriedade em ordem decrescente de `created_at`, em array simples. O frontend filtra as categorias fixas `casa`, `lago`, `lavoura` e `curral` a partir deste contrato.
 
-### GET `/elements/{elementId}`
-Detalhe do elemento.
+### GET `/properties/{propertyId}/elements/{elementId}`
+Detalhe do elemento, restrito à propriedade e ao proprietário autenticados.
 
-### PATCH `/elements/{elementId}`
-Atualiza atributos ou geometria.
+### PATCH `/properties/{propertyId}/elements/{elementId}`
+Atualiza `name`, `geometry`, `attributes`, `source_id`, `confidence`, `detection_method`, `observed_at` e `validation_status`. `category` não é alterável. A geometria enviada passa pela mesma validação de contenção da criação.
+
+### DELETE `/properties/{propertyId}/elements/{elementId}`
+Exclusão física do elemento; responde `204` sem corpo. A interface pede confirmação explícita antes da chamada.
 
 ### POST `/elements/{elementId}/validation`
-Confirma/corrige/rejeita sugestão.
-
-```json
-{
-  "status": "corrected",
-  "corrected_category": "water_body",
-  "comment": "É açude, não sombra."
-}
-```
-
-`200 OK`
+Endpoint planejado para confirmação, correção ou rejeição de sugestões automáticas; não implementado nesta versão.
 
 ## Indicadores
 
