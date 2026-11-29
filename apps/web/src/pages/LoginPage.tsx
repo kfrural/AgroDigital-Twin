@@ -28,39 +28,41 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="stack" style={{ maxWidth: 420, margin: "96px auto" }}>
-      <h1>Entrar</h1>
-      <p className="muted">Acesse com seu usuário e senha.</p>
-      <form className="stack" onSubmit={handleSubmit}>
-        <label className="field">
-          <span>Usuário</span>
-          <input
-            type="text"
-            value={username}
-            onChange={(event) => setUsername(event.target.value)}
-            autoComplete="username"
-            required
-          />
-        </label>
-        <label className="field">
-          <span>Senha</span>
-          <input
-            type="password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            autoComplete="current-password"
-            required
-          />
-        </label>
-        {error ? (
-          <div className="status error" role="alert">
-            {error}
-          </div>
-        ) : null}
-        <button className="button primary" type="submit" disabled={isSubmitting}>
-          Entrar
-        </button>
-      </form>
+    <main className="login-page">
+      <div className="login-form">
+        <h1>Entrar</h1>
+        <p className="muted">Acesse com seu usuário e senha.</p>
+        <form className="stack" onSubmit={handleSubmit}>
+          <label className="field">
+            <span>Usuário</span>
+            <input
+              type="text"
+              value={username}
+              onChange={(event) => setUsername(event.target.value)}
+              autoComplete="username"
+              required
+            />
+          </label>
+          <label className="field">
+            <span>Senha</span>
+            <input
+              type="password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              autoComplete="current-password"
+              required
+            />
+          </label>
+          {error ? (
+            <div className="status error" role="alert">
+              {error}
+            </div>
+          ) : null}
+          <button className="button primary" type="submit" disabled={isSubmitting}>
+            Entrar
+          </button>
+        </form>
+      </div>
     </main>
   );
 }
