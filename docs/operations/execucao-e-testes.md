@@ -125,7 +125,7 @@ make dev-down
 
 O metadata database do Airflow fica em `agrodigital_airflow`, separado do banco aplicacional `agrodigital`. O script `infra/db/init/01-create-airflow-db.sql` cria esse banco na primeira inicialização do volume do Postgres.
 
-A UI do Airflow exige login. O serviço `airflow-init` recria o usuário definido em `AIRFLOW_ADMIN_USERNAME` com a senha de `AIRFLOW_ADMIN_PASSWORD` em cada subida, aplicando mudanças do `.env` e invalidando sessões antigas. A senha real fica apenas no `.env` local; `.env.example` contém somente placeholder.
+A UI do Airflow exige login. O serviço `airflow-init` cria o usuário definido em `AIRFLOW_ADMIN_USERNAME` somente quando ele está ausente, preservando sessões entre restarts. Alterar `AIRFLOW_ADMIN_PASSWORD` no `.env` não altera a senha de um usuário existente; a rotação é manual e explícita pela CLI `airflow users reset-password`. A senha real fica apenas no `.env` local; `.env.example` contém somente placeholder. O guia [Operação local do Airflow](airflow-local.md) documenta login, DAGs e verificação de sessão.
 
 ### API fora do Compose (opcional)
 
@@ -218,7 +218,7 @@ npm --prefix apps/web run build
 Resultados observados na verificação da AGD-053:
 
 - ESLint e `tsc --noEmit` concluídos sem saída de erro;
-- Vitest: `11` arquivos e `68` testes aprovados, com avisos do React Router sobre future flags;
+- Vitest: `11` arquivos e `75` testes aprovados, com avisos do React Router sobre future flags;
 - build concluído com `113` módulos transformados, chunk JS de `1.097,40 kB` (`307,27 kB` gzip) e aviso de chunk maior que 500 kB.
 
 A suíte não é livre de avisos: permanecem os avisos do React Router sobre `v7_startTransition` e `v7_relativeSplatPath`, o aviso de chunk acima de 500 kB e os avisos do `npm audit` na instalação das dependências. Nenhum invalida os comandos, mas todos devem ser acompanhados. Na verificação inicial, uma execução com comandos em paralelo falhou no teste de arraste de vértice: o texto da propriedade aparece antes de o efeito do `MapCanvas` criar os marcadores, e o teste lia o marcador de forma síncrona. O diagnóstico foi corrigido no próprio teste com `waitFor` condicional pelo marcador do `MapCanvas` (commit `a0c6ec7`). Depois da correção, o teste passou em execuções direcionadas repetidas, na suíte completa sequencial e na suíte completa sob a mesma carga paralela que gerou a falha.
@@ -296,8 +296,8 @@ Limitações registradas:
 - Inferências são observações rastreáveis, não diagnóstico, produtividade ou regularização ambiental/fundiária; dados territoriais e climáticos de referência podem ser simulados e devem estar identificados como tal.
 - A alternância de mapa com satélite (AGD-050) está no PR #51, em `Revisão`, e não integra esta branch.
 - A gestão de propriedades (AGD-051) foi mesclada pelo PR #53; o cartão da issue #52 está em `Concluído`.
-- A documentação e as verificações do Airflow local (AGD-052, issue #54) permanecem pendentes no `Backlog`.
-- A reconstrução do frontend (AGD-053, issue #55) permanece em andamento na branch `feature/AGD-053-refazer-frontend` até o merge em `developer`.
+- A documentação e as verificações do Airflow local (AGD-052, issue #54) estão em andamento na branch `fix/AGD-052-airflow-sessao`.
+- A reconstrução do frontend (AGD-053, issue #55) foi mesclada pelos PRs #56 e #57; o cartão da issue #55 está em `Concluído`.
 
 ## O que já foi implementado
 
