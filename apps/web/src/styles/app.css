@@ -337,6 +337,47 @@ textarea {
   }
 }
 
+.login-page {
+  --grid-step: 40px;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  min-height: calc(100vh - 48px);
+  padding: clamp(48px, 10vh, 120px) 16px 48px;
+}
+
+.login-page::before,
+.login-page::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.login-page::before {
+  inset-block: 0;
+  background-image:
+    repeating-linear-gradient(to right, var(--line) 0 1px, transparent 1px var(--grid-step)),
+    repeating-linear-gradient(to bottom, var(--line) 0 1px, transparent 1px var(--grid-step));
+  opacity: 0.45;
+}
+
+.login-page::after {
+  top: 66%;
+  bottom: 0;
+  border-top: 2px solid var(--field);
+  background: rgba(35, 70, 54, 0.05);
+}
+
+.login-form {
+  display: grid;
+  gap: 16px;
+  width: min(100%, 420px);
+}
+
 @media (max-width: 900px) {
   .app-shell {
     grid-template-columns: minmax(0, 1fr);
@@ -379,6 +420,12 @@ textarea {
   .map-shell,
   .map-canvas {
     min-height: 360px;
+  }
+
+  .login-page {
+    --grid-step: 28px;
+    min-height: calc(100vh - 32px);
+    padding-top: 40px;
   }
 }
 
