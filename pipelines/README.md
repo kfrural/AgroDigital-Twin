@@ -25,7 +25,7 @@ As entradas e saídas são definidas por variáveis de ambiente em `.env`.
 make airflow-smoke
 ```
 
-O comando gera rasters, geometrias e CSV climático simulados no volume `airflow_data` e executa `ingest_sentinel`, `update_climate` e `compute_indicators` com `airflow dags test`. O smoke usa apenas dados simulados, não substitui validação científica e não persiste resultados no banco aplicacional.
+O comando gera rasters, geometrias e CSV climático simulados no volume `airflow_data` e executa `ingest_sentinel`, `update_climate` e `compute_indicators` com `airflow dags test`. O smoke usa apenas dados simulados, não substitui validação científica e não persiste resultados no banco aplicacional. O guia [Operação local do Airflow](../docs/operations/airflow-local.md) detalha login, insumos, saídas e verificação das DAGs.
 
 ## Verificação
 
