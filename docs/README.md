@@ -27,6 +27,7 @@
 
 - [Instalação local](operations/instalacao.md)
 - [Configuração](operations/configuracao.md)
+- [Operação local do Airflow](operations/airflow-local.md)
 - [Execução local e testes](operations/execucao-e-testes.md)
 - [Deploy](operations/deploy.md)
 - [Monitoramento](operations/monitoramento.md)
