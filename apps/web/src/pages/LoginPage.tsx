@@ -29,39 +29,49 @@ export default function LoginPage() {
 
   return (
     <main className="login-page">
-      <div className="login-form">
-        <h1>Entrar</h1>
-        <p className="muted">Acesse com seu usuário e senha.</p>
-        <form className="stack" onSubmit={handleSubmit}>
-          <label className="field">
-            <span>Usuário</span>
-            <input
-              type="text"
-              value={username}
-              onChange={(event) => setUsername(event.target.value)}
-              autoComplete="username"
-              required
-            />
-          </label>
-          <label className="field">
-            <span>Senha</span>
-            <input
-              type="password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              autoComplete="current-password"
-              required
-            />
-          </label>
-          {error ? (
-            <div className="status error" role="alert">
-              {error}
-            </div>
-          ) : null}
-          <button className="button primary" type="submit" disabled={isSubmitting}>
-            Entrar
-          </button>
-        </form>
+      <div className="login-layout">
+        <section className="login-intro">
+          <p className="landing-kicker">Acesso ao levantamento</p>
+          <h1>Acessar o levantamento</h1>
+          <p className="landing-lead">
+            Abra o mapa da sua propriedade, revise os elementos registrados e
+            acompanhe as observações da área.
+          </p>
+          <p className="login-coordinate mono">SRID 4326 · áreas em hectares</p>
+        </section>
+        <div className="login-form">
+          <form className="stack" onSubmit={handleSubmit}>
+            <h2>Identificação</h2>
+            <label className="field">
+              <span>Usuário</span>
+              <input
+                type="text"
+                value={username}
+                onChange={(event) => setUsername(event.target.value)}
+                autoComplete="username"
+                required
+              />
+            </label>
+            <label className="field">
+              <span>Senha</span>
+              <input
+                type="password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                autoComplete="current-password"
+                required
+              />
+            </label>
+            {error ? (
+              <div className="status error" role="alert">
+                {error}
+              </div>
+            ) : null}
+            <button className="button primary" type="submit" disabled={isSubmitting}>
+              Entrar
+            </button>
+          </form>
+        </div>
       </div>
     </main>
   );
