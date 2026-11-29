@@ -459,4 +459,39 @@ describe("MapCanvas", () => {
       "none"
     );
   });
+
+  it("emite geometria de ponto no modo de seleção de elemento", () => {
+    const onGeometryChange = vi.fn();
+    render(
+      <MapCanvas
+        properties={[]}
+        selectionMode="point"
+        onGeometryChange={onGeometryChange}
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Selecionar ponto" }));
+    clickPoint(-43.95, -19.95);
+
+    expect(onGeometryChange).toHaveBeenLastCalledWith({
+      type: "Point",
+      coordinates: [-43.95, -19.95]
+    });
+  });
+
+  it("emite geometria de área após três pontos no modo de seleção", () => {
+    const onGeometryChange = vi.fn();
+    render(
+      <MapCanvas
+        properties={[]}
+        selectionMode="polygon"
+        onGeometryChange={onGeometryChange}
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Selecionar área" }));
+    POINTS.forEach(([longitude, latitude]) => clickPoint(longitude, latitude));
+
+    expect(onGeometryChange).toHaveBeenLastCalledWith(POLYGON);
+  });
 });

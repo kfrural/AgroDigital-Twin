@@ -87,11 +87,11 @@ afterEach(() => {
 });
 
 describe("App", () => {
-  it("mostra marca e link Propriedades na casca", () => {
+  it("mostra marca e link Entrar na casca pública", () => {
     renderApp("/login");
 
     expect(screen.getByText("AgroDigital Twin")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Propriedades" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Entrar" })).toBeTruthy();
   });
 
   it("oferece Entrar quando não há token", () => {
@@ -124,13 +124,16 @@ describe("App", () => {
     expect(await screen.findByRole("link", { name: "Sair" })).toBeTruthy();
   });
 
-  it("renderiza a rota inicial sem quebrar", async () => {
+  it("mostra a landing na rota inicial quando não há token", () => {
     renderApp("/");
 
-    expect(await screen.findByText("Buscar localização")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+      "Seu terreno, lido no detalhe."
+    );
+    expect(screen.queryByText("Buscar localização")).toBeNull();
   });
 
-  it("mostra Entrar quando a API responde 401 sem trocar de rota", async () => {
+  it("volta à landing quando a API responde 401", async () => {
     setToken("abc");
     vi.stubGlobal(
       "fetch",
@@ -144,7 +147,9 @@ describe("App", () => {
 
     renderApp("/");
 
-    expect(await screen.findByRole("link", { name: "Ir para login" })).toBeTruthy();
+    expect(
+      await screen.findByRole("heading", { name: "Seu terreno, lido no detalhe." })
+    ).toBeTruthy();
     expect(getToken()).toBeNull();
     expect(screen.queryByRole("link", { name: "Sair" })).toBeNull();
     expect(screen.getByRole("link", { name: "Entrar" })).toBeTruthy();
