@@ -12,36 +12,29 @@ import type { GeocodeResult } from "@/lib/geocode";
 
 export default function HomePage() {
   const [filters, setFilters] = useState<PropertyFilters>({});
-  const { data: properties, isLoading, error } = useProperties(filters);
+  const { properties, isLoading, error } = useProperties(filters);
   const createProperty = useCreateProperty();
   const [draftPoints, setDraftPoints] = useState<[number, number][]>([]);
-  const [draftResetKey, setDraftResetKey] = useState(0);
   const [formError, setFormError] = useState<string | null>(null);
   const [focusLocation, setFocusLocation] = useState<GeocodeResult | null>(null);
 
   const handleCreateProperty = (values: PropertyFormValues) => {
     if (draftPoints.length < 3) {
-      setFormError("Desenhe ao menos três vértices no mapa.");
+      setFormError("Desenhe pelo menos três vértices.");
       return;
     }
     setFormError(null);
-    createProperty.mutate(
-      {
-        name: values.name,
-        activities: values.activities,
-        geometry_source: values.geometrySource,
-        geometry: {
-          type: "Polygon",
-          coordinates: [[...draftPoints, draftPoints[0]]]
-        }
-      },
-      {
-        onSuccess: () => {
-          setDraftPoints([]);
-          setDraftResetKey((key) => key + 1);
-        }
+    createProperty.mutate({
+      name: values.name,
+      activities: values.activities,
+      geometry_source: values.geometry_source,
+      municipality: values.municipality || null,
+      state: values.state || null,
+      geometry: {
+        type: "Polygon",
+        coordinates: [[...draftPoints, draftPoints[0]]]
       }
-    );
+    });
   };
 
   const mutationError = createProperty.error as Error | null;
@@ -67,15 +60,16 @@ export default function HomePage() {
         {isLoading ? <div className="status">Carregando propriedades...</div> : null}
         <LocationSearch onSelect={setFocusLocation} />
         <MapCanvas
-          properties={properties ?? []}
-          onPolygonChange={setDraftPoints}
+          properties={properties}
+          draftPoints={draftPoints}
+          onDraftChange={setDraftPoints}
           focusLocation={focusLocation}
-          draftResetKey={draftResetKey}
         />
       </div>
       <div className="stack">
         <PropertyForm
           perimeterPoints={draftPoints.length}
+          submitLabel="Cadastrar propriedade"
           onSubmit={handleCreateProperty}
         />
         {alertMessage ? (
@@ -90,7 +84,7 @@ export default function HomePage() {
           </div>
         ) : null}
         <PropertyList
-          properties={properties ?? []}
+          properties={properties}
           filters={filters}
           onFilterChange={setFilters}
         />

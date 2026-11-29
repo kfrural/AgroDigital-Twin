@@ -1,74 +1,101 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import type { PropertyFilters } from "@/hooks/useProperties";
 import type { Property } from "@/types/api";
 import PropertyList from "./PropertyList";
 
-const properties = [
-  {
+function propertyFixture(): Property {
+  return {
     id: "p1",
+    owner_id: "u1",
     name: "Fazenda Serra",
-    municipality: "Santa Barbara",
-    state: "MG",
+    geometry: {
+      type: "Polygon",
+      coordinates: [
+        [
+          [-44, -20],
+          [-43, -20],
+          [-43, -19],
+          [-44, -20]
+        ]
+      ]
+    },
     area_ha: 12.3,
-    activities: ["pecuaria"]
-  }
-] as Property[];
+    perimeter_m: 1500,
+    municipality: "Santa Bárbara",
+    state: "MG",
+    fiscal_module_ha: 10,
+    size_class: "pequena",
+    activities: ["pecuaria"],
+    geometry_source: "user_drawing",
+    validation_status: "validated",
+    created_at: "2026-11-28T00:00:00Z",
+    inferences: []
+  };
+}
+
+function renderList(
+  filters: PropertyFilters = {},
+  onFilterChange = vi.fn()
+) {
+  return render(
+    <MemoryRouter initialEntries={["/"]}>
+      <Routes>
+        <Route
+          path="/"
+          element={
+            <PropertyList
+              properties={[propertyFixture()]}
+              filters={filters}
+              onFilterChange={onFilterChange}
+            />
+          }
+        />
+        <Route path="/propriedades/p1" element={<div>Detalhe da propriedade</div>} />
+      </Routes>
+    </MemoryRouter>
+  );
+}
 
 describe("PropertyList", () => {
-  it("filtra propriedades por nome", () => {
-    const onFilterChange = vi.fn();
-    const filters: PropertyFilters = {};
+  it("mostra nome, município, estado, classe e área em hectares", () => {
+    renderList();
 
-    render(
-      <MemoryRouter>
-        <PropertyList
-          properties={properties}
-          filters={filters}
-          onFilterChange={onFilterChange}
-        />
-      </MemoryRouter>
-    );
-    fireEvent.change(screen.getByLabelText("Nome"), {
-      target: { value: "Serra" }
+    expect(screen.getByText("Fazenda Serra")).toBeTruthy();
+    expect(screen.getByText("Santa Bárbara · MG")).toBeTruthy();
+    expect(screen.getByText("Classe: pequena")).toBeTruthy();
+    expect(screen.getByText("12,30 ha")).toBeTruthy();
+  });
+
+  it("abre a propriedade pelo botão Abrir", async () => {
+    renderList();
+
+    fireEvent.click(screen.getByRole("button", { name: "Abrir" }));
+
+    expect(await screen.findByText("Detalhe da propriedade")).toBeTruthy();
+  });
+
+  it("envia filtros de nome, município, estado e classe", () => {
+    const onFilterChange = vi.fn();
+    renderList({}, onFilterChange);
+
+    fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "Serra" } });
+    fireEvent.change(screen.getByLabelText("Município"), {
+      target: { value: "Santa Bárbara" }
     });
+    fireEvent.change(screen.getByLabelText("Estado"), { target: { value: "mg" } });
+    fireEvent.change(screen.getByLabelText("Classe"), { target: { value: "pequena" } });
 
     expect(onFilterChange).toHaveBeenCalledWith(
       expect.objectContaining({ name: "Serra" })
     );
-  });
-
-  it("filtra propriedades por classe", () => {
-    const onFilterChange = vi.fn();
-    const filters: PropertyFilters = {};
-
-    render(
-      <MemoryRouter>
-        <PropertyList
-          properties={properties}
-          filters={filters}
-          onFilterChange={onFilterChange}
-        />
-      </MemoryRouter>
-    );
-    fireEvent.change(screen.getByLabelText("Classe"), {
-      target: { value: "media" }
-    });
-
     expect(onFilterChange).toHaveBeenCalledWith(
-      expect.objectContaining({ size_class: "media" })
+      expect.objectContaining({ municipality: "Santa Bárbara" })
     );
-  });
-
-  it("abre o detalhe da propriedade", () => {
-    render(
-      <MemoryRouter>
-        <PropertyList properties={properties} filters={{}} onFilterChange={vi.fn()} />
-      </MemoryRouter>
+    expect(onFilterChange).toHaveBeenCalledWith(expect.objectContaining({ state: "MG" }));
+    expect(onFilterChange).toHaveBeenCalledWith(
+      expect.objectContaining({ size_class: "pequena" })
     );
-
-    const link = screen.getByRole("link", { name: /Fazenda Serra/ });
-    expect(link.getAttribute("href")).toBe("/propriedades/p1");
   });
 });

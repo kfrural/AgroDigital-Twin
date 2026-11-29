@@ -10,21 +10,20 @@ export function parseProperty(value: unknown): Property {
 }
 
 export function useProperties(filters: PropertyFilters = {}) {
-  return useQuery<Property[]>({
+  const query = useQuery<Property[]>({
     queryKey: ["properties", filters],
     queryFn: async () => {
-      const searchParams = new URLSearchParams();
-      for (const [key, value] of Object.entries(filters)) {
-        if (value !== undefined) {
-          searchParams.set(key, String(value));
-        }
-      }
-      searchParams.set("limit", "100");
-      const query = searchParams.toString();
-      const data = await apiGet<unknown>(
-        query ? `/properties?${query}` : "/properties"
-      );
+      const searchParams = Object.entries(filters)
+        .filter(([, value]) => value !== undefined && value !== "")
+        .map(
+          ([key, value]) =>
+            `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`
+        );
+      searchParams.push("limit=100");
+      const data = await apiGet<unknown>(`/properties?${searchParams.join("&")}`);
       return propertyListSchema.parse(data);
     }
   });
+
+  return { ...query, properties: query.data ?? [] };
 }
