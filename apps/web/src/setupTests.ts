@@ -9,7 +9,9 @@ class ResizeObserverMock {
 
 vi.stubGlobal("ResizeObserver", ResizeObserverMock);
 
-Object.defineProperty(window.URL, "createObjectURL", {
-  writable: true,
-  value: vi.fn(() => "blob:mock")
-});
+if (typeof window !== "undefined") {
+  Object.defineProperty(window.URL, "createObjectURL", {
+    writable: true,
+    value: vi.fn(() => "blob:mock")
+  });
+}

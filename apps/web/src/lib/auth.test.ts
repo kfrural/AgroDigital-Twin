@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { clearToken, getToken, login, setToken } from "./auth";
+import { clearToken, getToken, login, setToken, TOKEN_KEY } from "./auth";
+
+function jsonResponse(payload: unknown, status = 200): Response {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: { "content-type": "application/json" }
+  });
+}
 
 afterEach(() => {
   clearToken();
@@ -7,32 +14,51 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("auth", () => {
-  it("remove o token ao sair", () => {
-    setToken("token-teste");
-    clearToken();
-    expect(getToken()).toBeNull();
+describe("autenticação", () => {
+  it("guarda o token sob agrodigital.token", () => {
+    setToken("token-de-teste");
+
+    expect(sessionStorage.getItem(TOKEN_KEY)).toBe("token-de-teste");
+    expect(getToken()).toBe("token-de-teste");
   });
 
-  it("envia login para /api/v1/auth/token e guarda o token", async () => {
-    const fetchMock = vi.fn(async () => ({
-      ok: true,
-      status: 200,
-      headers: new Headers({ "content-type": "application/json" }),
-      json: async () => ({ access_token: "token-login", token_type: "bearer" })
-    }));
+  it("envia login como formulário e guarda o access_token", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        jsonResponse({ access_token: "token-login", token_type: "bearer" })
+      );
     vi.stubGlobal("fetch", fetchMock);
 
-    const token = await login("produtor@simulado.local", "senha-teste");
+    const token = await login("produtor@exemplo.local", "senha-teste");
 
     expect(token).toBe("token-login");
     expect(getToken()).toBe("token-login");
     expect(fetchMock).toHaveBeenCalledWith(
-      "http://localhost:8000/api/v1/auth/token",
+      "/api/v1/auth/token",
       expect.objectContaining({
         method: "POST",
-        body: "username=produtor%40simulado.local&password=senha-teste"
+        body: "username=produtor%40exemplo.local&password=senha-teste",
+        headers: expect.objectContaining({
+          "Content-Type": "application/x-www-form-urlencoded"
+        })
       })
+    );
+  });
+
+  it("informa credenciais inválidas em 401", async () => {
+    setToken("token-anterior");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse({ detail: "Unauthorized" }, 401)));
+
+    await expect(login("ana", "errada")).rejects.toThrow("Credenciais inválidas.");
+    expect(getToken()).toBeNull();
+  });
+
+  it("informa falha de conexão quando fetch rejeita", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+
+    await expect(login("ana", "segredo")).rejects.toThrow(
+      "Não foi possível conectar à API."
     );
   });
 });
