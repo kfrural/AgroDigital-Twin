@@ -19,14 +19,19 @@ import {
 } from "@/lib/mapConfig";
 import type { GeoJsonGeometry, Property } from "@/types/api";
 
+export type ElementSelectionMode = "point" | "polygon";
+
 export type MapCanvasProps = {
   properties: Property[];
   draftPoints?: [number, number][];
   editable?: boolean;
   initialGeometry?: GeoJsonGeometry;
   focusLocation?: GeocodeResult | null;
+  selectionMode?: ElementSelectionMode;
+  selectedGeometry?: GeoJsonGeometry | null;
   onDraftChange?: (points: [number, number][]) => void;
   onPolygonChange?: (points: [number, number][]) => void;
+  onGeometryChange?: (geometry: GeoJsonGeometry | null) => void;
 };
 
 const EMPTY_POINTS: [number, number][] = [];
@@ -143,24 +148,52 @@ function draftToFeatureCollection(points: [number, number][]): GeoJSON.FeatureCo
   return { type: "FeatureCollection", features };
 }
 
+function selectionToFeatureCollection(
+  geometry: GeoJsonGeometry | null,
+  points: [number, number][],
+  mode: ElementSelectionMode
+): GeoJSON.FeatureCollection {
+  if (!geometry) {
+    return mode === "polygon" ? draftToFeatureCollection(points) : EMPTY_FEATURE_COLLECTION;
+  }
+
+  return {
+    type: "FeatureCollection",
+    features: [
+      {
+        type: "Feature",
+        id: "selected-element",
+        properties: {},
+        geometry: geometry as GeoJSON.Geometry
+      }
+    ]
+  };
+}
+
 export default function MapCanvas({
   properties,
   draftPoints,
   editable = false,
   initialGeometry,
   focusLocation,
+  selectionMode,
+  selectedGeometry,
   onDraftChange,
-  onPolygonChange
+  onPolygonChange,
+  onGeometryChange
 }: MapCanvasProps) {
   const [internalPoints, setInternalPoints] = useState<[number, number][]>(EMPTY_POINTS);
+  const [selectionPoints, setSelectionPoints] = useState<[number, number][]>(EMPTY_POINTS);
   const currentPoints = draftPoints ?? internalPoints;
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<Map | null>(null);
   const markerRef = useRef<Marker | null>(null);
   const propertiesRef = useRef(properties);
   const draftPointsRef = useRef(currentPoints);
+  const selectionPointsRef = useRef(selectionPoints);
   const onDraftChangeRef = useRef(onDraftChange);
   const onPolygonChangeRef = useRef(onPolygonChange);
+  const onGeometryChangeRef = useRef(onGeometryChange);
   const historyRef = useRef<[number, number][][]>([]);
   const initializedGeometryRef = useRef<GeoJsonGeometry | undefined>(undefined);
   const baseLayersRef = useRef<BaseLayerState[]>([]);
@@ -174,9 +207,14 @@ export default function MapCanvas({
   }, [currentPoints]);
 
   useEffect(() => {
+    selectionPointsRef.current = selectionPoints;
+  }, [selectionPoints]);
+
+  useEffect(() => {
     onDraftChangeRef.current = onDraftChange;
     onPolygonChangeRef.current = onPolygonChange;
-  }, [onDraftChange, onPolygonChange]);
+    onGeometryChangeRef.current = onGeometryChange;
+  }, [onDraftChange, onPolygonChange, onGeometryChange]);
 
   const notifyDraftChange = useCallback(
     (nextPoints: [number, number][]) => {
@@ -298,6 +336,37 @@ export default function MapCanvas({
         paint: { "circle-radius": 5, "circle-color": "#b86507" }
       });
 
+      map.addSource("element-selection", {
+        type: "geojson",
+        data: EMPTY_FEATURE_COLLECTION
+      });
+      map.addLayer({
+        id: "element-selection-fill",
+        type: "fill",
+        source: "element-selection",
+        filter: ["==", ["geometry-type"], "Polygon"],
+        paint: { "fill-color": "#2e5d43", "fill-opacity": 0.25 }
+      });
+      map.addLayer({
+        id: "element-selection-line",
+        type: "line",
+        source: "element-selection",
+        filter: ["==", ["geometry-type"], "LineString"],
+        paint: { "line-color": "#2e5d43", "line-width": 3 }
+      });
+      map.addLayer({
+        id: "element-selection-point",
+        type: "circle",
+        source: "element-selection",
+        filter: ["==", ["geometry-type"], "Point"],
+        paint: {
+          "circle-radius": 7,
+          "circle-color": "#c08a2e",
+          "circle-stroke-color": "#f7f7f0",
+          "circle-stroke-width": 2
+        }
+      });
+
       mapLoadedRef.current = true;
       applyBaseLayerVisibility(map, baseLayerModeRef.current, baseLayersRef.current);
     });
@@ -359,6 +428,25 @@ export default function MapCanvas({
         return;
       }
       const point: [number, number] = [event.lngLat.lng, event.lngLat.lat];
+      if (selectionMode) {
+        const nextPoints =
+          selectionMode === "point"
+            ? [point]
+            : [...selectionPointsRef.current, point];
+        selectionPointsRef.current = nextPoints;
+        setSelectionPoints(nextPoints);
+        const geometry: GeoJsonGeometry | null =
+          selectionMode === "point"
+            ? { type: "Point", coordinates: point }
+            : nextPoints.length > 2
+              ? {
+                  type: "Polygon",
+                  coordinates: [[...nextPoints, nextPoints[0]]]
+                }
+              : null;
+        onGeometryChangeRef.current?.(geometry);
+        return;
+      }
       commitDraft([...draftPointsRef.current, point]);
     };
 
@@ -366,7 +454,7 @@ export default function MapCanvas({
     return () => {
       map.off("click", handleClick);
     };
-  }, [drawingEnabled, commitDraft]);
+  }, [drawingEnabled, commitDraft, selectionMode]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -378,6 +466,21 @@ export default function MapCanvas({
       source.setData(draftToFeatureCollection(currentPoints));
     }
   }, [currentPoints]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) {
+      return;
+    }
+    const source = map.getSource("element-selection") as GeoJSONSource | undefined;
+    if (source) {
+      source.setData(
+        selectionMode
+          ? selectionToFeatureCollection(selectedGeometry ?? null, selectionPoints, selectionMode)
+          : EMPTY_FEATURE_COLLECTION
+      );
+    }
+  }, [selectedGeometry, selectionPoints, selectionMode]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -417,17 +520,37 @@ export default function MapCanvas({
   };
 
   const clearDraft = () => {
+    if (selectionMode) {
+      selectionPointsRef.current = [];
+      setSelectionPoints([]);
+      onGeometryChangeRef.current?.(null);
+      return;
+    }
     commitDraft([]);
   };
+
+  const selectionActionLabel =
+    selectionMode === "point" ? "Selecionar ponto" : "Selecionar área";
+  const drawingActionLabel = drawingEnabled
+    ? selectionMode
+      ? "Pausar seleção"
+      : "Pausar desenho"
+    : selectionMode
+      ? selectionActionLabel
+      : "Desenhar polígono";
 
   return (
     <section className="card map-shell" aria-labelledby="map-title">
       <div>
         <h2 id="map-title">Mapa da propriedade</h2>
         <p className="muted">
-          {editable
-            ? "Arraste os marcadores ou remova vértices para ajustar o perímetro."
-            : "Clique para adicionar vértices do perímetro."}
+          {selectionMode
+            ? selectionMode === "point"
+              ? "Clique no mapa para marcar o ponto do elemento."
+              : "Clique no mapa para desenhar a área do elemento."
+            : editable
+              ? "Arraste os marcadores ou remova vértices para ajustar o perímetro."
+              : "Clique para adicionar vértices do perímetro."}
         </p>
       </div>
       <div className="map-toolbar">
@@ -452,18 +575,28 @@ export default function MapCanvas({
           type="button"
           onClick={() => setDrawingEnabled((value) => !value)}
         >
-          {drawingEnabled ? "Pausar desenho" : "Desenhar polígono"}
+          {drawingActionLabel}
         </button>
         <button className="button" type="button" onClick={clearDraft}>
           Limpar
         </button>
-        <span className="muted">{currentPoints.length} vértices</span>
+        <span className="muted">
+          {selectionMode
+            ? `${selectionPoints.length} pontos selecionados`
+            : `${currentPoints.length} vértices`}
+        </span>
         <span className="muted">
           Propriedades no mapa:{" "}
           <span data-testid="map-property-count">{properties.length}</span>{" "}
           da página carregada (até 100)
         </span>
-        <span className="status">{editable ? "Edição de vértices ativa" : "Desenho de perímetro"}</span>
+        <span className="status">
+          {selectionMode
+            ? "Seleção de elemento ativa"
+            : editable
+              ? "Edição de vértices ativa"
+              : "Desenho de perímetro"}
+        </span>
       </div>
       {editable ? (
         <div className="map-vertex-controls" aria-label="Controles de vértices">

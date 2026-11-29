@@ -758,6 +758,81 @@ textarea {
   }
 }
 
+.element-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.element-card {
+  padding: 16px;
+}
+
+.element-card h3 {
+  margin-bottom: 4px;
+}
+
+.element-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px 16px;
+}
+
+.element-meta dt {
+  color: var(--field);
+  font-size: var(--text-12);
+}
+
+.element-meta dd {
+  overflow-wrap: anywhere;
+}
+
+.element-actions,
+.element-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.element-form input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.geometry-status {
+  padding: 10px 12px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  color: var(--field);
+  font-size: var(--text-12);
+}
+
+.empty-state {
+  margin: 0;
+}
+
+.element-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.element-shortcuts a {
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--field);
+  font-weight: 600;
+  text-decoration: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .map-shell,
   .survey-sheet {
