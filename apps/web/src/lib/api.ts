@@ -1,4 +1,4 @@
-import { BASE_URL, getToken } from "./auth";
+import { BASE_URL, clearToken, getToken } from "./auth";
 
 export class ApiError extends Error {
   status: number;
@@ -25,42 +25,61 @@ function requestHeaders(init: RequestInit, hasBody: boolean): Record<string, str
   return headers;
 }
 
+async function readPayload(response: Response): Promise<unknown> {
+  const contentType = response.headers.get("content-type") ?? "";
+  if (contentType.includes("application/json")) {
+    try {
+      return await response.json();
+    } catch {
+      return null;
+    }
+  }
+  try {
+    return await response.text();
+  } catch {
+    return null;
+  }
+}
+
 async function parseResponse<T>(response: Response): Promise<T> {
   if (response.status === 204) {
     return undefined as T;
   }
-  const contentType = response.headers.get("content-type") ?? "";
-  const isJson = contentType.includes("application/json");
-  const payload: unknown = isJson ? await response.json() : await response.text();
 
   if (!response.ok) {
+    if (response.status === 401) {
+      clearToken();
+    }
+    const payload = await readPayload(response);
     const message =
       typeof payload === "object" &&
       payload !== null &&
       "detail" in payload &&
       typeof payload.detail === "string"
         ? payload.detail
-        : `Request failed with status ${response.status}`;
+        : `Falha na requisição com status ${response.status}`;
     throw new ApiError(message, response.status);
   }
 
-  return payload as T;
+  return (await readPayload(response)) as T;
 }
 
-export async function apiRequest<T>(
-  path: string,
-  init: RequestInit = {}
-): Promise<T> {
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const hasBody = init.body !== undefined && init.body !== null;
-  const response = await fetch(`${BASE_URL}${path}`, {
-    ...init,
-    headers: requestHeaders(init, hasBody)
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${BASE_URL}${path}`, {
+      ...init,
+      headers: requestHeaders(init, hasBody)
+    });
+  } catch {
+    throw new ApiError("Não foi possível conectar à API.", 0);
+  }
   return parseResponse<T>(response);
 }
 
 export async function apiGet<T>(path: string, init?: RequestInit): Promise<T> {
-  return apiRequest<T>(path, { ...init, method: "GET" });
+  return request<T>(path, { ...init, method: "GET" });
 }
 
 export async function apiPost<T>(
@@ -68,7 +87,7 @@ export async function apiPost<T>(
   body: unknown,
   init?: RequestInit
 ): Promise<T> {
-  return apiRequest<T>(path, {
+  return request<T>(path, {
     ...init,
     method: "POST",
     body: JSON.stringify(body)
@@ -80,7 +99,7 @@ export async function apiPatch<T>(
   body: unknown,
   init?: RequestInit
 ): Promise<T> {
-  return apiRequest<T>(path, {
+  return request<T>(path, {
     ...init,
     method: "PATCH",
     body: JSON.stringify(body)
@@ -92,7 +111,7 @@ export async function apiPut<T>(
   body: unknown,
   init?: RequestInit
 ): Promise<T> {
-  return apiRequest<T>(path, {
+  return request<T>(path, {
     ...init,
     method: "PUT",
     body: JSON.stringify(body)
@@ -100,7 +119,5 @@ export async function apiPut<T>(
 }
 
 export async function apiDelete<T>(path: string, init?: RequestInit): Promise<T> {
-  return apiRequest<T>(path, { ...init, method: "DELETE" });
+  return request<T>(path, { ...init, method: "DELETE" });
 }
-
-export { BASE_URL };

@@ -1,6 +1,6 @@
 # AgroDigital Twin Web
 
-Scaffold frontend responsivo para o AgroDigital Twin.
+Interface web do AgroDigital Twin para entrar, localizar e conferir propriedades no mapa e manter metadados e perímetros atualizados. Não há dados simulados na home: propriedades e medidas vêm da API.
 
 ## Stack
 
@@ -14,31 +14,46 @@ Scaffold frontend responsivo para o AgroDigital Twin.
 
 ## Scripts
 
-- `npm run dev` (servidor em `http://localhost:3002`)
+- `npm run dev` — Vite dev server em `http://localhost:3002`, com `strictPort: true`
 - `npm run build`
-- `npm run test`
+- `npm test`
 - `npm run lint`
 - `npm run typecheck`
 
+O dev server encaminha `/api` para `API_PROXY_TARGET`, cujo padrão é `http://localhost:18100`. A aplicação servida pelo Compose não usa esse dev server: `make dev-up` constrói o bundle e o serve em nginx. Alterações no código exigem rebuild da imagem; não há hot reload no Compose.
+
+## Como a aplicação é servida
+
+| Forma | Endereço | Comportamento |
+|---|---|---|
+| `npm run dev` | `http://localhost:3002` | Vite com proxy `/api` para a API local |
+| `make dev-up` | `http://localhost:8081` | Build real da web em nginx, com fallback de SPA |
+| `make dev-up` | `http://localhost:8080` | Build real da web através do proxy nginx |
+
+O padrão `VITE_API_BASE_URL=/api/v1` mantém as chamadas na mesma origem do documento HTML: o nginx do Compose e o Vite dev server encaminham `/api` para a API. Assim não é necessário CORS para o uso local da interface.
+
 ## Variáveis de ambiente
 
-- `VITE_API_BASE_URL`
-- `VITE_MAP_STYLE_URL`
-- `VITE_MAP_API_KEY`
-- `VITE_GEOCODER_URL`
+| Variável | Padrão | Uso |
+|---|---|---|
+| `VITE_API_BASE_URL` | `/api/v1` | Base da API no cliente; o Compose passa o valor como build arg |
+| `VITE_MAP_STYLE_URL` | vazio | Estilo MapLibre externo; sem valor, o mapa usa fallback raster OSM |
+| `VITE_MAP_API_KEY` | vazio | Chave substituída no estilo externo, quando aplicável |
+| `VITE_GEOCODER_URL` | `https://nominatim.openstreetmap.org/search` | Endpoint opcional da busca de localização |
+| `API_PROXY_TARGET` | `http://localhost:18100` | Destino do proxy `/api` do Vite dev server; não entra no build do Compose |
 
-`VITE_API_BASE_URL` substitui o padrão `http://localhost:8000/api/v1`; quando a API é servida pelo proxy na porta `18100`, defina `http://localhost:18100/api/v1`. O mapa usa `VITE_MAP_STYLE_URL` quando definido. Sem chave de mapa, aplica um estilo de fallback sem dependência de segredo.
+Todas as variáveis `VITE_*` são incorporadas ao bundle público durante o build. Não informar nelas segredo, token de API nem chave real de mapa: qualquer valor presente no bundle pode ser lido pelo navegador. Use apenas valores públicos ou placeholders.
 
-## Gestão de propriedades
+## Autenticação e propriedades
 
-O fluxo começa no login com e-mail e senha: o cliente envia o formulário para a API e guarda o `access_token` em `sessionStorage` sob `agrodigital.token`. As chamadas autenticadas usam `Authorization: Bearer <token>`; ao sair, o token é removido.
+O login envia `username` e `password` como formulário para `POST /auth/token` e guarda o `access_token` em `sessionStorage` sob `agrodigital.token`. As chamadas autenticadas usam `Authorization: Bearer <token>`. Em resposta `401`, o token é removido e a interface oferece caminho para `/login`. Não há cadastro de usuário na interface: os usuários vêm da API ou do seed, e credenciais de exemplo em documentação são apenas placeholders.
 
-No cadastro, o produtor desenha um `Polygon` no mapa em SRID 4326, informa nome, atividades e origem da geometria e salva. O backend calcula área em hectares e perímetro em metros em projeção UTM. As atividades enviadas são `agricultura`, `pecuaria`, `mista` e `hortifruti`; rótulos antigos recebidos da API são normalizados para esses códigos na interface.
+`GET /properties` responde um array simples, com filtros `name`, `municipality`, `state` e `size_class`. A UI fixa `limit=100` e não expõe `offset`; contagem e área total exibidas correspondem à página carregada e não ao acervo completo. O detalhe é carregado por id, `PATCH` atualiza metadados e `PUT /properties/{id}/geometry` atualiza o perímetro.
 
-A listagem consome `GET /properties`, que responde um array simples com filtros `name`, `municipality`, `state` e `size_class` e paginação por `limit`/`offset`, sem envelope de cursor. O detalhe é carregado por id; `PATCH` atualiza metadados e `PUT /properties/{id}/geometry` exige ao menos três vértices, preserva município, UF e módulo fiscal e não cria novas inferências. A edição de vértices reutiliza a instância do MapLibre e suas overlays, sem recriar o mapa. A exclusão é física, restrita ao `owner_id`, e exige duas etapas na interface: abrir a confirmação e confirmar a remoção. Quando a API responde `401`, o token é removido da sessão e a interface oferece link para `/login`. Erros de carregamento, formulário e mutation são exibidos em um único alerta por página.
+No cadastro e na edição de vértices, a geometria é enviada como `Polygon` em SRID 4326. Área em hectares e perímetro em metros são exibidos exatamente como calculados pela API, nunca recalculados no navegador. A exclusão é física, restrita ao `owner_id` e exige confirmação em duas etapas. Erros de carregamento, formulário e mutation são exibidos em um alerta por página, com opção de nova tentativa quando aplicável.
 
-Inferências de território e clima são observações com origem, data, método e estado de validação: não são diagnóstico, laudo, garantia de produtividade nem regularização fundiária. Dados territoriais de referência podem ser simulados e são identificados como tal. A alternância de mapa com imagem de satélite (AGD-050) está em PR separado e não integra esta branch.
+`inferences` reais da API podem aparecer na ficha de detalhe com origem, data, método, confiança quando aplicável e estado de validação. São observações rastreáveis: não afirmam diagnóstico, produtividade, rutina sanitária nem regularização ambiental ou fundiária. Sugestões, alertas e camadas temáticas simuladas não aparecem na interface.
 
 ## Busca de localização
 
-A busca usa o Nominatim do OpenStreetMap, limitada ao Brasil e ao idioma português. A consulta acontece apenas ao enviar o formulário, com intervalo mínimo de um segundo. O endpoint pode ser trocado por `VITE_GEOCODER_URL`. Os resultados servem apenas para navegar no mapa: não definem o perímetro nem substituem a validação do produtor.
+A busca usa o Nominatim do OpenStreetMap por padrão, limitada ao Brasil e ao idioma português. A consulta acontece apenas ao enviar o formulário, com intervalo mínimo de um segundo, e a fonte é identificada na interface. `VITE_GEOCODER_URL` permite trocar o endpoint. Os resultados servem apenas para navegar no mapa: não definem o perímetro nem substituem a conferência do produtor.
