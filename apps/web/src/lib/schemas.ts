@@ -61,3 +61,62 @@ export const propertySchema = z.object({
 });
 
 export const propertyListSchema = z.array(propertySchema);
+
+const nullableConfidenceSchema = z.union([
+  z.null(),
+  z.coerce.number().min(0).max(1)
+]);
+
+export const territoryElementSchema = z.object({
+  id: z.string(),
+  property_id: z.string(),
+  source_id: z.string().nullable(),
+  category: z.string(),
+  name: z.string().nullable(),
+  geometry: geometrySchema,
+  attributes: z.record(z.unknown()),
+  confidence: nullableConfidenceSchema,
+  detection_method: z.string().nullable(),
+  observed_at: z.string().nullable(),
+  validation_status: z.string(),
+  created_at: z.string()
+});
+
+export const territoryElementListSchema = z.array(territoryElementSchema);
+
+export const indicatorSchema = z.object({
+  id: z.string(),
+  property_id: z.string(),
+  element_id: z.string().nullable(),
+  source_id: z.string().nullable(),
+  code: z.string(),
+  value: z.coerce.number(),
+  unit: z.string(),
+  period_start: z.string().nullable(),
+  period_end: z.string().nullable(),
+  method: z.string().nullable(),
+  computed_at: z.string(),
+  validation_status: z.string(),
+  created_at: z.string()
+});
+
+export const indicatorListSchema = z.array(indicatorSchema);
+
+export const alertSchema = z.object({
+  id: z.string(),
+  property_id: z.string(),
+  element_id: z.string().nullable(),
+  kind: z.string(),
+  severity: z.string(),
+  title: z.string(),
+  description: z.string(),
+  evidence: z.record(z.unknown()),
+  confidence: nullableConfidenceSchema,
+  observed_at: z.string().nullable(),
+  status: z.string(),
+  recommended_action: z.string().nullable(),
+  validation_status: z.string(),
+  created_at: z.string()
+});
+
+export const alertListSchema = z.array(alertSchema);
