@@ -1,7 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ComponentType } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { TOKEN_KEY } from "@/lib/auth";
 import type { Property } from "@/types/api";
 import HomePage from "./HomePage";
 
@@ -76,7 +78,7 @@ function propertyFixture(): Property {
   };
 }
 
-function renderHomeWithFetch(payload: unknown) {
+function renderHomeWithFetch(payload: unknown, Page: ComponentType = HomePage) {
   const response =
     payload instanceof Response
       ? payload
@@ -84,33 +86,42 @@ function renderHomeWithFetch(payload: unknown) {
           status: 200,
           headers: { "content-type": "application/json" }
         });
-  const fetchMock = vi.fn(async () => response.clone());
+  const fetchMock = vi.fn<
+    (input: string | URL | Request, init?: RequestInit) => Promise<Response>
+  >(async () => response.clone());
   vi.stubGlobal("fetch", fetchMock);
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } }
   });
 
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter>
-        <HomePage />
-      </MemoryRouter>
-    </QueryClientProvider>
+  return Object.assign(
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <Page />
+        </MemoryRouter>
+      </QueryClientProvider>
+    ),
+    { fetchMock }
   );
 }
 
-function clickMapTwice() {
+function clickMapPoints(points: [number, number][]) {
   fireEvent.click(screen.getByRole("button", { name: "Desenhar polígono" }));
-  for (const point of [
-    [-43.9, -19.9],
-    [-43.8, -19.9]
-  ]) {
+  for (const point of points) {
     act(() => {
       maplibreMock.clickCallbacks.at(-1)?.({
         lngLat: { lng: point[0], lat: point[1] }
       });
     });
   }
+}
+
+function clickMapTwice() {
+  clickMapPoints([
+    [-43.9, -19.9],
+    [-43.8, -19.9]
+  ]);
 }
 
 beforeEach(() => {
@@ -144,18 +155,103 @@ describe("HomePage", () => {
   });
 
   it("bloqueia cadastro com menos de três vértices", async () => {
-    renderHomeWithFetch([]);
+    const { fetchMock } = renderHomeWithFetch([]);
     clickMapTwice();
     fireEvent.click(screen.getByRole("button", { name: "Cadastrar propriedade" }));
     expect((await screen.findByRole("alert")).textContent).toContain(
       "Desenhe pelo menos três vértices."
     );
+    expect(
+      fetchMock.mock.calls.some(([, init]) =>
+        ["POST", "PUT"].includes(init?.method ?? "")
+      )
+    ).toBe(false);
+  });
+
+  it("bloqueia cadastro com vértices consecutivos idênticos sem POST ou PUT", async () => {
+    vi.resetModules();
+    vi.doMock("@/components/MapCanvas", () => ({
+      default: ({
+        properties,
+        onDraftChange
+      }: {
+        properties: Property[];
+        onDraftChange: (points: [number, number][]) => void;
+      }) => (
+        <div>
+          <span data-testid="map-property-count">{properties.length}</span>
+          <button
+            type="button"
+            onClick={() =>
+              onDraftChange([
+                [-43.9, -19.9],
+                [-43.9, -19.9],
+                [-43.8, -19.8]
+              ])
+            }
+          >
+            Aplicar rascunho degenerado
+          </button>
+        </div>
+      )
+    }));
+
+    try {
+      const { default: HomePageWithDegenerateDraft } = await import("./HomePage");
+      const { fetchMock } = renderHomeWithFetch([], HomePageWithDegenerateDraft);
+      fireEvent.click(
+        screen.getByRole("button", { name: "Aplicar rascunho degenerado" })
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Cadastrar propriedade" }));
+
+      expect((await screen.findByRole("alert")).textContent).toContain(
+        "Vértices consecutivos idênticos não são permitidos."
+      );
+      expect(
+        fetchMock.mock.calls.some(([, init]) =>
+          ["POST", "PUT"].includes(init?.method ?? "")
+        )
+      ).toBe(false);
+    } finally {
+      vi.doUnmock("@/components/MapCanvas");
+      vi.resetModules();
+    }
+  });
+
+  it("limpa o rascunho após cadastro bem-sucedido", async () => {
+    const { fetchMock } = renderHomeWithFetch([]);
+    clickMapPoints([
+      [-43.9, -19.9],
+      [-43.8, -19.9],
+      [-43.8, -19.8]
+    ]);
+    expect(screen.getByText("3 vértices")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Cadastrar propriedade" }));
+
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(
+          ([, init]) => init?.method === "POST" && String(init.body).includes("Polygon")
+        )
+      ).toBe(true)
+    );
+    await waitFor(() => expect(screen.getByText("0 vértices")).toBeTruthy());
   });
 
   it("oferece login quando a listagem responde 401", async () => {
-    renderHomeWithFetch(
+    sessionStorage.setItem(TOKEN_KEY, "token-expirado");
+    const { fetchMock } = renderHomeWithFetch(
       new Response(JSON.stringify({ detail: "Unauthorized" }), { status: 401 })
     );
-    expect(await screen.findByRole("link", { name: "Ir para login" })).toBeTruthy();
+    const link = await screen.findByRole("link", { name: "Ir para login" });
+
+    expect(sessionStorage.getItem(TOKEN_KEY)).toBeNull();
+    expect(link.getAttribute("href")).toBe("/login");
+    expect(
+      fetchMock.mock.calls.some(([, init]) =>
+        ["POST", "PUT"].includes(init?.method ?? "")
+      )
+    ).toBe(false);
   });
 });

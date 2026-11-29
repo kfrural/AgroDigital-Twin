@@ -62,6 +62,29 @@ function propertiesToFeatureCollection(properties: Property[]): GeoJSON.FeatureC
   };
 }
 
+function hasSameCoordinates(
+  first: [number, number],
+  second: [number, number]
+): boolean {
+  return first[0] === second[0] && first[1] === second[1];
+}
+
+function removeConsecutiveDuplicates(points: [number, number][]): [number, number][] {
+  return points.filter(
+    (point, index) => index === 0 || !hasSameCoordinates(points[index - 1], point)
+  );
+}
+
+function areSamePoints(
+  first: [number, number][],
+  second: [number, number][]
+): boolean {
+  return (
+    first.length === second.length &&
+    first.every((point, index) => hasSameCoordinates(point, second[index]))
+  );
+}
+
 function draftToFeatureCollection(points: [number, number][]): GeoJSON.FeatureCollection {
   const features: GeoJSON.Feature[] = points.map((point, index) => ({
     type: "Feature",
@@ -133,13 +156,21 @@ export default function MapCanvas({
     [draftPoints]
   );
 
-  const commitDraft = useCallback((nextPoints: [number, number][]) => {
-    historyRef.current.push(
-      draftPointsRef.current.map((point) => [point[0], point[1]] as [number, number])
-    );
-    draftPointsRef.current = nextPoints;
-    notifyDraftChange(nextPoints);
-  }, [notifyDraftChange]);
+  const commitDraft = useCallback(
+    (nextPoints: [number, number][]) => {
+      const points = removeConsecutiveDuplicates(nextPoints);
+      const currentPoints = draftPointsRef.current;
+      if (areSamePoints(currentPoints, points)) {
+        return;
+      }
+      historyRef.current.push(
+        currentPoints.map((point) => [point[0], point[1]] as [number, number])
+      );
+      draftPointsRef.current = points;
+      notifyDraftChange(points);
+    },
+    [notifyDraftChange]
+  );
 
   useEffect(() => {
     if (!editable || !initialGeometry || initializedGeometryRef.current === initialGeometry) {
@@ -149,9 +180,9 @@ export default function MapCanvas({
     initializedGeometryRef.current = initialGeometry;
     historyRef.current = [];
     const points = polygonExteriorPoints(initialGeometry);
-    draftPointsRef.current = points;
-    notifyDraftChange(points);
-  }, [editable, initialGeometry, notifyDraftChange]);
+    commitDraft(points);
+    historyRef.current = [];
+  }, [editable, initialGeometry, commitDraft]);
 
   useEffect(() => {
     propertiesRef.current = properties;
@@ -260,10 +291,6 @@ export default function MapCanvas({
         return;
       }
       const point: [number, number] = [event.lngLat.lng, event.lngLat.lat];
-      const last = draftPointsRef.current[draftPointsRef.current.length - 1];
-      if (last && last[0] === point[0] && last[1] === point[1]) {
-        return;
-      }
       commitDraft([...draftPointsRef.current, point]);
     };
 

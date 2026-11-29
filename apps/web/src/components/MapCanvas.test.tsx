@@ -91,6 +91,11 @@ const POLYGON: GeoJsonGeometry = {
   coordinates: [[...POINTS, POINTS[0]]]
 };
 
+const DUPLICATE_POLYGON: GeoJsonGeometry = {
+  type: "Polygon",
+  coordinates: [[POINTS[0], POINTS[0], POINTS[1], POINTS[2], POINTS[0]]]
+};
+
 const FOCUS_LOCATION: GeocodeResult = {
   id: "1",
   label: "Belo Horizonte",
@@ -232,6 +237,55 @@ describe("MapCanvas", () => {
 
     expect(onDraftChange).toHaveBeenCalledTimes(1);
     expect(onDraftChange).toHaveBeenCalledWith([[-43.9, -19.9]]);
+  });
+
+  it("remove vértice consecutivo idêntico ao arrastar sobre o vizinho", () => {
+    const onDraftChange = vi.fn();
+    render(
+      <ControlledMap
+        onDraftChange={onDraftChange}
+        editable
+        initialGeometry={POLYGON}
+      />
+    );
+
+    expect(onDraftChange).toHaveBeenLastCalledWith(POINTS);
+    maplibreMock.draggedLngLat = { lng: POINTS[1][0], lat: POINTS[1][1] };
+    act(() => {
+      maplibreMock.dragEndCallbacks[0]?.();
+    });
+
+    expect(onDraftChange).toHaveBeenLastCalledWith([POINTS[1], POINTS[2]]);
+  });
+
+  it("remove vértice consecutivo idêntico ao excluir um marcador", () => {
+    const onDraftChange = vi.fn();
+    render(
+      <MapCanvas
+        properties={[]}
+        draftPoints={[POINTS[0], POINTS[1], POINTS[1], POINTS[2]]}
+        editable
+        onDraftChange={onDraftChange}
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Remover vértice 1" }));
+
+    expect(onDraftChange).toHaveBeenLastCalledWith([POINTS[1], POINTS[2]]);
+  });
+
+  it("remove vértice consecutivo idêntico da geometria inicial", () => {
+    const onDraftChange = vi.fn();
+    render(
+      <ControlledMap
+        onDraftChange={onDraftChange}
+        editable
+        initialGeometry={DUPLICATE_POLYGON}
+      />
+    );
+
+    expect(onDraftChange).toHaveBeenCalledWith(POINTS);
+    expect(maplibreMock.markers).toHaveLength(3);
   });
 
   it("mantém uma única instância do mapa ao trocar propriedades e modo", () => {
