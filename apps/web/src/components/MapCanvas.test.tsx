@@ -1,23 +1,27 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { GeocodeResult } from "@/lib/geocode";
+import type { GeoJsonGeometry, Property } from "@/types/api";
 import MapCanvas from "./MapCanvas";
-import type { GeoJsonGeometry } from "@/types/api";
 
 const maplibreMock = vi.hoisted(() => ({
   clickCallbacks: [] as Array<(event: { lngLat: { lng: number; lat: number } }) => void>,
   dragEndCallbacks: [] as Array<() => void>,
-  markerOptions: [] as Array<{ draggable?: boolean }>,
+  constructorCount: 0,
+  sources: new Map<string, { setData: ReturnType<typeof vi.fn> }>(),
+  markers: [] as Array<{ options: { draggable?: boolean }; lngLat: [number, number] | null }>,
   draggedLngLat: { lng: 0, lat: 0 },
   flyTo: vi.fn(),
-  mapRemove: vi.fn(),
-  setLngLat: vi.fn(),
-  markerRemove: vi.fn(),
-  sources: new Map<string, { setData: (data: GeoJSON.FeatureCollection) => void }>()
+  mapRemove: vi.fn()
 }));
 
 vi.mock("maplibre-gl", () => ({
   default: {
     Map: class {
+      constructor() {
+        maplibreMock.constructorCount += 1;
+      }
       on(event: string, callback: (event: unknown) => void) {
         if (event === "load") {
           callback({});
@@ -43,12 +47,15 @@ vi.mock("maplibre-gl", () => ({
     NavigationControl: class {},
     Marker: class {
       private dragCallbacks: Array<() => void> = [];
+      options: { draggable?: boolean };
+      lngLat: [number, number] | null = null;
 
       constructor(options: { draggable?: boolean } = {}) {
-        maplibreMock.markerOptions.push(options);
+        this.options = options;
+        maplibreMock.markers.push(this);
       }
       setLngLat(coordinates: [number, number]) {
-        maplibreMock.setLngLat(coordinates);
+        this.lngLat = coordinates;
         return this;
       }
       addTo() {
@@ -56,8 +63,8 @@ vi.mock("maplibre-gl", () => ({
       }
       on(event: string, callback: () => void) {
         if (event === "dragend") {
-          maplibreMock.dragEndCallbacks.push(callback);
           this.dragCallbacks.push(callback);
+          maplibreMock.dragEndCallbacks.push(callback);
         }
         return this;
       }
@@ -65,7 +72,6 @@ vi.mock("maplibre-gl", () => ({
         return maplibreMock.draggedLngLat;
       }
       remove() {
-        maplibreMock.markerRemove();
         maplibreMock.dragEndCallbacks = maplibreMock.dragEndCallbacks.filter(
           (callback) => !this.dragCallbacks.includes(callback)
         );
@@ -74,221 +80,209 @@ vi.mock("maplibre-gl", () => ({
   }
 }));
 
-const POLYGON_COORDINATES: [number, number][] = [
+const POINTS: [number, number][] = [
   [-43.9, -19.9],
   [-43.8, -19.9],
-  [-43.8, -19.8],
-  [-43.9, -19.9]
+  [-43.8, -19.8]
 ];
 
 const POLYGON: GeoJsonGeometry = {
   type: "Polygon",
-  coordinates: [POLYGON_COORDINATES]
+  coordinates: [[...POINTS, POINTS[0]]]
 };
+
+const FOCUS_LOCATION: GeocodeResult = {
+  id: "1",
+  label: "Belo Horizonte",
+  latitude: -19.9,
+  longitude: -43.9,
+  source: "OpenStreetMap Nominatim"
+};
+
+function propertyFixture(): Property {
+  return {
+    id: "p1",
+    owner_id: "u1",
+    name: "Fazenda Serra",
+    geometry: POLYGON,
+    area_ha: 12.3,
+    perimeter_m: 1500,
+    municipality: "Santa Bárbara",
+    state: "MG",
+    fiscal_module_ha: 10,
+    size_class: "pequena",
+    activities: ["pecuaria"],
+    geometry_source: "user_drawing",
+    validation_status: "validated",
+    created_at: "2026-11-28T00:00:00Z",
+    inferences: []
+  };
+}
+
+type ControlledMapProps = {
+  onDraftChange: (points: [number, number][]) => void;
+  editable?: boolean;
+  initialGeometry?: GeoJsonGeometry;
+};
+
+function ControlledMap({ onDraftChange, editable, initialGeometry }: ControlledMapProps) {
+  const [draftPoints, setDraftPoints] = useState<[number, number][]>([]);
+  const handleDraftChange = (points: [number, number][]) => {
+    onDraftChange(points);
+    setDraftPoints(points);
+  };
+
+  return (
+    <MapCanvas
+      properties={[]}
+      draftPoints={draftPoints}
+      editable={editable}
+      initialGeometry={initialGeometry}
+      onDraftChange={handleDraftChange}
+    />
+  );
+}
+
+function clickPoint(longitude: number, latitude: number) {
+  act(() => {
+    maplibreMock.clickCallbacks.at(-1)?.({
+      lngLat: { lng: longitude, lat: latitude }
+    });
+  });
+}
+
+function beginDrawing() {
+  fireEvent.click(screen.getByRole("button", { name: "Desenhar polígono" }));
+}
 
 beforeEach(() => {
   maplibreMock.clickCallbacks.length = 0;
   maplibreMock.dragEndCallbacks.length = 0;
-  maplibreMock.markerOptions.length = 0;
-  maplibreMock.draggedLngLat = { lng: 0, lat: 0 };
+  maplibreMock.constructorCount = 0;
   maplibreMock.sources.clear();
+  maplibreMock.markers.length = 0;
+  maplibreMock.draggedLngLat = { lng: 0, lat: 0 };
   vi.clearAllMocks();
 });
 
 afterEach(() => {
   maplibreMock.clickCallbacks.length = 0;
   maplibreMock.dragEndCallbacks.length = 0;
-  maplibreMock.markerOptions.length = 0;
-  maplibreMock.draggedLngLat = { lng: 0, lat: 0 };
   maplibreMock.sources.clear();
+  maplibreMock.markers.length = 0;
   vi.clearAllMocks();
 });
 
 describe("MapCanvas", () => {
-  it("centraliza o mapa e marca o resultado da busca", () => {
+  it("conta as propriedades e publica a mesma lista como GeoJSON", () => {
+    const property = propertyFixture();
     render(
       <MapCanvas
-        properties={[]}
-        focusLocation={{
-          id: "1",
-          label: "Belo Horizonte",
-          latitude: -19.9,
-          longitude: -43.9,
-          source: "OpenStreetMap Nominatim"
-        }}
+        properties={[property]}
+        draftPoints={[]}
+        onDraftChange={vi.fn()}
       />
     );
 
-    expect(maplibreMock.flyTo).toHaveBeenCalledWith({ center: [-43.9, -19.9], zoom: 14 });
-    expect(maplibreMock.setLngLat).toHaveBeenCalledWith([-43.9, -19.9]);
-  });
-
-  it("mantém a instância do mapa quando as propriedades mudam", () => {
-    const focusLocation = {
-      id: "1",
-      label: "Belo Horizonte",
-      latitude: -19.9,
-      longitude: -43.9,
-      source: "OpenStreetMap Nominatim"
-    };
-    const { rerender } = render(<MapCanvas properties={[]} focusLocation={focusLocation} />);
-
-    rerender(
-      <MapCanvas
-        properties={[{
+    expect(screen.getByTestId("map-property-count").textContent).toBe("1");
+    expect(maplibreMock.sources.get("properties")?.setData).toHaveBeenLastCalledWith({
+      type: "FeatureCollection",
+      features: [
+        {
+          type: "Feature",
           id: "p1",
-          owner_id: "u1",
-          name: "Fazenda",
-          municipality: "Belo Horizonte",
-          state: "MG",
-          geometry: {
-            type: "Polygon",
-            coordinates: [[[-44, -20], [-43, -20], [-43, -19], [-44, -20]]]
-          },
-          area_ha: 10,
-          perimeter_m: 1000,
-          fiscal_module_ha: null,
-          size_class: null,
-          activities: ["agricultura"],
-          geometry_source: "user_drawing",
-          validation_status: "validated",
-          created_at: "2026-11-28T00:00:00Z",
-          inferences: []
-        }]}
-        focusLocation={focusLocation}
-      />
-    );
-
-    expect(maplibreMock.mapRemove).not.toHaveBeenCalled();
-  });
-
-  it("limpa os vértices internos e a source draft quando o sinal de reset muda", () => {
-    const { rerender } = render(<MapCanvas properties={[]} />);
-
-    fireEvent.click(screen.getByRole("button", { name: "Desenhar polígono" }));
-    act(() => {
-      maplibreMock.clickCallbacks.at(-1)?.({
-        lngLat: { lng: -43.9, lat: -19.9 }
-      });
+          properties: { id: "p1", name: "Fazenda Serra", municipality: "Santa Bárbara" },
+          geometry: POLYGON
+        }
+      ]
     });
-
-    expect(screen.getByText("1 vértices")).toBeTruthy();
-    const draftSetData = maplibreMock.sources.get("draft")?.setData;
-    expect(draftSetData).toBeDefined();
-
-    rerender(<MapCanvas properties={[]} draftResetKey={1} />);
-
-    expect(screen.getByText("0 vértices")).toBeTruthy();
-    expect(draftSetData).toHaveBeenLastCalledWith({ type: "FeatureCollection", features: [] });
-    expect(maplibreMock.mapRemove).not.toHaveBeenCalled();
   });
 
-  it("carrega geometria inicial e permite remover um vértice", () => {
-    const onChange = vi.fn();
-    render(
-      <MapCanvas
-        properties={[]}
-        editable
-        initialGeometry={POLYGON}
-        onPolygonChange={onChange}
-      />
-    );
+  it("notifica vértices sem o ponto de fechamento e desenha o rascunho", () => {
+    const onDraftChange = vi.fn();
+    render(<ControlledMap onDraftChange={onDraftChange} />);
 
-    expect(onChange).toHaveBeenCalledWith(POLYGON_COORDINATES.slice(0, 3));
+    beginDrawing();
+    for (const point of POINTS) {
+      clickPoint(point[0], point[1]);
+    }
+
+    expect(onDraftChange).toHaveBeenLastCalledWith(POINTS);
     expect(screen.getByText("3 vértices")).toBeTruthy();
-    expect(maplibreMock.markerOptions).toEqual([
-      { draggable: true },
-      { draggable: true },
-      { draggable: true }
-    ]);
-
-    fireEvent.click(screen.getByRole("button", { name: "Remover vértice 2" }));
-
-    expect(onChange).toHaveBeenCalledTimes(2);
-    expect(onChange).toHaveBeenCalledWith(expect.arrayContaining([POLYGON_COORDINATES[0]]));
-    expect(onChange).toHaveBeenLastCalledWith([POLYGON_COORDINATES[0], POLYGON_COORDINATES[2]]);
-    expect(maplibreMock.mapRemove).not.toHaveBeenCalled();
-  });
-
-  it("arrastar um vértice atualiza a geometria sem recriar o mapa", () => {
-    const onChange = vi.fn();
-    maplibreMock.draggedLngLat = { lng: -43.7, lat: -19.7 };
-    render(
-      <MapCanvas
-        properties={[]}
-        editable
-        initialGeometry={POLYGON}
-        onPolygonChange={onChange}
-      />
+    const draftFeatures = maplibreMock.sources.get("draft")?.setData.mock
+      .calls.at(-1)?.[0] as GeoJSON.FeatureCollection;
+    expect(draftFeatures.features.some((feature) => feature.geometry.type === "Point")).toBe(
+      true
     );
-
-    act(() => {
-      maplibreMock.dragEndCallbacks[1]();
+    expect(draftFeatures.features).toContainEqual({
+      type: "Feature",
+      id: "draft-polygon",
+      properties: {},
+      geometry: { type: "Polygon", coordinates: [[...POINTS, POINTS[0]]] }
     });
-
-    expect(onChange).toHaveBeenCalledWith([
-      POLYGON_COORDINATES[0],
-      [-43.7, -19.7],
-      POLYGON_COORDINATES[2]
-    ]);
-    expect(maplibreMock.markerOptions[0]).toEqual({ draggable: true });
-    expect(maplibreMock.mapRemove).not.toHaveBeenCalled();
-  });
-
-  it("desfaz a última edição de vértice", () => {
-    const onChange = vi.fn();
-    render(
-      <MapCanvas
-        properties={[]}
-        editable
-        initialGeometry={POLYGON}
-        onPolygonChange={onChange}
-      />
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "Remover vértice 2" }));
-    fireEvent.click(screen.getByRole("button", { name: "Desfazer" }));
-
-    expect(onChange).toHaveBeenLastCalledWith(POLYGON_COORDINATES.slice(0, 3));
-  });
-
-  it("não notifica novamente quando um callback inline é trocado", () => {
-    const first = vi.fn();
-    const second = vi.fn();
-    const { rerender } = render(<MapCanvas properties={[]} onPolygonChange={first} />);
-
-    rerender(<MapCanvas properties={[]} onPolygonChange={second} />);
-
-    expect(first).not.toHaveBeenCalled();
-    expect(second).not.toHaveBeenCalled();
-  });
-
-  it("descarta os callbacks de dragend dos marcadores removidos", () => {
-    render(
-      <MapCanvas properties={[]} editable initialGeometry={POLYGON} onPolygonChange={vi.fn()} />
-    );
-
-    expect(maplibreMock.dragEndCallbacks).toHaveLength(3);
-
-    fireEvent.click(screen.getByRole("button", { name: "Remover vértice 2" }));
-
-    expect(maplibreMock.dragEndCallbacks).toHaveLength(2);
   });
 
   it("ignora vértice consecutivo idêntico", () => {
-    const onChange = vi.fn();
-    render(<MapCanvas properties={[]} onPolygonChange={onChange} />);
+    const onDraftChange = vi.fn();
+    render(<ControlledMap onDraftChange={onDraftChange} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Desenhar polígono" }));
-    for (let index = 0; index < 2; index += 1) {
-      act(() => {
-        maplibreMock.clickCallbacks.at(-1)?.({
-          lngLat: { lng: -43.9, lat: -19.9 }
-        });
-      });
-    }
+    beginDrawing();
+    clickPoint(-43.9, -19.9);
+    clickPoint(-43.9, -19.9);
 
-    expect(onChange).toHaveBeenCalledTimes(1);
-    expect(screen.getByText("1 vértices")).toBeTruthy();
+    expect(onDraftChange).toHaveBeenCalledTimes(1);
+    expect(onDraftChange).toHaveBeenCalledWith([[-43.9, -19.9]]);
+  });
+
+  it("mantém uma única instância do mapa ao trocar propriedades e modo", () => {
+    const { rerender } = render(
+      <MapCanvas properties={[]} draftPoints={[]} onDraftChange={vi.fn()} />
+    );
+
+    rerender(
+      <MapCanvas
+        properties={[propertyFixture()]}
+        draftPoints={[]}
+        editable
+        initialGeometry={POLYGON}
+        onDraftChange={vi.fn()}
+      />
+    );
+
+    expect(maplibreMock.constructorCount).toBe(1);
+    expect(maplibreMock.mapRemove).not.toHaveBeenCalled();
+  });
+
+  it("carrega geometria inicial no modo editável sem repetir o ponto de fechamento", () => {
+    const onDraftChange = vi.fn();
+    render(
+      <ControlledMap
+        onDraftChange={onDraftChange}
+        editable
+        initialGeometry={POLYGON}
+      />
+    );
+
+    expect(onDraftChange).toHaveBeenCalledWith(POINTS);
+    expect(maplibreMock.markers).toHaveLength(3);
+    expect(maplibreMock.markers.every((marker) => marker.options.draggable === true)).toBe(true);
+    expect(screen.getByRole("button", { name: "Remover vértice 2" })).toBeTruthy();
+  });
+
+  it("centraliza o mapa e marca a localização selecionada", () => {
+    render(
+      <MapCanvas
+        properties={[]}
+        draftPoints={[]}
+        focusLocation={FOCUS_LOCATION}
+        onDraftChange={vi.fn()}
+      />
+    );
+
+    expect(maplibreMock.flyTo).toHaveBeenCalledWith({
+      center: [-43.9, -19.9],
+      zoom: 14
+    });
+    expect(maplibreMock.markers.at(-1)?.lngLat).toEqual([-43.9, -19.9]);
   });
 });

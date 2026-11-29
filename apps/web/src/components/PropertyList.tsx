@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import type { PropertyFilters } from "@/hooks/useProperties";
 import type { Property } from "@/types/api";
 
@@ -8,11 +8,20 @@ type PropertyListProps = {
   onFilterChange: (filters: PropertyFilters) => void;
 };
 
+function formatArea(area: number): string {
+  return area.toLocaleString("pt-BR", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+}
+
 export default function PropertyList({
   properties,
   filters,
   onFilterChange
 }: PropertyListProps) {
+  const navigate = useNavigate();
+
   return (
     <section className="card" aria-labelledby="property-list-title">
       <h3 id="property-list-title">Propriedades</h3>
@@ -71,13 +80,25 @@ export default function PropertyList({
           <li className="list-item muted">Nenhuma propriedade cadastrada.</li>
         ) : (
           properties.map((property) => (
-            <li key={property.id} className="list-item">
-              <Link to={`/propriedades/${property.id}`}>
+            <li key={property.id} className="list-item stack">
+              <div>
                 <strong>{property.name}</strong>
-              </Link>
-              <div className="muted">
-                {property.municipality ?? "Município não informado"} · {property.area_ha.toFixed(2)} ha
               </div>
+              <div className="muted">
+                {property.municipality ?? "Município não informado"} ·{" "}
+                {property.state ?? "UF não informada"}
+              </div>
+              <div className="muted">
+                Classe: {property.size_class ?? "não informada"}
+              </div>
+              <div className="mono">{formatArea(property.area_ha)} ha</div>
+              <button
+                className="button"
+                type="button"
+                onClick={() => navigate(`/propriedades/${property.id}`)}
+              >
+                Abrir
+              </button>
             </li>
           ))
         )}

@@ -3,7 +3,10 @@ import { useState, type FormEvent } from "react";
 export type PropertyFormValues = {
   name: string;
   activities: string[];
+  geometry_source: string;
   geometrySource: string;
+  municipality: string;
+  state: string;
   perimeterPoints: number;
 };
 
@@ -11,7 +14,10 @@ type PropertyFormProps = {
   initialName?: string;
   initialActivities?: string[];
   initialGeometrySource?: string;
+  initialMunicipality?: string;
+  initialState?: string;
   perimeterPoints: number;
+  submitLabel?: string;
   onSubmit: (values: PropertyFormValues) => void;
 };
 
@@ -53,7 +59,10 @@ export default function PropertyForm({
   initialName = "",
   initialActivities = [],
   initialGeometrySource = "user_drawing",
+  initialMunicipality = "",
+  initialState = "",
   perimeterPoints,
+  submitLabel = "Salvar propriedade",
   onSubmit
 }: PropertyFormProps) {
   const [name, setName] = useState(initialName);
@@ -61,6 +70,8 @@ export default function PropertyForm({
   const [geometrySource, setGeometrySource] = useState(() =>
     normalizeGeometrySource(initialGeometrySource)
   );
+  const [municipality, setMunicipality] = useState(initialMunicipality);
+  const [state, setState] = useState(initialState);
 
   const toggleActivity = (activity: string) => {
     setActivities((current) =>
@@ -72,13 +83,21 @@ export default function PropertyForm({
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    onSubmit({ name, activities, geometrySource, perimeterPoints });
+    onSubmit({
+      name,
+      activities,
+      geometry_source: geometrySource,
+      geometrySource,
+      municipality,
+      state,
+      perimeterPoints
+    });
   };
 
   return (
     <section className="card" aria-labelledby="property-form-title">
       <h3 id="property-form-title">Cadastro da propriedade</h3>
-      <form className="stack" onSubmit={handleSubmit}>
+      <form className="stack" onSubmit={handleSubmit} noValidate>
         <label className="field">
           <span>Nome</span>
           <input
@@ -87,6 +106,23 @@ export default function PropertyForm({
             onChange={(event) => setName(event.target.value)}
             placeholder="Nome da propriedade"
             required
+          />
+        </label>
+        <label className="field">
+          <span>Município da propriedade</span>
+          <input
+            value={municipality}
+            onChange={(event) => setMunicipality(event.target.value)}
+            placeholder="Santa Bárbara"
+          />
+        </label>
+        <label className="field">
+          <span>Estado da propriedade</span>
+          <input
+            value={state}
+            maxLength={2}
+            onChange={(event) => setState(event.target.value.toUpperCase())}
+            placeholder="MG"
           />
         </label>
         <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
@@ -126,7 +162,7 @@ export default function PropertyForm({
           </div>
         </div>
         <button className="button primary" type="submit">
-          Salvar propriedade
+          {submitLabel}
         </button>
       </form>
     </section>

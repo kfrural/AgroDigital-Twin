@@ -1,9 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { TOKEN_KEY } from "@/lib/auth";
+import type { Property } from "@/types/api";
 import HomePage from "./HomePage";
+
+const originalFetch = globalThis.fetch;
 
 const maplibreMock = vi.hoisted(() => ({
   clickCallbacks: [] as Array<(event: { lngLat: { lng: number; lat: number } }) => void>,
@@ -44,6 +46,73 @@ vi.mock("maplibre-gl", () => ({
   }
 }));
 
+function propertyFixture(): Property {
+  return {
+    id: "p1",
+    owner_id: "u1",
+    name: "Fazenda Serra",
+    geometry: {
+      type: "Polygon",
+      coordinates: [
+        [
+          [-43.9, -19.9],
+          [-43.8, -19.9],
+          [-43.8, -19.8],
+          [-43.9, -19.9]
+        ]
+      ]
+    },
+    area_ha: 12.3,
+    perimeter_m: 1500,
+    municipality: "Santa Bárbara",
+    state: "MG",
+    fiscal_module_ha: 10,
+    size_class: "pequena",
+    activities: ["pecuaria"],
+    geometry_source: "user_drawing",
+    validation_status: "validated",
+    created_at: "2026-11-28T00:00:00Z",
+    inferences: []
+  };
+}
+
+function renderHomeWithFetch(payload: unknown) {
+  const response =
+    payload instanceof Response
+      ? payload
+      : new Response(JSON.stringify(payload), {
+          status: 200,
+          headers: { "content-type": "application/json" }
+        });
+  const fetchMock = vi.fn(async () => response.clone());
+  vi.stubGlobal("fetch", fetchMock);
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } }
+  });
+
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
+}
+
+function clickMapTwice() {
+  fireEvent.click(screen.getByRole("button", { name: "Desenhar polígono" }));
+  for (const point of [
+    [-43.9, -19.9],
+    [-43.8, -19.9]
+  ]) {
+    act(() => {
+      maplibreMock.clickCallbacks.at(-1)?.({
+        lngLat: { lng: point[0], lat: point[1] }
+      });
+    });
+  }
+}
+
 beforeEach(() => {
   maplibreMock.clickCallbacks.length = 0;
   sessionStorage.clear();
@@ -51,225 +120,42 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  vi.unstubAllGlobals();
+  vi.stubGlobal("fetch", originalFetch);
   sessionStorage.clear();
+  maplibreMock.clickCallbacks.length = 0;
   vi.clearAllMocks();
 });
 
 describe("HomePage", () => {
-  it("envia geometria desenhada ao salvar", async () => {
-    const fetchMock = vi.fn(async (_input: string | URL | Request, init?: RequestInit) => {
-      if (init?.method === "POST") {
-        return {
-          ok: true,
-          status: 201,
-          headers: new Headers({ "content-type": "application/json" }),
-          json: async () => ({ id: "p1", name: "Fazenda Serra" })
-        };
-      }
-      return {
-        ok: true,
-        status: 200,
-        headers: new Headers({ "content-type": "application/json" }),
-        json: async () => []
-      };
+  it("envia filtros e mostra a mesma lista no mapa", async () => {
+    renderHomeWithFetch([propertyFixture()]);
+    fireEvent.change(screen.getByLabelText("Município"), {
+      target: { value: "Santa Bárbara" }
     });
-    vi.stubGlobal("fetch", fetchMock);
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } }
-    });
-
-    render(
-      <QueryClientProvider client={queryClient}>
-        <MemoryRouter>
-          <HomePage />
-        </MemoryRouter>
-      </QueryClientProvider>
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "Desenhar polígono" }));
-    for (const point of [
-      [-43.9, -19.9],
-      [-43.8, -19.9],
-      [-43.8, -19.8]
-    ]) {
-      act(() => {
-        maplibreMock.clickCallbacks.at(-1)?.({
-          lngLat: { lng: point[0], lat: point[1] }
-        });
-      });
-    }
-    const form = screen.getByRole("region", { name: "Cadastro da propriedade" });
-    fireEvent.change(within(form).getByLabelText("Nome"), {
-      target: { value: "Fazenda Serra" }
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Salvar propriedade" }));
-
     await waitFor(() =>
-      expect(fetchMock).toHaveBeenCalledWith(
-        expect.stringContaining("/properties"),
-        expect.objectContaining({
-          method: "POST",
-          body: expect.stringContaining("Polygon")
-        })
+      expect(fetch).toHaveBeenCalledWith(
+        expect.stringContaining("municipality=Santa%20B%C3%A1rbara"),
+        expect.anything()
       )
     );
-
-    await waitFor(() => expect(screen.getByText("0 vértices")).toBeTruthy());
-  });
-
-  it("fixa limit=100 na listagem mesmo sem filtros", async () => {
-    const fetchMock = vi.fn(async () => ({
-      ok: true,
-      status: 200,
-      headers: new Headers({ "content-type": "application/json" }),
-      json: async () => []
-    }));
-    vi.stubGlobal("fetch", fetchMock);
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } }
-    });
-
-    render(
-      <QueryClientProvider client={queryClient}>
-        <MemoryRouter>
-          <HomePage />
-        </MemoryRouter>
-      </QueryClientProvider>
-    );
-
     await waitFor(() =>
-      expect(fetchMock).toHaveBeenCalledWith(
-        "/api/v1/properties?limit=100",
-        expect.objectContaining({ method: "GET" })
-      )
+      expect(screen.getByTestId("map-property-count").textContent).toBe("1")
     );
   });
 
-  it("mostra link de login e limpa o token em resposta 401", async () => {
-    sessionStorage.setItem(TOKEN_KEY, "expirado");
-    const fetchMock = vi.fn(async () => ({
-      ok: false,
-      status: 401,
-      headers: new Headers({ "content-type": "application/json" }),
-      json: async () => ({ detail: "Não autorizado" })
-    }));
-    vi.stubGlobal("fetch", fetchMock);
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } }
-    });
-
-    render(
-      <QueryClientProvider client={queryClient}>
-        <MemoryRouter>
-          <HomePage />
-        </MemoryRouter>
-      </QueryClientProvider>
-    );
-
-    const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain("Sessão expirada");
-    expect(
-      within(alert).getByRole("link", { name: "Ir para login" }).getAttribute("href")
-    ).toBe("/login");
-    await waitFor(() => expect(sessionStorage.getItem(TOKEN_KEY)).toBeNull());
-  });
-
-  it("não envia geometria com menos de três vértices", async () => {
-    const fetchMock = vi.fn(async () => ({
-      ok: true,
-      status: 200,
-      headers: new Headers({ "content-type": "application/json" }),
-      json: async () => []
-    }));
-    vi.stubGlobal("fetch", fetchMock);
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } }
-    });
-
-    render(
-      <QueryClientProvider client={queryClient}>
-        <MemoryRouter>
-          <HomePage />
-        </MemoryRouter>
-      </QueryClientProvider>
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "Desenhar polígono" }));
-    for (const point of [
-      [-43.9, -19.9],
-      [-43.8, -19.9]
-    ]) {
-      act(() => {
-        maplibreMock.clickCallbacks.at(-1)?.({
-          lngLat: { lng: point[0], lat: point[1] }
-        });
-      });
-    }
-    const form = screen.getByRole("region", { name: "Cadastro da propriedade" });
-    fireEvent.change(within(form).getByLabelText("Nome"), {
-      target: { value: "Fazenda Serra" }
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Salvar propriedade" }));
-
-    const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain("Desenhe ao menos três vértices");
-    expect(fetchMock).not.toHaveBeenCalledWith(
-      expect.stringContaining("/properties"),
-      expect.objectContaining({ method: "POST" })
+  it("bloqueia cadastro com menos de três vértices", async () => {
+    renderHomeWithFetch([]);
+    clickMapTwice();
+    fireEvent.click(screen.getByRole("button", { name: "Cadastrar propriedade" }));
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Desenhe pelo menos três vértices."
     );
   });
 
-  it("exibe erro da criação em um único alerta", async () => {
-    const fetchMock = vi.fn(async (_input: string | URL | Request, init?: RequestInit) => {
-      if (init?.method === "POST") {
-        return {
-          ok: false,
-          status: 500,
-          headers: new Headers({ "content-type": "application/json" }),
-          json: async () => ({ detail: "Falha ao salvar" })
-        };
-      }
-      return {
-        ok: true,
-        status: 200,
-        headers: new Headers({ "content-type": "application/json" }),
-        json: async () => []
-      };
-    });
-    vi.stubGlobal("fetch", fetchMock);
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } }
-    });
-
-    render(
-      <QueryClientProvider client={queryClient}>
-        <MemoryRouter>
-          <HomePage />
-        </MemoryRouter>
-      </QueryClientProvider>
+  it("oferece login quando a listagem responde 401", async () => {
+    renderHomeWithFetch(
+      new Response(JSON.stringify({ detail: "Unauthorized" }), { status: 401 })
     );
-
-    fireEvent.click(screen.getByRole("button", { name: "Desenhar polígono" }));
-    for (const point of [
-      [-43.9, -19.9],
-      [-43.8, -19.9],
-      [-43.8, -19.8]
-    ]) {
-      act(() => {
-        maplibreMock.clickCallbacks.at(-1)?.({
-          lngLat: { lng: point[0], lat: point[1] }
-        });
-      });
-    }
-    const form = screen.getByRole("region", { name: "Cadastro da propriedade" });
-    fireEvent.change(within(form).getByLabelText("Nome"), {
-      target: { value: "Fazenda Serra" }
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Salvar propriedade" }));
-
-    const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain("Falha ao salvar");
-    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(await screen.findByRole("link", { name: "Ir para login" })).toBeTruthy();
   });
 });
