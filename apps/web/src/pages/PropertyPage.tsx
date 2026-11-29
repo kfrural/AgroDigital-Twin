@@ -10,6 +10,7 @@ import {
   useUpdatePropertyGeometry
 } from "@/hooks/useProperty";
 import { ApiError } from "@/lib/api";
+import { elementCategories } from "@/lib/elementCategories";
 import type { Property } from "@/types/api";
 
 const MIN_POLYGON_POINTS = 3;
@@ -231,6 +232,17 @@ export default function PropertyPage() {
         />
         <section className="card stack" aria-labelledby="property-actions-title">
           <h3 id="property-actions-title">Ações da propriedade</h3>
+          <nav className="element-shortcuts" aria-label="Elementos da propriedade">
+            {elementCategories.map((category) => (
+              <Link
+                key={category.slug}
+                to={`/propriedades/${property.id}/elementos/${category.slug}`}
+              >
+                {category.label}
+              </Link>
+            ))}
+            <Link to={`/propriedades/${property.id}/recomendacoes`}>Recomendações</Link>
+          </nav>
           <button
             className="button primary"
             type="button"

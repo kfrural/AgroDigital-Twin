@@ -162,6 +162,26 @@ class TerritoryElementCreate(BaseModel):
         return validate_geometry_payload(value)
 
 
+class TerritoryElementUpdate(BaseModel):
+    name: str | None = Field(default=None, max_length=120)
+    geometry: GeometryPayload | None = None
+    attributes: dict[str, Any] | None = None
+    source_id: UUID | None = None
+    confidence: float | None = Field(default=None, ge=0, le=1)
+    detection_method: str | None = Field(default=None, max_length=80)
+    observed_at: datetime | None = None
+    validation_status: str | None = Field(default=None, max_length=32)
+
+    @field_validator("geometry")
+    @classmethod
+    def check_geometry(
+        cls, value: GeometryPayload | None
+    ) -> GeometryPayload | None:
+        if value is None:
+            return None
+        return validate_geometry_payload(value)
+
+
 class TerritoryElementList(RootModel[list[TerritoryElementRead]]):
     pass
 

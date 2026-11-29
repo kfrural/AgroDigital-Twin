@@ -2,9 +2,17 @@ import type { PropsWithChildren } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 
+const categories = [
+  { slug: "casa", label: "Casa" },
+  { slug: "lago", label: "Lago" },
+  { slug: "lavoura", label: "Lavoura" },
+  { slug: "curral", label: "Curral" }
+];
+
 export default function AppShell({ children }: PropsWithChildren) {
   const { pathname } = useLocation();
-  const { isAuthenticated, logout } = useAuth();
+  const { logout } = useAuth();
+  const activePropertyId = pathname.match(/^\/propriedades\/([^/]+)/)?.[1] ?? null;
 
   return (
     <div className="app-shell">
@@ -16,15 +24,36 @@ export default function AppShell({ children }: PropsWithChildren) {
           <NavLink to="/" end className={({ isActive }) => (isActive ? "active" : "")}>
             Propriedades
           </NavLink>
-          {isAuthenticated ? (
-            <Link to="/login" onClick={logout}>
-              Sair
-            </Link>
-          ) : (
-            <Link to="/login" className={pathname === "/login" ? "active" : ""}>
-              Entrar
-            </Link>
+          {categories.map((category) =>
+            activePropertyId ? (
+              <NavLink
+                key={category.slug}
+                to={`/propriedades/${activePropertyId}/elementos/${category.slug}`}
+                className={({ isActive }) => (isActive ? "active" : "")}
+              >
+                {category.label}
+              </NavLink>
+            ) : (
+              <span className="nav-disabled" aria-disabled="true" key={category.slug}>
+                {category.label}
+              </span>
+            )
           )}
+          {activePropertyId ? (
+            <NavLink
+              to={`/propriedades/${activePropertyId}/recomendacoes`}
+              className={({ isActive }) => (isActive ? "active" : "")}
+            >
+              Recomendações
+            </NavLink>
+          ) : (
+            <span className="nav-disabled" aria-disabled="true">
+              Recomendações
+            </span>
+          )}
+          <Link to="/login" onClick={logout}>
+            Sair
+          </Link>
         </nav>
       </aside>
       <main className="main-content">{children}</main>

@@ -37,6 +37,14 @@ afterEach(() => {
 });
 
 describe("LoginPage", () => {
+  it("apresenta o acesso como levantamento da propriedade", () => {
+    renderLoginPage();
+
+    expect(
+      screen.getByRole("heading", { name: "Acessar o levantamento" })
+    ).toBeTruthy();
+  });
+
   it("entra com usuário e senha e abre a home", async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(JSON.stringify({ access_token: "abc" }), { status: 200 })
