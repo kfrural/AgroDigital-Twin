@@ -712,4 +712,26 @@ describe("PropertyPage", () => {
     );
     expect(screen.getAllByRole("alert")).toHaveLength(1);
   });
+
+  it("oferece atalhos para as categorias de elementos e recomendações", async () => {
+    const fetchMock = createFetchMock();
+    renderPropertyPage(fetchMock);
+    await screen.findByText("Fazenda Serra");
+
+    expect(screen.getByRole("link", { name: "Casa" }).getAttribute("href")).toBe(
+      "/propriedades/p1/elementos/casa"
+    );
+    expect(screen.getByRole("link", { name: "Lago" }).getAttribute("href")).toBe(
+      "/propriedades/p1/elementos/lago"
+    );
+    expect(screen.getByRole("link", { name: "Lavoura" }).getAttribute("href")).toBe(
+      "/propriedades/p1/elementos/lavoura"
+    );
+    expect(screen.getByRole("link", { name: "Curral" }).getAttribute("href")).toBe(
+      "/propriedades/p1/elementos/curral"
+    );
+    expect(
+      screen.getByRole("link", { name: "Recomendações" }).getAttribute("href")
+    ).toBe("/propriedades/p1/recomendacoes");
+  });
 });
