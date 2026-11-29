@@ -1,4 +1,5 @@
 export const TOKEN_KEY = "agrodigital.token";
+export const TOKEN_CLEARED_EVENT = "agrodigital.token-cleared";
 export const BASE_URL = import.meta.env.VITE_API_BASE_URL || "/api/v1";
 
 export function getToken(): string | null {
@@ -11,6 +12,7 @@ export function setToken(token: string): void {
 
 export function clearToken(): void {
   sessionStorage.removeItem(TOKEN_KEY);
+  window.dispatchEvent(new Event(TOKEN_CLEARED_EVENT));
 }
 
 export async function login(username: string, password: string): Promise<string> {

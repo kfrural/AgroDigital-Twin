@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -74,6 +74,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  cleanup();
   clearToken();
   vi.clearAllMocks();
 });
@@ -120,5 +121,25 @@ describe("App", () => {
     renderApp("/");
 
     expect(await screen.findByText("Buscar localização")).toBeTruthy();
+  });
+
+  it("mostra Entrar quando a API responde 401 sem trocar de rota", async () => {
+    setToken("abc");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ detail: "Unauthorized" }), {
+          status: 401,
+          headers: { "content-type": "application/json" }
+        })
+      )
+    );
+
+    renderApp("/");
+
+    expect(await screen.findByRole("link", { name: "Ir para login" })).toBeTruthy();
+    expect(getToken()).toBeNull();
+    expect(screen.queryByRole("link", { name: "Sair" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Entrar" })).toBeTruthy();
   });
 });
