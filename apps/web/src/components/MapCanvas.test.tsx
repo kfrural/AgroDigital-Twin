@@ -2,16 +2,34 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GeocodeResult } from "@/lib/geocode";
+import {
+  DEFAULT_SATELLITE_TILE_URL,
+  SATELLITE_ATTRIBUTION,
+  SATELLITE_LAYER_ID,
+  SATELLITE_SOURCE_ID
+} from "@/lib/mapConfig";
 import type { GeoJsonGeometry, Property } from "@/types/api";
 import MapCanvas from "./MapCanvas";
 
 const maplibreMock = vi.hoisted(() => ({
   clickCallbacks: [] as Array<(event: { lngLat: { lng: number; lat: number } }) => void>,
   dragEndCallbacks: [] as Array<() => void>,
+  loadCallbacks: [] as Array<() => void>,
+  deferLoad: false,
   constructorCount: 0,
   sources: new Map<string, { setData: ReturnType<typeof vi.fn> }>(),
   markers: [] as Array<{ options: { draggable?: boolean }; lngLat: [number, number] | null }>,
   draggedLngLat: { lng: 0, lat: 0 },
+  addSource: vi.fn(),
+  addLayer: vi.fn(),
+  getLayer: vi.fn(() => true),
+  getStyle: vi.fn(() => ({
+    layers: [
+      { id: "custom-base", layout: { visibility: "visible" } },
+      { id: "custom-labels", layout: { visibility: "none" } }
+    ]
+  })),
+  setLayoutProperty: vi.fn(),
   flyTo: vi.fn(),
   mapRemove: vi.fn()
 }));
@@ -24,7 +42,10 @@ vi.mock("maplibre-gl", () => ({
       }
       on(event: string, callback: (event: unknown) => void) {
         if (event === "load") {
-          callback({});
+          maplibreMock.loadCallbacks.push(callback as () => void);
+          if (!maplibreMock.deferLoad) {
+            (callback as () => void)();
+          }
         }
         if (event === "click") {
           maplibreMock.clickCallbacks.push(
@@ -33,16 +54,20 @@ vi.mock("maplibre-gl", () => ({
         }
       }
       addControl() {}
-      addSource(id: string) {
+      addSource(id: string, spec: unknown) {
+        maplibreMock.addSource(id, spec);
         maplibreMock.sources.set(id, { setData: vi.fn() });
       }
-      addLayer() {}
+      addLayer = maplibreMock.addLayer;
+      getLayer = maplibreMock.getLayer;
+      getStyle = maplibreMock.getStyle;
       getSource(id: string) {
         return maplibreMock.sources.get(id);
       }
       remove = maplibreMock.mapRemove;
       off() {}
       flyTo = maplibreMock.flyTo;
+      setLayoutProperty = maplibreMock.setLayoutProperty;
     },
     NavigationControl: class {},
     Marker: class {
@@ -163,6 +188,8 @@ function beginDrawing() {
 beforeEach(() => {
   maplibreMock.clickCallbacks.length = 0;
   maplibreMock.dragEndCallbacks.length = 0;
+  maplibreMock.loadCallbacks.length = 0;
+  maplibreMock.deferLoad = false;
   maplibreMock.constructorCount = 0;
   maplibreMock.sources.clear();
   maplibreMock.markers.length = 0;
@@ -173,6 +200,8 @@ beforeEach(() => {
 afterEach(() => {
   maplibreMock.clickCallbacks.length = 0;
   maplibreMock.dragEndCallbacks.length = 0;
+  maplibreMock.loadCallbacks.length = 0;
+  maplibreMock.deferLoad = false;
   maplibreMock.sources.clear();
   maplibreMock.markers.length = 0;
   vi.clearAllMocks();
@@ -341,5 +370,93 @@ describe("MapCanvas", () => {
       zoom: 14
     });
     expect(maplibreMock.markers.at(-1)?.lngLat).toEqual([-43.9, -19.9]);
+  });
+
+  it("adiciona a camada de satélite abaixo da base e oculta por padrão", () => {
+    render(<MapCanvas properties={[]} />);
+
+    expect(maplibreMock.addSource).toHaveBeenCalledWith(SATELLITE_SOURCE_ID, {
+      type: "raster",
+      tiles: [DEFAULT_SATELLITE_TILE_URL],
+      tileSize: 256,
+      attribution: SATELLITE_ATTRIBUTION
+    });
+    expect(maplibreMock.addLayer).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: SATELLITE_LAYER_ID,
+        source: SATELLITE_SOURCE_ID,
+        layout: { visibility: "none" }
+      }),
+      "custom-base"
+    );
+  });
+
+  it("alterna ruas e satélite sem recriar o mapa ou alterar overlays", () => {
+    render(<MapCanvas properties={[]} focusLocation={FOCUS_LOCATION} />);
+    const propertiesSetData = maplibreMock.sources.get("properties")?.setData;
+    propertiesSetData?.mockClear();
+    maplibreMock.setLayoutProperty.mockClear();
+    const markerCount = maplibreMock.markers.length;
+
+    fireEvent.click(screen.getByRole("button", { name: "Satélite" }));
+
+    expect(maplibreMock.setLayoutProperty).toHaveBeenCalledWith(
+      SATELLITE_LAYER_ID,
+      "visibility",
+      "visible"
+    );
+    expect(maplibreMock.setLayoutProperty).toHaveBeenCalledWith(
+      "custom-base",
+      "visibility",
+      "none"
+    );
+    expect(maplibreMock.setLayoutProperty).toHaveBeenCalledWith(
+      "custom-labels",
+      "visibility",
+      "none"
+    );
+    expect(maplibreMock.mapRemove).not.toHaveBeenCalled();
+    expect(maplibreMock.markers).toHaveLength(markerCount);
+    expect(propertiesSetData).not.toHaveBeenCalled();
+
+    maplibreMock.setLayoutProperty.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "Ruas" }));
+
+    expect(maplibreMock.setLayoutProperty).toHaveBeenCalledWith(
+      SATELLITE_LAYER_ID,
+      "visibility",
+      "none"
+    );
+    expect(maplibreMock.setLayoutProperty).toHaveBeenCalledWith(
+      "custom-base",
+      "visibility",
+      "visible"
+    );
+    expect(maplibreMock.setLayoutProperty).toHaveBeenCalledWith(
+      "custom-labels",
+      "visibility",
+      "none"
+    );
+  });
+
+  it("aplica o satélite escolhido antes do carregamento do estilo", () => {
+    maplibreMock.deferLoad = true;
+    render(<MapCanvas properties={[]} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Satélite" }));
+    act(() => {
+      maplibreMock.loadCallbacks[0]();
+    });
+
+    expect(maplibreMock.setLayoutProperty).toHaveBeenCalledWith(
+      SATELLITE_LAYER_ID,
+      "visibility",
+      "visible"
+    );
+    expect(maplibreMock.setLayoutProperty).toHaveBeenCalledWith(
+      "custom-base",
+      "visibility",
+      "none"
+    );
   });
 });

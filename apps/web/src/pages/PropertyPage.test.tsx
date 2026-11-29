@@ -17,7 +17,12 @@ const maplibreMock = vi.hoisted(() => ({
   flyTo: vi.fn(),
   mapRemove: vi.fn(),
   setLngLat: vi.fn(),
-  markerRemove: vi.fn()
+  markerRemove: vi.fn(),
+  getLayer: vi.fn(() => true),
+  getStyle: vi.fn(() => ({
+    layers: [{ id: "osm", layout: { visibility: "visible" } }]
+  })),
+  setLayoutProperty: vi.fn()
 }));
 
 vi.mock("maplibre-gl", () => ({
@@ -36,12 +41,15 @@ vi.mock("maplibre-gl", () => ({
       addControl() {}
       addSource() {}
       addLayer() {}
+      getLayer = maplibreMock.getLayer;
+      getStyle = maplibreMock.getStyle;
       getSource() {
         return { setData: vi.fn() };
       }
       remove = maplibreMock.mapRemove;
       off() {}
       flyTo = maplibreMock.flyTo;
+      setLayoutProperty = maplibreMock.setLayoutProperty;
     },
     NavigationControl: class {},
     Marker: class {

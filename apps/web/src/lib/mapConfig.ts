@@ -2,6 +2,13 @@ import type { StyleSpecification } from "maplibre-gl";
 
 export const INITIAL_CENTER: [number, number] = [-43.9, -19.9];
 export const INITIAL_ZOOM = 12;
+export const SATELLITE_SOURCE_ID = "basemap-satellite";
+export const SATELLITE_LAYER_ID = "basemap-satellite";
+export const DEFAULT_SATELLITE_TILE_URL =
+  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+export const SATELLITE_ATTRIBUTION = "Tiles © Esri — Esri, Maxar, Earthstar Geographics";
+
+export type BaseLayerMode = "streets" | "satellite";
 
 const fallbackStyle: StyleSpecification = {
   version: 8,
@@ -34,4 +41,8 @@ export function getMapStyle(): string | StyleSpecification {
   }
 
   return fallbackStyle;
+}
+
+export function getSatelliteTileUrl(): string {
+  return import.meta.env.VITE_SATELLITE_TILE_URL?.trim() || DEFAULT_SATELLITE_TILE_URL;
 }
