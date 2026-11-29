@@ -66,10 +66,15 @@ async function parseResponse<T>(response: Response): Promise<T> {
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const hasBody = init.body !== undefined && init.body !== null;
-  const response = await fetch(`${BASE_URL}${path}`, {
-    ...init,
-    headers: requestHeaders(init, hasBody)
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${BASE_URL}${path}`, {
+      ...init,
+      headers: requestHeaders(init, hasBody)
+    });
+  } catch {
+    throw new ApiError("Não foi possível conectar à API.", 0);
+  }
   return parseResponse<T>(response);
 }
 

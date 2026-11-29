@@ -78,17 +78,19 @@ function propertyFixture(): Property {
   };
 }
 
-function renderHomeWithFetch(payload: unknown, Page: ComponentType = HomePage) {
-  const response =
-    payload instanceof Response
-      ? payload
-      : new Response(JSON.stringify(payload), {
-          status: 200,
-          headers: { "content-type": "application/json" }
-        });
-  const fetchMock = vi.fn<
-    (input: string | URL | Request, init?: RequestInit) => Promise<Response>
-  >(async () => response.clone());
+type FetchMock = (
+  input: string | URL | Request,
+  init?: RequestInit
+) => Promise<Response>;
+
+function createFetchMock(implementation: FetchMock) {
+  return vi.fn<FetchMock>(implementation);
+}
+
+function renderHomeWithFetchMock(
+  fetchMock: ReturnType<typeof createFetchMock>,
+  Page: ComponentType = HomePage
+) {
   vi.stubGlobal("fetch", fetchMock);
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } }
@@ -103,6 +105,20 @@ function renderHomeWithFetch(payload: unknown, Page: ComponentType = HomePage) {
       </QueryClientProvider>
     ),
     { fetchMock }
+  );
+}
+
+function renderHomeWithFetch(payload: unknown, Page: ComponentType = HomePage) {
+  const response =
+    payload instanceof Response
+      ? payload
+      : new Response(JSON.stringify(payload), {
+          status: 200,
+          headers: { "content-type": "application/json" }
+        });
+  return renderHomeWithFetchMock(
+    createFetchMock(async () => response.clone()),
+    Page
   );
 }
 
@@ -253,5 +269,50 @@ describe("HomePage", () => {
         ["POST", "PUT"].includes(init?.method ?? "")
       )
     ).toBe(false);
+  });
+
+  it("oferece nova tentativa quando a listagem falha na rede", async () => {
+    const { fetchMock } = renderHomeWithFetchMock(
+      createFetchMock(async () => {
+        throw new Error("Failed to fetch");
+      })
+    );
+    const retry = await screen.findByRole("button", { name: "Tentar novamente" });
+
+    fireEvent.click(retry);
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+  });
+
+  it("exibe mensagem legível quando a listagem falha na rede", async () => {
+    renderHomeWithFetchMock(
+      createFetchMock(async () => {
+        throw new Error("Failed to fetch");
+      })
+    );
+
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Não foi possível conectar à API."
+    );
+  });
+
+  it("mantém mensagem em português quando a resposta da listagem é inválida", async () => {
+    renderHomeWithFetch({});
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Erro ao carregar propriedades.");
+    expect(alert.textContent).not.toMatch(/Expected|received/i);
+  });
+
+  it("soma a área da página carregada e informa o limite de 100", async () => {
+    renderHomeWithFetch([
+      propertyFixture(),
+      { ...propertyFixture(), id: "p2", name: "Sítio Vale", area_ha: 7.2 }
+    ]);
+
+    await waitFor(() => expect(screen.getByText("19,5 ha")).toBeTruthy());
+    expect(
+      screen.getAllByText(/da página carregada \(até 100\)/).length
+    ).toBeGreaterThan(0);
   });
 });

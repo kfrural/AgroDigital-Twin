@@ -376,7 +376,8 @@ export default function MapCanvas({
         <span className="muted">{currentPoints.length} vértices</span>
         <span className="muted">
           Propriedades no mapa:{" "}
-          <span data-testid="map-property-count">{properties.length}</span>
+          <span data-testid="map-property-count">{properties.length}</span>{" "}
+          da página carregada (até 100)
         </span>
         <span className="status">{editable ? "Edição de vértices ativa" : "Desenho de perímetro"}</span>
       </div>

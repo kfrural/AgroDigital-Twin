@@ -10,6 +10,10 @@ import { ApiError } from "@/lib/api";
 import { clearToken } from "@/lib/auth";
 import type { GeocodeResult } from "@/lib/geocode";
 
+const areaFormatter = new Intl.NumberFormat("pt-BR", {
+  maximumFractionDigits: 2
+});
+
 function hasConsecutiveDuplicatePoints(points: [number, number][]): boolean {
   return points.some(
     (point, index) =>
@@ -21,7 +25,7 @@ function hasConsecutiveDuplicatePoints(points: [number, number][]): boolean {
 
 export default function HomePage() {
   const [filters, setFilters] = useState<PropertyFilters>({});
-  const { properties, isLoading, error } = useProperties(filters);
+  const { properties, isLoading, error, refetch } = useProperties(filters);
   const createProperty = useCreateProperty();
   const [draftPoints, setDraftPoints] = useState<[number, number][]>([]);
   const [formError, setFormError] = useState<string | null>(null);
@@ -64,11 +68,17 @@ export default function HomePage() {
     }
   }, [unauthorized]);
 
+  const listingErrorMessage =
+    error instanceof ApiError && error.status === 0
+      ? error.message
+      : "Erro ao carregar propriedades.";
   const alertMessage = unauthorized
     ? "Sessão expirada. Faça login novamente."
-    : (formError ??
-      mutationError?.message ??
-      (error ? "Erro ao carregar propriedades." : null));
+    : (formError ?? mutationError?.message ?? (error ? listingErrorMessage : null));
+  const totalAreaHa = properties.reduce(
+    (total, property) => total + property.area_ha,
+    0
+  );
 
   return (
     <div className="page-grid">
@@ -97,8 +107,31 @@ export default function HomePage() {
                 <Link to="/login">Ir para login</Link>
               </>
             ) : null}
+            {error && !unauthorized ? (
+              <button
+                className="button"
+                type="button"
+                onClick={() => void refetch()}
+              >
+                Tentar novamente
+              </button>
+            ) : null}
           </div>
         ) : null}
+        <section className="card stack" aria-label="Resumo da listagem">
+          <h3>Resumo da listagem</h3>
+          <p className="muted">Contagem e área total da página carregada (até 100).</p>
+          <dl className="stack">
+            <div>
+              <dt>Propriedades carregadas</dt>
+              <dd className="mono">{properties.length}</dd>
+            </div>
+            <div>
+              <dt>Área total</dt>
+              <dd className="mono">{areaFormatter.format(totalAreaHa)} ha</dd>
+            </div>
+          </dl>
+        </section>
         <PropertyList
           properties={properties}
           filters={filters}

@@ -117,6 +117,21 @@ describe("cliente HTTP", () => {
     });
   });
 
+  it("traduz rejeição de fetch em ApiError com mensagem em português", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockRejectedValue(new Error("Failed to fetch"))
+    );
+
+    const error = await apiPost("/properties", {}).catch((reason: unknown) => reason);
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({
+      status: 0,
+      message: "Não foi possível conectar à API."
+    });
+  });
+
   it("limpa o token quando a API responde 401", async () => {
     setToken("token-expirado");
     vi.stubGlobal(

@@ -257,7 +257,12 @@ export default function PropertyPage() {
               >
                 Cancelar
               </button>
-              <button className="button danger" type="button" onClick={handleDelete}>
+              <button
+                className="button danger"
+                type="button"
+                onClick={handleDelete}
+                disabled={deleteProperty.isPending}
+              >
                 Confirmar exclusão
               </button>
             </div>
