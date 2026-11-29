@@ -7,6 +7,7 @@ import HomePage from "@/pages/HomePage";
 import LandingPage from "@/pages/LandingPage";
 import LoginPage from "@/pages/LoginPage";
 import PropertyPage from "@/pages/PropertyPage";
+import RecommendationsPage from "@/pages/RecommendationsPage";
 
 export default function App() {
   const { isAuthenticated } = useAuth();
@@ -18,6 +19,10 @@ export default function App() {
       <Route
         path="/propriedades/:id/elementos/:categoria"
         element={<ElementCategoryPage />}
+      />
+      <Route
+        path="/propriedades/:id/recomendacoes"
+        element={<RecommendationsPage />}
       />
     </Routes>
   );
