@@ -7,7 +7,16 @@ import maplibregl, {
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { GeocodeResult } from "@/lib/geocode";
-import { getMapStyle, INITIAL_CENTER, INITIAL_ZOOM } from "@/lib/mapConfig";
+import {
+  getMapStyle,
+  getSatelliteTileUrl,
+  INITIAL_CENTER,
+  INITIAL_ZOOM,
+  SATELLITE_ATTRIBUTION,
+  SATELLITE_LAYER_ID,
+  SATELLITE_SOURCE_ID,
+  type BaseLayerMode
+} from "@/lib/mapConfig";
 import type { GeoJsonGeometry, Property } from "@/types/api";
 
 export type MapCanvasProps = {
@@ -21,6 +30,26 @@ export type MapCanvasProps = {
 };
 
 const EMPTY_POINTS: [number, number][] = [];
+
+type BaseLayerState = {
+  id: string;
+  visibility: string;
+};
+
+function applyBaseLayerVisibility(
+  map: Map,
+  mode: BaseLayerMode,
+  baseLayers: BaseLayerState[]
+): void {
+  const satelliteVisible = mode === "satellite";
+  map.setLayoutProperty(SATELLITE_LAYER_ID, "visibility", satelliteVisible ? "visible" : "none");
+
+  baseLayers.forEach(({ id, visibility }) => {
+    if (map.getLayer(id)) {
+      map.setLayoutProperty(id, "visibility", satelliteVisible ? "none" : visibility);
+    }
+  });
+}
 
 const EMPTY_FEATURE_COLLECTION: GeoJSON.FeatureCollection = {
   type: "FeatureCollection",
@@ -134,6 +163,10 @@ export default function MapCanvas({
   const onPolygonChangeRef = useRef(onPolygonChange);
   const historyRef = useRef<[number, number][][]>([]);
   const initializedGeometryRef = useRef<GeoJsonGeometry | undefined>(undefined);
+  const baseLayersRef = useRef<BaseLayerState[]>([]);
+  const baseLayerModeRef = useRef<BaseLayerMode>("streets");
+  const mapLoadedRef = useRef(false);
+  const [baseLayer, setBaseLayer] = useState<BaseLayerMode>("streets");
   const [drawingEnabled, setDrawingEnabled] = useState(false);
 
   useEffect(() => {
@@ -203,6 +236,28 @@ export default function MapCanvas({
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
 
     map.on("load", () => {
+      const baseLayers = map.getStyle().layers.map((layer) => ({
+        id: layer.id,
+        visibility: layer.layout?.visibility ?? "visible"
+      }));
+      baseLayersRef.current = baseLayers;
+
+      map.addSource(SATELLITE_SOURCE_ID, {
+        type: "raster",
+        tiles: [getSatelliteTileUrl()],
+        tileSize: 256,
+        attribution: SATELLITE_ATTRIBUTION
+      });
+      map.addLayer(
+        {
+          id: SATELLITE_LAYER_ID,
+          type: "raster",
+          source: SATELLITE_SOURCE_ID,
+          layout: { visibility: "none" }
+        },
+        baseLayers[0]?.id
+      );
+
       map.addSource("properties", {
         type: "geojson",
         data: propertiesToFeatureCollection(propertiesRef.current)
@@ -242,6 +297,9 @@ export default function MapCanvas({
         filter: ["==", ["geometry-type"], "Point"],
         paint: { "circle-radius": 5, "circle-color": "#b86507" }
       });
+
+      mapLoadedRef.current = true;
+      applyBaseLayerVisibility(map, baseLayerModeRef.current, baseLayersRef.current);
     });
 
     mapRef.current = map;
@@ -263,6 +321,16 @@ export default function MapCanvas({
       source.setData(propertiesToFeatureCollection(properties));
     }
   }, [properties]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    baseLayerModeRef.current = baseLayer;
+    if (!map || !mapLoadedRef.current) {
+      return;
+    }
+
+    applyBaseLayerVisibility(map, baseLayer, baseLayersRef.current);
+  }, [baseLayer]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -363,6 +431,22 @@ export default function MapCanvas({
         </p>
       </div>
       <div className="map-toolbar">
+        <div className="basemap-control" role="group" aria-label="Base do mapa">
+          <button
+            type="button"
+            aria-pressed={baseLayer === "streets"}
+            onClick={() => setBaseLayer("streets")}
+          >
+            Ruas
+          </button>
+          <button
+            type="button"
+            aria-pressed={baseLayer === "satellite"}
+            onClick={() => setBaseLayer("satellite")}
+          >
+            Satélite
+          </button>
+        </div>
         <button
           className="button primary"
           type="button"

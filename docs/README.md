@@ -64,6 +64,8 @@
 - [Plano de gestão de propriedades](../docs/superpowers/plans/2026-11-28-gestao-propriedades.md)
 - [Design doc de refazer o frontend do zero](../docs/superpowers/specs/2026-11-28-frontend-do-zero-design.md)
 - [Plano de refazer o frontend do zero](../docs/superpowers/plans/2026-11-28-frontend-do-zero.md)
+- [Design doc da camada de satélite](../docs/superpowers/specs/2026-11-28-mapa-satelite-design.md)
+- [Plano da camada de satélite](../docs/superpowers/plans/2026-11-28-mapa-satelite.md)
 
 ## Projeto
 

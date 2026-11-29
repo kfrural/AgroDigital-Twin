@@ -40,6 +40,7 @@ O padrão `VITE_API_BASE_URL=/api/v1` mantém as chamadas na mesma origem do doc
 | `VITE_MAP_STYLE_URL` | vazio | Estilo MapLibre externo; sem valor, o mapa usa fallback raster OSM |
 | `VITE_MAP_API_KEY` | vazio | Chave substituída no estilo externo, quando aplicável |
 | `VITE_GEOCODER_URL` | `https://nominatim.openstreetmap.org/search` | Endpoint opcional da busca de localização |
+| `VITE_SATELLITE_TILE_URL` | URL pública da Esri | Fonte dos tiles da base de satélite |
 | `API_PROXY_TARGET` | `http://localhost:18100` | Destino do proxy `/api` do Vite dev server; não entra no build do Compose |
 
 Todas as variáveis `VITE_*` são incorporadas ao bundle público durante o build. Não informar nelas segredo, token de API nem chave real de mapa: qualquer valor presente no bundle pode ser lido pelo navegador. Use apenas valores públicos ou placeholders.
@@ -53,6 +54,10 @@ O login envia `username` e `password` como formulário para `POST /auth/token` e
 No cadastro e na edição de vértices, a geometria é enviada como `Polygon` em SRID 4326. Área em hectares e perímetro em metros são exibidos exatamente como calculados pela API, nunca recalculados no navegador. A exclusão é física, restrita ao `owner_id` e exige confirmação em duas etapas. Erros de carregamento, formulário e mutation são exibidos em um alerta por página, com opção de nova tentativa quando aplicável.
 
 `inferences` reais da API podem aparecer na ficha de detalhe com origem, data, método, confiança quando aplicável e estado de validação. São observações rastreáveis: não afirmam diagnóstico, produtividade, rutina sanitária nem regularização ambiental ou fundiária. Sugestões, alertas e camadas temáticas simuladas não aparecem na interface.
+
+## Base de satélite
+
+O controle `Ruas`/`Satélite` alterna a base do mapa sem recriar a instância do MapLibre nem alterar overlays. Por padrão, os tiles vêm da Esri; `VITE_SATELLITE_TILE_URL` permite trocar o provedor. A imagem é apenas uma camada de observação: não substitui conferência em campo nem diagnóstico.
 
 ## Busca de localização
 

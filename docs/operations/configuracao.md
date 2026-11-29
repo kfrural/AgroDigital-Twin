@@ -93,6 +93,7 @@ Decisão adotada para este scaffold: expor `POSTGRES_PORT` e `API_PORT` como var
 | `VITE_MAP_STYLE_URL` | vazio | Não | Estilo MapLibre externo; sem valor, o mapa usa fallback raster OSM |
 | `VITE_MAP_API_KEY` | vazio | Não | Chave substituída no estilo externo, quando aplicável |
 | `VITE_GEOCODER_URL` | `https://nominatim.openstreetmap.org/search` | Não | Endpoint da busca de localização |
+| `VITE_SATELLITE_TILE_URL` | URL pública da Esri | Não | Fonte dos tiles da base de satélite |
 | `API_PROXY_TARGET` | `http://localhost:18100` | Não | Destino do proxy `/api` do Vite dev server; não entra no build do Compose |
 
 `VITE_API_BASE_URL` mantém o cliente na mesma origem do HTML (`/api/v1`), evitando CORS: o nginx do Compose e o Vite dev server encaminham `/api` para a API. O dev server usa a porta `3002` com `strictPort: true` e lê `API_PROXY_TARGET`; o Compose passa apenas as variáveis `VITE_*` como build args do serviço `web`. `API_BASE_URL` e `CORS_ORIGINS` descritos acima configuram a API e não são a base usada pelo cliente.
@@ -153,6 +154,7 @@ VITE_API_BASE_URL=/api/v1
 VITE_MAP_STYLE_URL=
 VITE_MAP_API_KEY=
 VITE_GEOCODER_URL=https://nominatim.openstreetmap.org/search
+VITE_SATELLITE_TILE_URL=https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}
 
 # Variável do Vite dev server; não entra no build do Compose.
 API_PROXY_TARGET=http://localhost:18100
