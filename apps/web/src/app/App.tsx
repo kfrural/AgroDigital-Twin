@@ -1,5 +1,5 @@
 import { Route, Routes } from "react-router-dom";
-import AppShell from "@/components/AppShell";
+import AppShell from "@/app/AppShell";
 import HomePage from "@/pages/HomePage";
 import LoginPage from "@/pages/LoginPage";
 import PropertyPage from "@/pages/PropertyPage";

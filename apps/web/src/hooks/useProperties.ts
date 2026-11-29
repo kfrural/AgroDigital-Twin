@@ -1,30 +1,29 @@
 import { useQuery } from "@tanstack/react-query";
-import { z } from "zod";
 import { apiGet } from "@/lib/api";
-import type { Property } from "@/types/api";
+import { propertyListSchema, propertySchema } from "@/lib/schemas";
+import type { Property, PropertyFilters } from "@/types/api";
 
-const geometrySchema = z.object({
-  type: z.enum(["Polygon", "MultiPolygon", "Point", "LineString"]),
-  coordinates: z.array(z.unknown())
-});
+export type { PropertyFilters } from "@/types/api";
 
-const propertySchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  municipality: z.string(),
-  areaHa: z.number(),
-  activities: z.array(z.string()),
-  geometry: geometrySchema
-});
+export function parseProperty(value: unknown): Property {
+  return propertySchema.parse(value);
+}
 
-const propertiesSchema = z.array(propertySchema);
-
-export function useProperties() {
-  return useQuery<Property[]>({
-    queryKey: ["properties"],
+export function useProperties(filters: PropertyFilters = {}) {
+  const query = useQuery<Property[]>({
+    queryKey: ["properties", filters],
     queryFn: async () => {
-      const data = await apiGet<unknown>("/properties");
-      return propertiesSchema.parse(data) as Property[];
+      const searchParams = Object.entries(filters)
+        .filter(([, value]) => value !== undefined && value !== "")
+        .map(
+          ([key, value]) =>
+            `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`
+        );
+      searchParams.push("limit=100");
+      const data = await apiGet<unknown>(`/properties?${searchParams.join("&")}`);
+      return propertyListSchema.parse(data);
     }
   });
+
+  return { ...query, properties: query.data ?? [] };
 }

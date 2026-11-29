@@ -18,7 +18,7 @@ create_user() {
 exists="$(python3 -c 'import json, os, sys; users = json.load(sys.stdin); print("yes" if any(user.get("username") == os.environ["AIRFLOW_ADMIN_USERNAME"] for user in users) else "no")' <<<"$users_json")" || exit 1
 
 if [[ "$exists" == "yes" ]]; then
-  airflow users delete --username "$username" >/dev/null
+  exit 0
 fi
 
 create_user

@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from geoalchemy2.shape import from_shape, to_shape
 from shapely.geometry import mapping
 from sqlalchemy import select
@@ -19,8 +19,10 @@ from agrodigital.models import Property, TerritoryElement, User
 from agrodigital.routers.auth import get_current_user
 from agrodigital.schemas import (
     PropertyCreate,
+    PropertyGeometryUpdate,
     PropertyList,
     PropertyRead,
+    PropertyUpdate,
     TerritoryElementRead,
 )
 from agrodigital.services.classification import classify_fiscal_module
@@ -213,6 +215,7 @@ def create_property(
         size_class = classify_fiscal_module(area, fiscal_module_ha)
     property_ = Property(
         owner_id=current_user.id,
+        created_by=current_user.id,
         name=payload.name,
         geometry=from_shape(polygon, srid=4326),
         area_ha=Decimal(str(area)),
@@ -242,13 +245,26 @@ def create_property(
 
 @router.get("", response_model=PropertyList)
 def list_properties(
+    name: str | None = Query(default=None, max_length=160),
+    municipality: str | None = Query(default=None, max_length=120),
+    state: str | None = Query(default=None, pattern=r"^[A-Z]{2}$"),
+    size_class: str | None = Query(default=None, max_length=20),
+    limit: int = Query(default=100, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
     session: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> PropertyList:
+    statement = select(Property).where(Property.owner_id == current_user.id)
+    if name is not None:
+        statement = statement.where(Property.name.ilike(f"%{name}%"))
+    if municipality is not None:
+        statement = statement.where(Property.municipality.ilike(f"%{municipality}%"))
+    if state is not None:
+        statement = statement.where(Property.state == state)
+    if size_class is not None:
+        statement = statement.where(Property.size_class == size_class)
     properties = session.scalars(
-        select(Property)
-        .where(Property.owner_id == current_user.id)
-        .order_by(Property.created_at.desc())
+        statement.order_by(Property.created_at.desc()).limit(limit).offset(offset)
     ).all()
     return PropertyList(root=[_property_read(item) for item in properties])
 
@@ -261,3 +277,60 @@ def read_property(
 ) -> PropertyRead:
     property_ = get_owned_property(property_id, session, current_user)
     return _property_read(property_)
+
+
+@router.patch("/{property_id}", response_model=PropertyRead)
+def update_property(
+    property_id: UUID,
+    payload: PropertyUpdate,
+    session: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> PropertyRead:
+    property_ = get_owned_property(property_id, session, current_user)
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(property_, field, value)
+    property_.updated_by = current_user.id
+    session.commit()
+    session.refresh(property_)
+    return _property_read(property_)
+
+
+@router.put("/{property_id}/geometry", response_model=PropertyRead)
+def update_property_geometry(
+    property_id: UUID,
+    payload: PropertyGeometryUpdate,
+    session: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> PropertyRead:
+    property_ = get_owned_property(property_id, session, current_user)
+    try:
+        polygon = validate_polygon(payload.geometry)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=str(exc),
+        ) from exc
+    area = area_hectares(polygon)
+    property_.geometry = from_shape(polygon, srid=4326)
+    property_.area_ha = Decimal(str(area))
+    property_.perimeter_m = Decimal(str(perimeter_meters(polygon)))
+    if property_.fiscal_module_ha is not None:
+        property_.size_class = classify_fiscal_module(area, property_.fiscal_module_ha)
+    else:
+        property_.size_class = None
+    property_.updated_by = current_user.id
+    session.commit()
+    session.refresh(property_)
+    return _property_read(property_)
+
+
+@router.delete("/{property_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_property(
+    property_id: UUID,
+    session: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> Response:
+    property_ = get_owned_property(property_id, session, current_user)
+    session.delete(property_)
+    session.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

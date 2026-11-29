@@ -71,7 +71,9 @@ Evidências esperadas:
 - `airflow dags list`: DAGs `ingest_sentinel`, `update_climate` e `compute_indicators` aparecem registradas.
 - `airflow dags list-import-errors`: `No data found`.
 - `make airflow-smoke`: três execuções terminam com `state=success` e as saídas em `/opt/airflow/data` indicam origem simulada.
+- Após login no navegador, `make dev-down` seguido de `make dev-up` mantém a sessão autenticada; o usuário administrador é criado somente quando ausente.
 - Metadados do Airflow ficam em `agrodigital_airflow`, separados do banco aplicacional `agrodigital`.
+- Detalhes de login, DAGs, insumos simulados e rotação manual de senha em [Operação local do Airflow](../operations/airflow-local.md).
 
 ## Frontend
 

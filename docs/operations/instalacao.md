@@ -61,13 +61,13 @@ docker compose --env-file .env -f infra/docker-compose.yml exec -T api alembic u
 | `nginx` | Proxy local | `NGINX_HTTP_PORT=8080` |
 | `web` | Web React/MapLibre | `WEB_PORT=8081` |
 | `api` | FastAPI | `API_PORT=8000` |
-| `airflow-init` | Migração do metadata database e recriação do usuário administrador | sem porta HTTP |
+| `airflow-init` | Migração do metadata database e criação do usuário administrador quando ausente | sem porta HTTP |
 | `worker` | Scheduler do Airflow e pipelines | sem porta HTTP |
 | `airflow-webserver` | UI e API do Airflow | `AIRFLOW_PORT=8082` |
 | `db` | PostgreSQL + PostGIS | `POSTGRES_PORT=5432` |
 | `minio` | Armazenamento de objetos | `MINIO_API_PORT=9000` / `MINIO_CONSOLE_PORT=9001` |
 
-Os metadados do Airflow ficam no banco `agrodigital_airflow`, separado do banco aplicacional `agrodigital`.
+Os metadados do Airflow ficam no banco `agrodigital_airflow`, separado do banco aplicacional `agrodigital`. Para login, DAGs locais e verificação de sessão, ver [Operação local do Airflow](airflow-local.md).
 
 ## Dados iniciais
 

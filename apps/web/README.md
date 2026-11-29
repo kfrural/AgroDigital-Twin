@@ -1,6 +1,6 @@
 # AgroDigital Twin Web
 
-Scaffold frontend responsivo para o AgroDigital Twin.
+Interface web do AgroDigital Twin para entrar, localizar e conferir propriedades no mapa e manter metadados e perímetros atualizados. Não há dados simulados na home: propriedades e medidas vêm da API.
 
 ## Stack
 
@@ -14,26 +14,51 @@ Scaffold frontend responsivo para o AgroDigital Twin.
 
 ## Scripts
 
-- `npm run dev` (servidor em `http://localhost:3002`)
+- `npm run dev` — Vite dev server em `http://localhost:3002`, com `strictPort: true`
 - `npm run build`
-- `npm run test`
+- `npm test`
 - `npm run lint`
 - `npm run typecheck`
 
+O dev server encaminha `/api` para `API_PROXY_TARGET`, cujo padrão é `http://localhost:18100`. A aplicação servida pelo Compose não usa esse dev server: `make dev-up` constrói o bundle e o serve em nginx. Alterações no código exigem rebuild da imagem; não há hot reload no Compose.
+
+## Como a aplicação é servida
+
+| Forma | Endereço | Comportamento |
+|---|---|---|
+| `npm run dev` | `http://localhost:3002` | Vite com proxy `/api` para a API local |
+| `make dev-up` | `http://localhost:8081` | Build real da web em nginx, com fallback de SPA |
+| `make dev-up` | `http://localhost:8080` | Build real da web através do proxy nginx |
+
+O padrão `VITE_API_BASE_URL=/api/v1` mantém as chamadas na mesma origem do documento HTML: o nginx do Compose e o Vite dev server encaminham `/api` para a API. Assim não é necessário CORS para o uso local da interface.
+
 ## Variáveis de ambiente
 
-- `VITE_API_BASE_URL`
-- `VITE_MAP_STYLE_URL`
-- `VITE_MAP_API_KEY`
-- `VITE_GEOCODER_URL`
-- `VITE_SATELLITE_TILE_URL`
+| Variável | Padrão | Uso |
+|---|---|---|
+| `VITE_API_BASE_URL` | `/api/v1` | Base da API no cliente; o Compose passa o valor como build arg |
+| `VITE_MAP_STYLE_URL` | vazio | Estilo MapLibre externo; sem valor, o mapa usa fallback raster OSM |
+| `VITE_MAP_API_KEY` | vazio | Chave substituída no estilo externo, quando aplicável |
+| `VITE_GEOCODER_URL` | `https://nominatim.openstreetmap.org/search` | Endpoint opcional da busca de localização |
+| `VITE_SATELLITE_TILE_URL` | URL pública da Esri | Fonte dos tiles da base de satélite |
+| `API_PROXY_TARGET` | `http://localhost:18100` | Destino do proxy `/api` do Vite dev server; não entra no build do Compose |
 
-O mapa usa `VITE_MAP_STYLE_URL` quando definido. Sem chave de mapa, aplica um estilo de fallback sem dependência de segredo.
+Todas as variáveis `VITE_*` são incorporadas ao bundle público durante o build. Não informar nelas segredo, token de API nem chave real de mapa: qualquer valor presente no bundle pode ser lido pelo navegador. Use apenas valores públicos ou placeholders.
+
+## Autenticação e propriedades
+
+O login envia `username` e `password` como formulário para `POST /auth/token` e guarda o `access_token` em `sessionStorage` sob `agrodigital.token`. As chamadas autenticadas usam `Authorization: Bearer <token>`. Em resposta `401`, o token é removido e a interface oferece caminho para `/login`. Não há cadastro de usuário na interface: os usuários vêm da API ou do seed, e credenciais de exemplo em documentação são apenas placeholders.
+
+`GET /properties` responde um array simples, com filtros `name`, `municipality`, `state` e `size_class`. A UI fixa `limit=100` e não expõe `offset`; contagem e área total exibidas correspondem à página carregada e não ao acervo completo. O detalhe é carregado por id, `PATCH` atualiza metadados e `PUT /properties/{id}/geometry` atualiza o perímetro.
+
+No cadastro e na edição de vértices, a geometria é enviada como `Polygon` em SRID 4326. Área em hectares e perímetro em metros são exibidos exatamente como calculados pela API, nunca recalculados no navegador. A exclusão é física, restrita ao `owner_id` e exige confirmação em duas etapas. Erros de carregamento, formulário e mutation são exibidos em um alerta por página, com opção de nova tentativa quando aplicável.
+
+`inferences` reais da API podem aparecer na ficha de detalhe com origem, data, método, confiança quando aplicável e estado de validação. São observações rastreáveis: não afirmam diagnóstico, produtividade, rutina sanitária nem regularização ambiental ou fundiária. Sugestões, alertas e camadas temáticas simuladas não aparecem na interface.
 
 ## Base de satélite
 
-O controle `Ruas`/`Satélite` alterna a base do mapa sem recriar a instância do MapLibre. Por padrão, as imagens vêm da Esri; `VITE_SATELLITE_TILE_URL` permite trocar o provedor. A imagem é apenas uma camada de observação: não substitui validação em campo nem diagnóstico.
+O controle `Ruas`/`Satélite` alterna a base do mapa sem recriar a instância do MapLibre nem alterar overlays. Por padrão, os tiles vêm da Esri; `VITE_SATELLITE_TILE_URL` permite trocar o provedor. A imagem é apenas uma camada de observação: não substitui conferência em campo nem diagnóstico.
 
 ## Busca de localização
 
-A busca usa o Nominatim do OpenStreetMap, limitada ao Brasil e ao idioma português. A consulta acontece apenas ao enviar o formulário, com intervalo mínimo de um segundo. O endpoint pode ser trocado por `VITE_GEOCODER_URL`. Os resultados servem apenas para navegar no mapa: não definem o perímetro nem substituem a validação do produtor.
+A busca usa o Nominatim do OpenStreetMap por padrão, limitada ao Brasil e ao idioma português. A consulta acontece apenas ao enviar o formulário, com intervalo mínimo de um segundo, e a fonte é identificada na interface. `VITE_GEOCODER_URL` permite trocar o endpoint. Os resultados servem apenas para navegar no mapa: não definem o perímetro nem substituem a conferência do produtor.

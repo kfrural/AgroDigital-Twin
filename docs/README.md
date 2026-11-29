@@ -27,6 +27,7 @@
 
 - [Instalação local](operations/instalacao.md)
 - [Configuração](operations/configuracao.md)
+- [Operação local do Airflow](operations/airflow-local.md)
 - [Execução local e testes](operations/execucao-e-testes.md)
 - [Deploy](operations/deploy.md)
 - [Monitoramento](operations/monitoramento.md)
@@ -59,6 +60,10 @@
 - [Design doc de login local do Airflow](../docs/superpowers/specs/2026-11-28-airflow-login-local-design.md)
 - [Design doc de busca de localização](../docs/superpowers/specs/2026-11-28-busca-localizacao-design.md)
 - [Plano de busca de localização](../docs/superpowers/plans/2026-11-28-busca-localizacao.md)
+- [Design doc de gestão de propriedades](../docs/superpowers/specs/2026-11-28-gestao-propriedades-design.md)
+- [Plano de gestão de propriedades](../docs/superpowers/plans/2026-11-28-gestao-propriedades.md)
+- [Design doc de refazer o frontend do zero](../docs/superpowers/specs/2026-11-28-frontend-do-zero-design.md)
+- [Plano de refazer o frontend do zero](../docs/superpowers/plans/2026-11-28-frontend-do-zero.md)
 - [Design doc da camada de satélite](../docs/superpowers/specs/2026-11-28-mapa-satelite-design.md)
 - [Plano da camada de satélite](../docs/superpowers/plans/2026-11-28-mapa-satelite.md)
 
