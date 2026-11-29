@@ -221,7 +221,7 @@ Resultados observados na verificação da AGD-053:
 - Vitest: `11` arquivos e `68` testes aprovados, com avisos do React Router sobre future flags;
 - build concluído com `113` módulos transformados, chunk JS de `1.097,40 kB` (`307,27 kB` gzip) e aviso de chunk maior que 500 kB.
 
-A suíte não é livre de avisos: permanecem os avisos do React Router sobre `v7_startTransition` e `v7_relativeSplatPath`, o aviso de chunk acima de 500 kB e os avisos do `npm audit` na instalação das dependências. Nenhum invalida os comandos, mas todos devem ser acompanhados. Execute os quatro comandos em sequência: em uma execução com verificações rodando em paralelo, um teste de arraste de vértice falhou por não encontrar o marcador no tempo esperado; a reexecução isolada e a execução sequencial passaram.
+A suíte não é livre de avisos: permanecem os avisos do React Router sobre `v7_startTransition` e `v7_relativeSplatPath`, o aviso de chunk acima de 500 kB e os avisos do `npm audit` na instalação das dependências. Nenhum invalida os comandos, mas todos devem ser acompanhados. Na verificação inicial, uma execução com comandos em paralelo falhou no teste de arraste de vértice: o texto da propriedade aparece antes de o efeito do `MapCanvas` criar os marcadores, e o teste lia o marcador de forma síncrona. O diagnóstico foi corrigido no próprio teste com `waitFor` condicional pelo marcador do `MapCanvas` (commit `a0c6ec7`). Depois da correção, o teste passou em execuções direcionadas repetidas, na suíte completa sequencial e na suíte completa sob a mesma carga paralela que gerou a falha.
 
 A barra de localização consulta o Nominatim do OpenStreetMap diretamente do navegador, limitada ao Brasil. A consulta ocorre somente ao enviar o formulário, nunca por digitação automática, e respeita o intervalo mínimo de um segundo. `VITE_GEOCODER_URL` permite trocar o endpoint. A dependência externa é mockada nos testes; para usar a busca na aplicação é necessário acesso à rede. O resultado apenas centraliza o mapa e não altera o perímetro.
 
@@ -270,6 +270,16 @@ Executada em 29/11/2026 no worktree `/tmp/opencode/AgroDigital-Twin/feature/AGD-
 | `git diff --check` | sem saída (saída 0) |
 
 A integração com PostGIS real não foi reexecutada nesta task; o resultado histórico da AGD-051 permanece registrado acima.
+
+Após o commit `a0c6ec7`, o teste de arraste de vértice passou a aguardar, com `waitFor`, a existência do marcador criado pelo efeito do `MapCanvas` antes de manipulá-lo. A verificação adicional foi:
+
+| Comando | Saída observada |
+|---|---|
+| `npm --prefix apps/web test -- --run src/pages/PropertyPage.test.tsx` (3 execuções) | `Test Files  1 passed (1)`; `Tests  20 passed (20)` em cada execução |
+| `npm --prefix apps/web test -- --run` | `Test Files  11 passed (11)`; `Tests  68 passed (68)` |
+| `npm --prefix apps/web test -- --run` em paralelo com lint, typecheck, build e verificações Python | `Test Files  11 passed (11)`; `Tests  68 passed (68)` |
+
+A falha intermitente está, portanto, corrigida e verificada; os avisos de React Router, chunk acima de 500 kB e `npm audit` permanecem conforme registrado na seção frontend.
 
 ### Fluxo AGD-051 documentado
 
