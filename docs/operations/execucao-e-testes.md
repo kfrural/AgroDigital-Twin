@@ -296,7 +296,7 @@ Limitações registradas:
 - Inferências são observações rastreáveis, não diagnóstico, produtividade ou regularização ambiental/fundiária; dados territoriais e climáticos de referência podem ser simulados e devem estar identificados como tal.
 - A alternância de mapa com satélite (AGD-050) está no PR #51, em `Revisão`, e não integra esta branch.
 - A gestão de propriedades (AGD-051) foi mesclada pelo PR #53; o cartão da issue #52 está em `Concluído`.
-- A documentação e as verificações do Airflow local (AGD-052, issue #54) estão em andamento na branch `fix/AGD-052-airflow-sessao`.
+- A documentação e as verificações do Airflow local (AGD-052, issue #54) foram mescladas pelo PR #58; a sessão administrativa é preservada entre restarts do Compose.
 - A reconstrução do frontend (AGD-053, issue #55) foi mesclada pelos PRs #56 e #57; o cartão da issue #55 está em `Concluído`.
 
 ## O que já foi implementado
