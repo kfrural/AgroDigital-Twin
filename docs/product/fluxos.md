@@ -61,6 +61,8 @@ Selecionar categoria
 - Recursos hídricos: nascentes, poços, açudes, reservatórios, rios, córregos, canais, bebedouros.
 - Ambientais: vegetação nativa, recuperação, APP cadastrada, Reserva Legal informada, restrições.
 
+Na AGD-054, a interface fixa quatro categorias para o inventário inicial: `casa` e `curral` com `Point`, `lago` e `lavoura` com `Polygon`. As categorias são persistidas no campo `category` de `TerritoryElement`, sem nova tabela.
+
 ## 4. Monitoramento e alerta (pós-MVP / base no MVP)
 
 ```text
