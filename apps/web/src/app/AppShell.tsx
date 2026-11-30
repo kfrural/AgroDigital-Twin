@@ -17,9 +17,11 @@ export default function AppShell({ children }: PropsWithChildren) {
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <Link to="/" className="brand">
-          AgroDigital Twin
-        </Link>
+        <div className="sidebar-brand">
+          <Link to="/" className="brand">
+            AgroDigital Twin
+          </Link>
+        </div>
         <nav className="nav" aria-label="Principal">
           <NavLink to="/" end className={({ isActive }) => (isActive ? "active" : "")}>
             Propriedades
