@@ -70,6 +70,7 @@
 - [Plano da experiência completa](../docs/superpowers/plans/2026-11-29-experiencia-produto.md)
 - [Design doc de identidade, jornada pública e cadastro](../docs/superpowers/specs/2026-11-30-identidade-e-cadastro-design.md)
 - [Plano de identidade, jornada pública e cadastro](../docs/superpowers/plans/2026-11-30-identidade-e-cadastro.md)
+- [Design doc de responsividade e acabamento visual](../docs/superpowers/specs/2026-11-30-responsividade-e-acabamento-design.md)
 
 ## Projeto
 
