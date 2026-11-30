@@ -106,6 +106,17 @@ describe("RecommendationsPage", () => {
     expect(screen.getByText("Pendente")).toBeTruthy();
   });
 
+  it("mantém a rastreabilidade em uma lista de definições", async () => {
+    const { container } = renderPage(createFetchMock([alertFixture()]));
+    await screen.findByText("Verificar área observada");
+
+    const metadata = container.querySelector(".element-card dl.element-meta");
+    expect(metadata).toBeTruthy();
+    expect(
+      Array.from(metadata?.querySelectorAll("dt") ?? []).map((item) => item.textContent)
+    ).toEqual(["Origem", "Data da observação", "Método", "Confiança", "Validação"]);
+  });
+
   it("mostra indicador como observação com origem, período, método e validação", async () => {
     const fetchMock = createFetchMock([], [indicatorFixture()]);
     renderPage(fetchMock);

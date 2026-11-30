@@ -570,6 +570,14 @@ export default function MapCanvas({
             Satélite
           </button>
         </div>
+        <div className="basemap-control" role="group" aria-label="Nível de zoom">
+          <button type="button" aria-label="Aproximar mapa" onClick={() => mapRef.current?.zoomIn()}>
+            +
+          </button>
+          <button type="button" aria-label="Afastar mapa" onClick={() => mapRef.current?.zoomOut()}>
+            −
+          </button>
+        </div>
         <button
           className="button primary"
           type="button"
@@ -590,7 +598,7 @@ export default function MapCanvas({
           <span data-testid="map-property-count">{properties.length}</span>{" "}
           da página carregada (até 100)
         </span>
-        <span className="status">
+        <span className="status map-status">
           {selectionMode
             ? "Seleção de elemento ativa"
             : editable
