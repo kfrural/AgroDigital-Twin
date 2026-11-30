@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GeocodeResult } from "@/lib/geocode";
@@ -31,6 +31,8 @@ const maplibreMock = vi.hoisted(() => ({
   })),
   setLayoutProperty: vi.fn(),
   flyTo: vi.fn(),
+  zoomIn: vi.fn(),
+  zoomOut: vi.fn(),
   mapRemove: vi.fn()
 }));
 
@@ -67,6 +69,8 @@ vi.mock("maplibre-gl", () => ({
       remove = maplibreMock.mapRemove;
       off() {}
       flyTo = maplibreMock.flyTo;
+      zoomIn = maplibreMock.zoomIn;
+      zoomOut = maplibreMock.zoomOut;
       setLayoutProperty = maplibreMock.setLayoutProperty;
     },
     NavigationControl: class {},
@@ -208,6 +212,17 @@ afterEach(() => {
 });
 
 describe("MapCanvas", () => {
+  it("oferece zoom com nomes acessíveis", () => {
+    render(<MapCanvas properties={[]} />);
+
+    const zoom = screen.getByRole("group", { name: "Nível de zoom" });
+    fireEvent.click(within(zoom).getByRole("button", { name: "Aproximar mapa" }));
+    fireEvent.click(within(zoom).getByRole("button", { name: "Afastar mapa" }));
+
+    expect(maplibreMock.zoomIn).toHaveBeenCalledTimes(1);
+    expect(maplibreMock.zoomOut).toHaveBeenCalledTimes(1);
+  });
+
   it("conta as propriedades e publica a mesma lista como GeoJSON", () => {
     const property = propertyFixture();
     render(

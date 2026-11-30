@@ -101,7 +101,7 @@ export default function DashboardPage() {
             focusLocation={focusLocation}
           />
         </div>
-        <div className="stack">
+        <aside className="stack dashboard-panel" aria-label="Ficha da propriedade">
           <PropertyForm
             perimeterPoints={draftPoints.length}
             submitLabel="Cadastrar propriedade"
@@ -146,7 +146,7 @@ export default function DashboardPage() {
             filters={filters}
             onFilterChange={setFilters}
           />
-        </div>
+        </aside>
       </div>
     </>
   );

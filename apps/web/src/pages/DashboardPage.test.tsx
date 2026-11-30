@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Property } from "@/types/api";
@@ -98,6 +98,15 @@ afterEach(() => {
 });
 
 describe("DashboardPage", () => {
+  it("organiza mapa e ficha em regiões distintas", async () => {
+    renderDashboard([propertyFixture()]);
+
+    const panel = screen.getByRole("complementary", { name: "Ficha da propriedade" });
+    expect(within(panel).getByText("Resumo da listagem")).toBeTruthy();
+    expect(within(panel).getByRole("button", { name: "Cadastrar propriedade" })).toBeTruthy();
+    expect(await screen.findByText("Fazenda Serra")).toBeTruthy();
+  });
+
   it("mostra o mapa e a propriedade carregada", async () => {
     renderDashboard([propertyFixture()]);
 
