@@ -9,7 +9,7 @@ export default function PublicShell({ children }: PropsWithChildren) {
           AgroDigital Twin
         </Link>
         <nav className="public-nav" aria-label="Acesso">
-          <a href="#como-funciona">Como funciona</a>
+          <Link to="/#como-funciona">Como funciona</Link>
           <Link to="/login">Entrar</Link>
           <Link to="/cadastro" className="public-nav__register">
             Criar conta

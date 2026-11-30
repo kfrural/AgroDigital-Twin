@@ -58,9 +58,10 @@ A opção 1 foi escolhida porque atende ao pedido sem alterar o que já funciona
 
 - Decisão adotada para este scaffold: a landing continua em `/` para visitantes sem token; `/cadastro` é pública e `/login` permanece como entrada para quem já tem conta.
 - Decisão adotada para este scaffold: após criar conta, o usuário é levado a `/login?registered=1`, onde vê uma confirmação curta; o login continua gerando a sessão em `sessionStorage`.
-- Decisão adotada para este scaffold: não há fotos de banco de imagens, MapLibre nem requisição de tiles nas páginas públicas; a identidade visual usa somente SVG inline autoral.
+- Decisão adotada para este scaffold: não há fotos de banco de imagens, MapLibre nem requisição de tiles nas páginas públicas; a ilustração é SVG inline autoral e o ciclo é uma lista semântica com traço decorativo em CSS.
 - Decisão adotada para este scaffold: a validação do formulário de cadastro usa Zod, já presente no projeto; nenhuma dependência nova é adicionada.
 - Decisão adotada para este scaffold: a seção “Como funciona” apresenta o ciclo previsto pela proposta, com etapas disponíveis no MVP marcadas como `nesta fase` e etapas futuras marcadas como `planejado`; os sete passos formam um traço de campo, não cartões decorativos idênticos.
+- Decisão adotada para este scaffold: após revisão, o traço do ciclo é uma lista ordenada semântica com traço decorativo em CSS, não um SVG escalado, para manter texto selecionável, legível em 360 px e com os estados incluídos no nome acessível.
 - Decisão adotada para este scaffold: a ajuda inline do cadastro informa apenas que nome, e-mail e senha são usados para criar a conta e acessar as próprias propriedades, que ficam privadas por padrão; sem link, consentimento, política de privacidade ou afirmação legal nova.
 - Decisão adotada para este scaffold: as fontes continuam sendo carregadas pelos pacotes npm já instalados; o rodapé registra `Tipografia IBM Plex (SIL OFL)` como atribuição, sem incluir arquivos de fonte no repositório.
 - Decisão adotada para este scaffold: o documento `docs/architecture/api.md` será ajustado ao contrato real de `register`, sem alterar a API.
@@ -113,7 +114,7 @@ O cabeçalho público mostra marca, `Como funciona`, `Entrar` e `Criar conta`. O
 ### Elementos visuais
 
 - `SurveySheet.tsx`: manter o SVG autoral, ampliar grade, curvas de nível, etiquetas de coordenada, legenda e escala; sem imagem externa.
-- Novo `ProcessTrail.tsx`: SVG autoral com sete marcos do ciclo, texto curto e rótulo `nesta fase` ou `planejado`; o único movimento de entrada permanece na folha de levantamento.
+- Novo `ProcessTrail.tsx`: lista ordenada semântica com sete marcos do ciclo, traço decorativo em CSS, texto curto e rótulo `nesta fase` ou `planejado`; o único movimento de entrada permanece na folha de levantamento.
 - Novo `RegisterPage.tsx`: formulário alinhado ao layout do login, com a ajuda `Usamos nome, e-mail e senha para criar sua conta e acessar suas propriedades, que ficam privadas por padrão.`, validação de e-mail e senha, e erro `409` em linguagem simples.
 - `LoginPage.tsx`: mensagem de conta criada quando `registered=1`, mantendo o formulário atual.
 - `PublicShell.tsx`: navegação pública com âncora para “Como funciona” e link para cadastro.

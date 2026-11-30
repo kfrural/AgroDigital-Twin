@@ -29,6 +29,10 @@
 - Falha de rede no cadastro: precisa mostrar `Não foi possível conectar à API.` sem criar conta local; teste em Task 1.
 - Visitante sem token: `/` e `/cadastro` precisam usar a casca pública e não exigir autenticação; teste em Task 5.
 - Etapas `planejado` na landing: precisam estar rotuladas para não sugerir disponibilidade atual; teste em Task 2 e Task 3.
+- Validação nativa não pode substituir as mensagens Zod em pt-BR; teste em Task 8.
+- O ciclo precisa ser legível em 360 px e os estados precisam constar no nome acessível; teste em Task 8.
+- `Como funciona` a partir de `/login` ou `/cadastro` precisa voltar à landing e rolar até a seção; teste em Task 8.
+- Cadastro fora do contrato `201` precisa falhar; teste em Task 8.
 
 ---
 
@@ -529,4 +533,47 @@ Abrir `/` e `/cadastro` em viewport desktop e estreita. Confirmar que a folha de
 ```bash
 git add apps/web/README.md apps/web/src/App.test.tsx apps/web/src/app/App.tsx apps/web/src/app/PublicShell.tsx apps/web/src/components/ProcessTrail.test.tsx apps/web/src/components/ProcessTrail.tsx apps/web/src/components/SurveySheet.test.tsx apps/web/src/components/SurveySheet.tsx apps/web/src/lib/auth.test.ts apps/web/src/lib/auth.ts apps/web/src/pages/LandingPage.test.tsx apps/web/src/pages/LandingPage.tsx apps/web/src/pages/LoginPage.test.tsx apps/web/src/pages/LoginPage.tsx apps/web/src/pages/RegisterPage.test.tsx apps/web/src/pages/RegisterPage.tsx apps/web/src/styles/app.css docs/README.md docs/architecture/api.md docs/project/issues.csv docs/superpowers/plans/2026-11-30-identidade-e-cadastro.md docs/superpowers/specs/2026-11-30-identidade-e-cadastro-design.md
 git commit -m "feat(web): elevar identidade e cadastro" -m "Refs: AGD-055"
+```
+
+---
+
+### Task 8: Correções da revisão pós-commit
+
+**Files:**
+- Modify: `apps/web/src/lib/auth.ts`, `apps/web/src/lib/auth.test.ts`
+- Modify: `apps/web/src/pages/RegisterPage.tsx`, `apps/web/src/pages/RegisterPage.test.tsx`
+- Modify: `apps/web/src/components/ProcessTrail.tsx`, `apps/web/src/components/ProcessTrail.test.tsx`
+- Modify: `apps/web/src/app/PublicShell.tsx`, `apps/web/src/pages/LandingPage.tsx`, `apps/web/src/pages/LandingPage.test.tsx`, `apps/web/src/App.test.tsx`
+- Modify: `apps/web/src/styles/app.css`
+- Modify: `docs/architecture/api.md`, `docs/operations/execucao-e-testes.md`, `docs/superpowers/specs/2026-11-30-identidade-e-cadastro-design.md`, `docs/superpowers/plans/2026-11-30-identidade-e-cadastro.md`
+
+- [x] **Step 1: Fazer o formulário usar apenas as mensagens Zod**
+
+Em `RegisterPage.tsx`, acrescentar `noValidate` ao `<form>` e corrigir as mensagens de limite máximo para `O nome não pode passar de 120 caracteres.` e `A senha não pode passar de 128 caracteres.`. Testes de nome vazio, e-mail inválido e limites máximos em `RegisterPage.test.tsx`.
+
+- [x] **Step 2: Exigir o contrato real de cadastro**
+
+Em `auth.ts`, aceitar somente `response.status === 201` como sucesso. Teste de resposta `200` em `auth.test.ts`.
+
+- [x] **Step 3: Tornar o ciclo responsivo e acessível**
+
+Substituir o SVG do `ProcessTrail.tsx` por lista ordenada semântica com estados no nome acessível. Ajustar `app.css` para traço horizontal no desktop, vertical em telas estreitas e cor `--soil` nos estados. Remover regras mortas `.landing-steps` e `.landing-step*`. Teste de lista com 7 itens em `ProcessTrail.test.tsx`.
+
+- [x] **Step 4: Corrigir a âncora pública**
+
+Em `PublicShell.tsx`, trocar `<a href="#como-funciona">` por `<Link to="/#como-funciona">`. Em `LandingPage.tsx`, rolar até `#como-funciona` quando a rota chegar com esse hash. Teste de `href` em `App.test.tsx` e de rolagem em `LandingPage.test.tsx`.
+
+- [x] **Step 5: Corrigir documentação desatualizada**
+
+Em `docs/operations/execucao-e-testes.md`, substituir a afirmação de que a interface não cadastra usuários pela descrição de `/cadastro` e `POST /api/v1/auth/register`. Em `docs/architecture/api.md`, registrar que o e-mail é normalizado para minúsculas. Registrar no design doc a decisão de usar lista semântica no ciclo e no plano os novos pontos de revisão.
+
+- [x] **Step 6: Repetir a verificação completa**
+
+Rodar os testes focados da Task 8 e, em seguida, lint, typecheck, test e build do frontend, além de lint, typecheck, test da API e `docker compose config -q`. Expected: todos PASS.
+
+- [x] **Step 7: Commit**
+
+```bash
+git add apps/web/src/App.test.tsx apps/web/src/app/PublicShell.tsx apps/web/src/components/ProcessTrail.test.tsx apps/web/src/components/ProcessTrail.tsx apps/web/src/lib/auth.test.ts apps/web/src/lib/auth.ts apps/web/src/pages/LandingPage.test.tsx apps/web/src/pages/LandingPage.tsx apps/web/src/pages/RegisterPage.test.tsx apps/web/src/pages/RegisterPage.tsx apps/web/src/styles/app.css docs/architecture/api.md docs/operations/execucao-e-testes.md docs/superpowers/plans/2026-11-30-identidade-e-cadastro.md docs/superpowers/specs/2026-11-30-identidade-e-cadastro-design.md
+git commit -m "fix(web): corrigir revisão da jornada pública" -m "Refs: AGD-055"
 ```

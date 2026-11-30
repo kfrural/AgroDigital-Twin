@@ -1,11 +1,22 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import LandingPage from "./LandingPage";
 
-function renderLandingPage() {
+let originalScrollIntoView: typeof Element.prototype.scrollIntoView;
+
+beforeEach(() => {
+  originalScrollIntoView = Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView = vi.fn();
+});
+
+afterEach(() => {
+  Element.prototype.scrollIntoView = originalScrollIntoView;
+});
+
+function renderLandingPage(initialEntry = "/") {
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[initialEntry]}>
       <LandingPage />
     </MemoryRouter>
   );
@@ -45,5 +56,11 @@ describe("LandingPage", () => {
     expect(
       screen.getByText(/não substituem diagnóstico/i)
     ).toBeTruthy();
+  });
+
+  it("rola até Como funciona quando a rota chega com a âncora", () => {
+    renderLandingPage("/#como-funciona");
+
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
   });
 });

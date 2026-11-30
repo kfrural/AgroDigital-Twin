@@ -2,79 +2,55 @@ const steps = [
   {
     label: "Delimitação",
     state: "nesta fase",
-    lines: ["Desenhe o perímetro e veja", "área e perímetro calculados."],
-    x: 20
+    phrase: "Desenhe o perímetro e veja área e perímetro calculados."
   },
   {
     label: "Interpretação",
     state: "planejado",
-    lines: ["Reconhecer referências e", "elementos a partir de bases e imagens."],
-    x: 180
+    phrase: "Reconhecer referências e elementos a partir de bases e imagens."
   },
   {
     label: "Validação",
     state: "nesta fase",
-    lines: ["Registre e confirme casa,", "lago, lavoura e curral."],
-    x: 340
+    phrase: "Registre e confirme casa, lago, lavoura e curral."
   },
   {
     label: "Enriquecimento",
     state: "planejado",
-    lines: ["Acrescentar dados de", "referência com origem e data."],
-    x: 500
+    phrase: "Acrescentar dados de referência com origem e data."
   },
   {
     label: "Monitoramento",
     state: "planejado",
-    lines: ["Acompanhar séries temporais", "e indicadores observados."],
-    x: 660
+    phrase: "Acompanhar séries temporais e indicadores observados."
   },
   {
     label: "Análise",
     state: "planejado",
-    lines: ["Comparar mudanças e pontos", "de atenção no território."],
-    x: 820
+    phrase: "Comparar mudanças e pontos de atenção no território."
   },
   {
     label: "Apoio à decisão",
     state: "nesta fase",
-    lines: ["Veja sugestões rastreáveis", "para verificar em campo."],
-    x: 980
+    phrase: "Veja sugestões rastreáveis para verificar em campo."
   }
 ];
 
 export default function ProcessTrail() {
+  const accessibleName = `Ciclo previsto: ${steps
+    .map((step) => `${step.label} ${step.state}`)
+    .join("; ")}`;
+
   return (
-    <svg
-      className="process-trail"
-      viewBox="0 0 1120 220"
-      role="img"
-      aria-label="Ciclo previsto: delimitação, interpretação, validação, enriquecimento, monitoramento, análise e apoio à decisão"
-    >
-      <title>
-        Ciclo previsto: delimitação, interpretação, validação, enriquecimento,
-        monitoramento, análise e apoio à decisão
-      </title>
-      <path className="process-trail__path" d="M45 74H1085" />
+    <ol className="process-trail" aria-label={accessibleName}>
       {steps.map((step) => (
-        <g className="process-trail__step" key={step.label}>
-          <circle className="process-trail__dot" cx={step.x + 26} cy="74" r="9" />
-          <text className="process-trail__label" x={step.x} y="122">
-            {step.label}
-          </text>
-          <text className="process-trail__phrase" x={step.x} y="146">
-            <tspan x={step.x} dy="0">
-              {step.lines[0]}
-            </tspan>
-            <tspan x={step.x} dy="14">
-              {step.lines[1]}
-            </tspan>
-          </text>
-          <text className="process-trail__state" x={step.x} y="192">
-            {step.state}
-          </text>
-        </g>
+        <li className="process-trail__step" key={step.label}>
+          <span className="process-trail__dot" aria-hidden="true" />
+          <span className="process-trail__label">{step.label}</span>
+          <span className="process-trail__phrase">{step.phrase}</span>
+          <span className="process-trail__state">{step.state}</span>
+        </li>
       ))}
-    </svg>
+    </ol>
   );
 }

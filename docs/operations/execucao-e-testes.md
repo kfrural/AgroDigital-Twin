@@ -111,7 +111,7 @@ Endereços padrão de `.env.example`:
 
 Substitua as portas pelos valores definidos em `.env` quando houver override. Neste host: health da API em `http://localhost:18100/health` e banco em `localhost:15432`.
 
-`make dev-up` serve a aplicação React reconstruída, não o HTML placeholder: em `8081` o build estático vem do serviço `web` e em `8080` o mesmo build passa pelo proxy nginx. O cliente chama `/api/v1` na mesma origem, sem CORS. O dev server em `3002` é uma opção separada, com proxy `/api` para `API_PROXY_TARGET` (padrão `http://localhost:18100`) e `strictPort: true`. Como o Compose entrega um build estático, mudanças no código exigem rebuild da imagem `web`. Não há dados simulados na home: propriedades e medidas vêm da API; usuários precisam existir via API ou seed, pois a interface não cadastra usuários.
+`make dev-up` serve a aplicação React reconstruída, não o HTML placeholder: em `8081` o build estático vem do serviço `web` e em `8080` o mesmo build passa pelo proxy nginx. O cliente chama `/api/v1` na mesma origem, sem CORS. O dev server em `3002` é uma opção separada, com proxy `/api` para `API_PROXY_TARGET` (padrão `http://localhost:18100`) e `strictPort: true`. Como o Compose entrega um build estático, mudanças no código exigem rebuild da imagem `web`. Não há dados simulados na home: propriedades e medidas vêm da API. A interface pública oferece cadastro em `/cadastro`, que chama `POST /api/v1/auth/register`, e login em `/login`.
 
 Comandos úteis:
 

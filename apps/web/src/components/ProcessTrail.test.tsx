@@ -3,10 +3,15 @@ import { describe, expect, it } from "vitest";
 import ProcessTrail from "./ProcessTrail";
 
 describe("ProcessTrail", () => {
-  it("mostra o ciclo previsto com estados honestos", () => {
+  it("mostra o ciclo previsto com estados honestos e acessíveis", () => {
     render(<ProcessTrail />);
 
-    expect(screen.getByRole("img", { name: /ciclo previsto/i })).toBeTruthy();
+    expect(
+      screen.getByRole("list", {
+        name: /delimitação nesta fase.*apoio à decisão nesta fase/i
+      })
+    ).toBeTruthy();
+    expect(screen.getAllByRole("listitem")).toHaveLength(7);
     for (const label of [
       "Delimitação",
       "Interpretação",
