@@ -39,6 +39,19 @@ OTHER_POLYGON = {
     ],
 }
 
+BOWTIE_POLYGON = {
+    "type": "Polygon",
+    "coordinates": [
+        [
+            [-43.9400, -19.9200],
+            [-43.9300, -19.9100],
+            [-43.9300, -19.9200],
+            [-43.9400, -19.9100],
+            [-43.9400, -19.9200],
+        ]
+    ],
+}
+
 
 @pytest.fixture
 def users(db_session):
@@ -204,6 +217,22 @@ def test_invalid_geometry_returns_422(client, auth_headers, property_factory):
         headers=auth_headers,
     )
     assert response.status_code == 422
+
+
+def test_create_property_rejects_topologically_invalid_polygon_with_422(
+    client, auth_headers
+):
+    response = client.post(
+        "/api/v1/properties",
+        json={
+            "name": "Polígono inválido",
+            "geometry": BOWTIE_POLYGON,
+            "geometry_source": "user_drawing",
+        },
+        headers=auth_headers,
+    )
+    assert response.status_code == 422
+    assert response.json()["detail"] == "Polygon must be topologically valid"
 
 
 def test_delete_property_is_owner_scoped(client, auth_headers, other_user_property_id):

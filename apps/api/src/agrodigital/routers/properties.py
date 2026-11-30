@@ -156,7 +156,13 @@ def create_property(
     session: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> PropertyRead:
-    polygon = validate_polygon(payload.geometry)
+    try:
+        polygon = validate_polygon(payload.geometry)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=str(exc),
+        ) from exc
     area = area_hectares(polygon)
     perimeter = perimeter_meters(polygon)
     detected_at = datetime.now(timezone.utc)
