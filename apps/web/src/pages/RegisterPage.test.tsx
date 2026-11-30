@@ -51,6 +51,83 @@ describe("RegisterPage", () => {
     );
   });
 
+  it("usa mensagens do formulário em vez da validação nativa", () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    renderRegisterPage();
+
+    const form = screen.getByRole("button", { name: "Criar conta" }).closest("form");
+    expect(form?.hasAttribute("novalidate")).toBe(true);
+
+    fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText("E-mail"), {
+      target: { value: "ana@exemplo.local" }
+    });
+    fireEvent.change(screen.getByLabelText("Senha"), {
+      target: { value: "senha-teste" }
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Criar conta" }));
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert").textContent).toBe("Informe seu nome.");
+  });
+
+  it("mostra erro para e-mail inválido", () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    renderRegisterPage();
+
+    fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "Ana" } });
+    fireEvent.change(screen.getByLabelText("E-mail"), {
+      target: { value: "sem-arroba" }
+    });
+    fireEvent.change(screen.getByLabelText("Senha"), {
+      target: { value: "senha-teste" }
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Criar conta" }));
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert").textContent).toBe("Informe um e-mail válido.");
+  });
+
+  it("explica o limite máximo do nome", () => {
+    vi.stubGlobal("fetch", vi.fn());
+    renderRegisterPage();
+
+    fireEvent.change(screen.getByLabelText("Nome"), {
+      target: { value: "A".repeat(121) }
+    });
+    fireEvent.change(screen.getByLabelText("E-mail"), {
+      target: { value: "ana@exemplo.local" }
+    });
+    fireEvent.change(screen.getByLabelText("Senha"), {
+      target: { value: "senha-teste" }
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Criar conta" }));
+
+    expect(screen.getByRole("alert").textContent).toBe(
+      "O nome não pode passar de 120 caracteres."
+    );
+  });
+
+  it("explica o limite máximo da senha", () => {
+    vi.stubGlobal("fetch", vi.fn());
+    renderRegisterPage();
+
+    fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "Ana" } });
+    fireEvent.change(screen.getByLabelText("E-mail"), {
+      target: { value: "ana@exemplo.local" }
+    });
+    fireEvent.change(screen.getByLabelText("Senha"), {
+      target: { value: "s".repeat(129) }
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Criar conta" }));
+
+    expect(screen.getByRole("alert").textContent).toBe(
+      "A senha não pode passar de 128 caracteres."
+    );
+  });
+
   it("mostra conflito sem sair da página", async () => {
     vi.stubGlobal(
       "fetch",

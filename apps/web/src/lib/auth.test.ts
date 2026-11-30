@@ -92,6 +92,19 @@ describe("autenticação", () => {
     ).rejects.toThrow("Este e-mail já está cadastrado.");
   });
 
+  it("recusa resposta de cadastro fora do contrato", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ detail: "unexpected" }), { status: 200 })
+      )
+    );
+
+    await expect(
+      register({ name: "Ana", email: "ana@exemplo.local", password: "senha-teste" })
+    ).rejects.toThrow("Não foi possível criar a conta. Tente novamente.");
+  });
+
   it("informa falha de conexão no cadastro", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
 

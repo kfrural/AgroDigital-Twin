@@ -1,4 +1,5 @@
-import { Link } from "react-router-dom";
+import { useEffect } from "react";
+import { Link, useLocation } from "react-router-dom";
 import ProcessTrail from "@/components/ProcessTrail";
 import SurveySheet from "@/components/SurveySheet";
 
@@ -22,6 +23,14 @@ const observedElements = [
 ];
 
 export default function LandingPage() {
+  const { hash } = useLocation();
+
+  useEffect(() => {
+    if (hash === "#como-funciona") {
+      document.getElementById("como-funciona")?.scrollIntoView();
+    }
+  }, [hash]);
+
   return (
     <main className="landing-page">
       <section className="landing-hero" aria-labelledby="landing-title">

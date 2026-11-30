@@ -40,7 +40,7 @@ export async function register(input: RegisterInput): Promise<void> {
     throw new Error("Este e-mail já está cadastrado.");
   }
 
-  if (!response.ok) {
+  if (response.status !== 201) {
     throw new Error("Não foi possível criar a conta. Tente novamente.");
   }
 }

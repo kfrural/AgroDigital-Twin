@@ -161,4 +161,12 @@ describe("App", () => {
     expect(screen.getByRole("link", { name: "Criar conta" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Criar sua conta" })).toBeTruthy();
   });
+
+  it("leva à seção Como funciona a partir de página pública", () => {
+    renderApp("/cadastro");
+
+    expect(
+      screen.getByRole("link", { name: "Como funciona" }).getAttribute("href")
+    ).toBe("/#como-funciona");
+  });
 });

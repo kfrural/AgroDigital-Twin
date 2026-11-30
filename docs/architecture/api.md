@@ -53,7 +53,7 @@ O envelope com `data` e `pagination.next_cursor` apresentado nas seções de ele
 ## Auth
 
 ### POST `/auth/register`
-Cria usuário. `name` aceita de 1 a 120 caracteres, `email` precisa ser válido e `password` aceita de 8 a 128 caracteres.
+Cria usuário. `name` aceita de 1 a 120 caracteres, `email` precisa ser válido e é normalizado para minúsculas, e `password` aceita de 8 a 128 caracteres.
 
 ```json
 {

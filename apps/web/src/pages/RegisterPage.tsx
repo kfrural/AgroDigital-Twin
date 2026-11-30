@@ -4,12 +4,15 @@ import { z } from "zod";
 import { register } from "@/lib/auth";
 
 const registerSchema = z.object({
-  name: z.string().min(1, "Informe seu nome.").max(120, "Informe seu nome."),
+  name: z
+    .string()
+    .min(1, "Informe seu nome.")
+    .max(120, "O nome não pode passar de 120 caracteres."),
   email: z.string().email("Informe um e-mail válido."),
   password: z
     .string()
     .min(8, "A senha precisa ter pelo menos 8 caracteres.")
-    .max(128, "A senha precisa ter pelo menos 8 caracteres.")
+    .max(128, "A senha não pode passar de 128 caracteres.")
 });
 
 export default function RegisterPage() {
@@ -61,7 +64,7 @@ export default function RegisterPage() {
           <p className="login-coordinate mono">SRID 4326 · áreas em hectares</p>
         </section>
         <div className="register-form">
-          <form className="stack" onSubmit={handleSubmit}>
+          <form className="stack" onSubmit={handleSubmit} noValidate>
             <h2>Dados da conta</h2>
             <p className="register-help">
               Usamos nome, e-mail e senha para criar sua conta e acessar suas
