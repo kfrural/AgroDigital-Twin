@@ -68,6 +68,8 @@
 - [Plano da camada de satélite](../docs/superpowers/plans/2026-11-28-mapa-satelite.md)
 - [Design doc da experiência completa](../docs/superpowers/specs/2026-11-29-experiencia-produto-design.md)
 - [Plano da experiência completa](../docs/superpowers/plans/2026-11-29-experiencia-produto.md)
+- [Design doc de identidade, jornada pública e cadastro](../docs/superpowers/specs/2026-11-30-identidade-e-cadastro-design.md)
+- [Plano de identidade, jornada pública e cadastro](../docs/superpowers/plans/2026-11-30-identidade-e-cadastro.md)
 
 ## Projeto
 

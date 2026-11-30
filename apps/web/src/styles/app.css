@@ -309,6 +309,12 @@ textarea {
   color: var(--signal);
 }
 
+.status.success {
+  border-color: var(--moss);
+  background: color-mix(in srgb, var(--moss) 14%, var(--paper));
+  color: var(--field);
+}
+
 .map-shell,
 .map-canvas {
   border: 1px solid var(--line);
@@ -371,7 +377,8 @@ textarea {
   }
 }
 
-.login-page {
+.login-page,
+.register-page {
   --grid-step: 40px;
   position: relative;
   isolation: isolate;
@@ -383,7 +390,9 @@ textarea {
 }
 
 .login-page::before,
-.login-page::after {
+.login-page::after,
+.register-page::before,
+.register-page::after {
   content: "";
   position: absolute;
   inset-inline: 0;
@@ -391,7 +400,8 @@ textarea {
   pointer-events: none;
 }
 
-.login-page::before {
+.login-page::before,
+.register-page::before {
   inset-block: 0;
   background-image:
     repeating-linear-gradient(to right, var(--line) 0 1px, transparent 1px var(--grid-step)),
@@ -399,14 +409,16 @@ textarea {
   opacity: 0.45;
 }
 
-.login-page::after {
+.login-page::after,
+.register-page::after {
   top: 66%;
   bottom: 0;
   border-top: 2px solid var(--field);
   background: rgba(35, 70, 54, 0.05);
 }
 
-.login-layout {
+.login-layout,
+.register-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(320px, 420px);
   gap: clamp(32px, 6vw, 80px);
@@ -414,7 +426,8 @@ textarea {
   width: min(1000px, 100%);
 }
 
-.login-intro {
+.login-intro,
+.register-intro {
   display: grid;
   gap: 16px;
   max-width: 30rem;
@@ -427,7 +440,8 @@ textarea {
   font-size: var(--text-14);
 }
 
-.login-form {
+.login-form,
+.register-form {
   display: grid;
   gap: 16px;
   width: 100%;
@@ -436,8 +450,20 @@ textarea {
   background: var(--paper);
 }
 
-.login-form h2 {
+.login-form h2,
+.register-form h2 {
   margin-bottom: 4px;
+}
+
+.register-help {
+  color: var(--field);
+  font-size: var(--text-14);
+  line-height: 1.5;
+}
+
+.login-register {
+  justify-self: end;
+  font-weight: 600;
 }
 
 .public-shell {
@@ -464,6 +490,12 @@ textarea {
   text-decoration: none;
 }
 
+.public-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .public-nav a {
   display: inline-flex;
   align-items: center;
@@ -476,6 +508,12 @@ textarea {
   text-decoration: none;
 }
 
+.public-nav__register {
+  border-color: var(--field);
+  background: var(--field);
+  color: var(--paper);
+}
+
 .public-footer {
   display: flex;
   flex-wrap: wrap;
@@ -486,6 +524,12 @@ textarea {
   border-top: 1px solid var(--line);
   color: var(--field);
   font-size: var(--text-14);
+}
+
+.public-footer__credit {
+  color: var(--soil);
+  font-family: var(--font-mono);
+  font-size: var(--text-12);
 }
 
 .landing-page {
@@ -528,9 +572,55 @@ textarea {
   line-height: 1.5;
 }
 
+.landing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
 .landing-cta {
   min-height: 52px;
   padding: 12px 24px;
+}
+
+.process-trail {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.process-trail__path {
+  fill: none;
+  stroke: var(--field);
+  stroke-width: 2;
+}
+
+.process-trail__dot {
+  fill: var(--ochre);
+  stroke: var(--paper);
+  stroke-width: 3;
+}
+
+.process-trail__label {
+  fill: var(--soil);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.process-trail__phrase {
+  fill: var(--field);
+  font-family: var(--font-sans);
+  font-size: 11px;
+}
+
+.process-trail__state {
+  fill: var(--ochre);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
 }
 
 .survey-sheet {
@@ -724,11 +814,13 @@ textarea {
     min-height: 360px;
   }
 
-  .login-layout {
+  .login-layout,
+  .register-layout {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .login-page {
+  .login-page,
+  .register-page {
     --grid-step: 28px;
     min-height: calc(100vh - 32px);
     padding-top: 40px;
@@ -736,6 +828,10 @@ textarea {
 
   .landing-hero {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .landing-actions .button {
+    width: 100%;
   }
 
   .landing-page {

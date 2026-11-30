@@ -12,40 +12,38 @@ function renderLandingPage() {
 }
 
 describe("LandingPage", () => {
-  it("apresenta a chamada para abrir a propriedade", () => {
+  it("oferece cadastro e login na chamada principal", () => {
     renderLandingPage();
 
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
-      "Seu terreno, lido no detalhe."
+      "Sua propriedade, organizada em uma folha."
     );
     expect(
-      screen.getByRole("link", { name: "Abrir meu terreno" }).getAttribute("href")
-    ).toBe("/login");
+      screen.getByRole("link", { name: "Criar minha conta" }).getAttribute("href")
+    ).toBe("/cadastro");
+    expect(screen.getByRole("link", { name: "Entrar" }).getAttribute("href")).toBe(
+      "/login"
+    );
   });
 
-  it("mostra os quatro elementos acompanhados", () => {
+  it("explica o ciclo previsto em sete marcos", () => {
     renderLandingPage();
 
+    expect(screen.getByRole("heading", { name: "Como funciona" })).toBeTruthy();
+    expect(screen.getAllByText("nesta fase")).toHaveLength(3);
+    expect(screen.getAllByText("planejado")).toHaveLength(4);
+  });
+
+  it("mostra os quatro elementos e o limite das observações", () => {
+    renderLandingPage();
+
+    expect(screen.getByRole("heading", { name: "O que fica na folha" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "O que é observação" })).toBeTruthy();
     for (const label of ["Casa", "Lago", "Lavoura", "Curral"]) {
       expect(screen.getAllByText(label).length).toBeGreaterThan(0);
     }
-  });
-
-  it("explica que observações não substituem diagnóstico", () => {
-    renderLandingPage();
-
     expect(
-      screen.getByText("Observações apoiam decisões; não substituem diagnóstico.")
-    ).toBeTruthy();
-  });
-
-  it("expõe a folha de levantamento como imagem acessível", () => {
-    renderLandingPage();
-
-    expect(
-      screen.getByRole("img", {
-        name: /folha de levantamento com casa, lago, lavoura e curral/i
-      })
+      screen.getByText(/não substituem diagnóstico/i)
     ).toBeTruthy();
   });
 });

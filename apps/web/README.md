@@ -47,7 +47,7 @@ Todas as variáveis `VITE_*` são incorporadas ao bundle público durante o buil
 
 ## Autenticação e propriedades
 
-O login envia `username` e `password` como formulário para `POST /auth/token` e guarda o `access_token` em `sessionStorage` sob `agrodigital.token`. As chamadas autenticadas usam `Authorization: Bearer <token>`. Em resposta `401`, o token é removido e a interface oferece caminho para `/login`. Não há cadastro de usuário na interface: os usuários vêm da API ou do seed, e credenciais de exemplo em documentação são apenas placeholders.
+O login envia `username` e `password` como formulário para `POST /auth/token` e guarda o `access_token` em `sessionStorage` sob `agrodigital.token`. As chamadas autenticadas usam `Authorization: Bearer <token>`. Em resposta `401`, o token é removido e a interface oferece caminho para `/login`. O cadastro em `/cadastro` envia nome, e-mail e senha para `POST /auth/register`, redireciona para `/login?registered=1` após sucesso e não guarda token; credenciais de exemplo em documentação são apenas placeholders.
 
 `GET /properties` responde um array simples, com filtros `name`, `municipality`, `state` e `size_class`. A UI fixa `limit=100` e não expõe `offset`; contagem e área total exibidas correspondem à página carregada e não ao acervo completo. O detalhe é carregado por id, `PATCH` atualiza metadados e `PUT /properties/{id}/geometry` atualiza o perímetro.
 

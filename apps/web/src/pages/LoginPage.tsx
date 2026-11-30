@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { login } from "@/lib/auth";
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const wasRegistered = searchParams.get("registered") === "1";
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -40,6 +42,11 @@ export default function LoginPage() {
           <p className="login-coordinate mono">SRID 4326 · áreas em hectares</p>
         </section>
         <div className="login-form">
+          {wasRegistered ? (
+            <div className="status success" role="status">
+              Conta criada. Entre com seu e-mail e senha.
+            </div>
+          ) : null}
           <form className="stack" onSubmit={handleSubmit}>
             <h2>Identificação</h2>
             <label className="field">
@@ -70,6 +77,9 @@ export default function LoginPage() {
             <button className="button primary" type="submit" disabled={isSubmitting}>
               Entrar
             </button>
+            <Link className="login-register" to="/cadastro">
+              Criar conta
+            </Link>
           </form>
         </div>
       </div>

@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import ProcessTrail from "@/components/ProcessTrail";
 import SurveySheet from "@/components/SurveySheet";
 
 const observedElements = [
@@ -20,41 +21,40 @@ const observedElements = [
   }
 ];
 
-const flowSteps = [
-  {
-    title: "Desenhe o perímetro",
-    description: "Marque os vértices no mapa e salve a geometria da propriedade."
-  },
-  {
-    title: "Registre os elementos",
-    description: "Abra casa, lago, lavoura e curral em telas separadas."
-  },
-  {
-    title: "Leia as observações",
-    description: "Acompanhe indicadores e alertas com origem e validação."
-  }
-];
-
 export default function LandingPage() {
   return (
     <main className="landing-page">
       <section className="landing-hero" aria-labelledby="landing-title">
         <div className="landing-copy">
-          <p className="landing-kicker">Levantamento digital da propriedade</p>
-          <h1 id="landing-title">Seu terreno, lido no detalhe.</h1>
+          <p className="landing-kicker">Do terreno à folha de acompanhamento</p>
+          <h1 id="landing-title">Sua propriedade, organizada em uma folha.</h1>
           <p className="landing-lead">
             Reúna o perímetro, os elementos internos e as observações da sua
-            propriedade em uma única folha de acompanhamento.
+            propriedade em uma folha privada de acompanhamento.
           </p>
-          <Link className="button primary landing-cta" to="/login">
-            Abrir meu terreno
-          </Link>
+          <div className="landing-actions">
+            <Link className="button primary landing-cta" to="/cadastro">
+              Criar minha conta
+            </Link>
+            <Link className="button secondary" to="/login">
+              Entrar
+            </Link>
+          </div>
         </div>
         <SurveySheet />
       </section>
 
+      <section className="landing-flow" id="como-funciona" aria-labelledby="landing-flow-title">
+        <h2 id="landing-flow-title">Como funciona</h2>
+        <p className="landing-section-lead">
+          O ciclo previsto pela proposta começa no desenho do perímetro e termina
+          em sugestões que você verifica em campo.
+        </p>
+        <ProcessTrail />
+      </section>
+
       <section className="landing-inventory" aria-labelledby="landing-inventory-title">
-        <h2 id="landing-inventory-title">O que fica registrado</h2>
+        <h2 id="landing-inventory-title">O que fica na folha</h2>
         <ul className="landing-rows">
           {observedElements.map((item) => (
             <li className="landing-row" key={item.label}>
@@ -66,26 +66,17 @@ export default function LandingPage() {
         </ul>
       </section>
 
-      <section className="landing-flow" aria-labelledby="landing-flow-title">
-        <h2 id="landing-flow-title">Como o acompanhamento acontece</h2>
-        <ol className="landing-steps">
-          {flowSteps.map((step, index) => (
-            <li className="landing-step" key={step.title}>
-              <span className="landing-step__index mono" aria-hidden="true">
-                {index + 1}
-              </span>
-              <div>
-                <h3>{step.title}</h3>
-                <p className="muted">{step.description}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
+      <section className="landing-observation" aria-labelledby="landing-observation-title">
+        <h2 id="landing-observation-title">O que é observação</h2>
+        <p>
+          Observações de NDVI, NDWI e clima vêm com origem, data e método e não
+          substituem diagnóstico. Cada sugestão precisa ser conferida antes de
+          virar uma decisão.
+        </p>
+        <p className="landing-notice">
+          A plataforma não substitui documentos oficiais nem laudos técnicos.
+        </p>
       </section>
-
-      <p className="landing-notice">
-        Observações apoiam decisões; não substituem diagnóstico.
-      </p>
     </main>
   );
 }
