@@ -128,7 +128,7 @@ describe("App", () => {
     renderApp("/");
 
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
-      "Seu terreno, lido no detalhe."
+      "Sua propriedade, organizada em uma folha."
     );
     expect(screen.queryByText("Buscar localização")).toBeNull();
   });
@@ -148,10 +148,17 @@ describe("App", () => {
     renderApp("/");
 
     expect(
-      await screen.findByRole("heading", { name: "Seu terreno, lido no detalhe." })
+      await screen.findByRole("heading", { name: "Sua propriedade, organizada em uma folha." })
     ).toBeTruthy();
     expect(getToken()).toBeNull();
     expect(screen.queryByRole("link", { name: "Sair" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Entrar" })).toBeTruthy();
+    expect(screen.getAllByRole("link", { name: "Entrar" }).length).toBeGreaterThan(0);
+  });
+
+  it("oferece cadastro na casca pública", () => {
+    renderApp("/cadastro");
+
+    expect(screen.getByRole("link", { name: "Criar conta" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Criar sua conta" })).toBeTruthy();
   });
 });

@@ -9,13 +9,18 @@ export default function PublicShell({ children }: PropsWithChildren) {
           AgroDigital Twin
         </Link>
         <nav className="public-nav" aria-label="Acesso">
+          <a href="#como-funciona">Como funciona</a>
           <Link to="/login">Entrar</Link>
+          <Link to="/cadastro" className="public-nav__register">
+            Criar conta
+          </Link>
         </nav>
       </header>
       {children}
       <footer className="public-footer">
-        <span>Levantamento e acompanhamento da propriedade</span>
+        <span>Use as observações como apoio e confirme em campo antes de decidir.</span>
         <span className="mono">SRID 4326</span>
+        <span className="public-footer__credit">Tipografia IBM Plex (SIL OFL)</span>
       </footer>
     </div>
   );

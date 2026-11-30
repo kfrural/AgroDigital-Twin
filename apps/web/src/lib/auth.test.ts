@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { clearToken, getToken, login, setToken, TOKEN_KEY } from "./auth";
+import { clearToken, getToken, login, register, setToken, TOKEN_KEY } from "./auth";
 
 function jsonResponse(payload: unknown, status = 200): Response {
   return new Response(JSON.stringify(payload), {
@@ -60,5 +60,43 @@ describe("autenticação", () => {
     await expect(login("ana", "segredo")).rejects.toThrow(
       "Não foi possível conectar à API."
     );
+  });
+
+  it("envia cadastro como JSON para /auth/register", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse({ id: "uuid", name: "Ana", email: "ana@exemplo.local" }, 201)
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await register({ name: "Ana", email: "ana@exemplo.local", password: "senha-teste" });
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("/api/v1/auth/register");
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(init.body)).toEqual({
+      name: "Ana",
+      email: "ana@exemplo.local",
+      password: "senha-teste"
+    });
+    expect(getToken()).toBeNull();
+  });
+
+  it("informa e-mail já cadastrado em 409", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(jsonResponse({ detail: "Email already registered" }, 409))
+    );
+
+    await expect(
+      register({ name: "Ana", email: "ana@exemplo.local", password: "senha-teste" })
+    ).rejects.toThrow("Este e-mail já está cadastrado.");
+  });
+
+  it("informa falha de conexão no cadastro", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+
+    await expect(
+      register({ name: "Ana", email: "ana@exemplo.local", password: "senha-teste" })
+    ).rejects.toThrow("Não foi possível conectar à API.");
   });
 });

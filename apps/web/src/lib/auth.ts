@@ -15,6 +15,36 @@ export function clearToken(): void {
   window.dispatchEvent(new Event(TOKEN_CLEARED_EVENT));
 }
 
+export interface RegisterInput {
+  name: string;
+  email: string;
+  password: string;
+}
+
+export async function register(input: RegisterInput): Promise<void> {
+  let response: Response;
+  try {
+    response = await fetch(`${BASE_URL}/auth/register`, {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(input)
+    });
+  } catch {
+    throw new Error("Não foi possível conectar à API.");
+  }
+
+  if (response.status === 409) {
+    throw new Error("Este e-mail já está cadastrado.");
+  }
+
+  if (!response.ok) {
+    throw new Error("Não foi possível criar a conta. Tente novamente.");
+  }
+}
+
 export async function login(username: string, password: string): Promise<string> {
   let response: Response;
   try {

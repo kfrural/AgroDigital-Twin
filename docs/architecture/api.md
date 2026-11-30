@@ -53,7 +53,7 @@ O envelope com `data` e `pagination.next_cursor` apresentado nas seções de ele
 ## Auth
 
 ### POST `/auth/register`
-Cria usuário.
+Cria usuário. `name` aceita de 1 a 120 caracteres, `email` precisa ser válido e `password` aceita de 8 a 128 caracteres.
 
 ```json
 {
@@ -67,13 +67,15 @@ Cria usuário.
 
 ```json
 {
-  "data": {
-    "id": "uuid",
-    "name": "Produtor Exemplo",
-    "email": "produtor@exemplo.org"
-  }
+  "id": "uuid",
+  "name": "Produtor Exemplo",
+  "email": "produtor@exemplo.org",
+  "is_active": true,
+  "created_at": "2026-11-30T00:00:00Z"
 }
 ```
+
+`409 Conflict` com `{"detail": "Email already registered"}` quando o e-mail já está cadastrado.
 
 ### POST `/auth/token`
 Autentica usuário com corpo `application/x-www-form-urlencoded` (`username` recebe o e-mail; `password` a senha).

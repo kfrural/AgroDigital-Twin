@@ -5,12 +5,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { clearToken } from "@/lib/auth";
 import LoginPage from "./LoginPage";
 
-function renderLoginPage() {
+function renderLoginPage(initialEntry = "/login") {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } }
   });
   render(
-    <MemoryRouter initialEntries={["/login"]}>
+    <MemoryRouter initialEntries={[initialEntry]}>
       <QueryClientProvider client={client}>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
@@ -43,6 +43,14 @@ describe("LoginPage", () => {
     expect(
       screen.getByRole("heading", { name: "Acessar o levantamento" })
     ).toBeTruthy();
+  });
+
+  it("confirma a criação da conta ao chegar do cadastro", () => {
+    renderLoginPage("/login?registered=1");
+
+    expect(screen.getByRole("status").textContent).toBe(
+      "Conta criada. Entre com seu e-mail e senha."
+    );
   });
 
   it("entra com usuário e senha e abre a home", async () => {
