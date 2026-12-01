@@ -175,3 +175,6 @@ A wiki do GitHub ainda não foi criada. Ao finalizar a configuração do reposit
 
 ## Licença
 Distribuído sob a licença MIT. Ver [LICENSE](LICENSE).
+
+
+opencode -s ses_de2b086e5ffemeENSdK5pwE1h7
