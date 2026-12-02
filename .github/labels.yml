@@ -1,0 +1,36 @@
+- name: area:backend
+  color: "1D76DB"
+  description: "Trabalho no backend e na API"
+- name: area:frontend
+  color: "0E8A16"
+  description: "Trabalho na interface web"
+- name: area:dados
+  color: "5319E7"
+  description: "Ingestão processamento e indicadores"
+- name: area:geo
+  color: "0052CC"
+  description: "Geometrias mapas e análise espacial"
+- name: area:docs
+  color: "0075CA"
+  description: "Documentação e critérios de aceite"
+- name: fase:mvp
+  color: "C2E0C6"
+  description: "Entrega do primeiro produto utilizável"
+- name: fase:v2
+  color: "BFDADC"
+  description: "Evolução após validação inicial"
+- name: fase:v3
+  color: "D4C5F9"
+  description: "Ampliação e piloto em campo"
+- name: prioridade:alta
+  color: "B60205"
+  description: "Bloqueante ou necessário na próxima entrega"
+- name: tipo:bug
+  color: "D73A4A"
+  description: "Comportamento incorreto ou regressão"
+- name: tipo:tarefa
+  color: "84B6F4"
+  description: "Unidade de trabalho implementável"
+- name: tipo:epico
+  color: "6F42C1"
+  description: "Agrupamento de tarefas relacionadas"

@@ -1,0 +1,22 @@
+:root {
+  color-scheme: light;
+  --soil: #1D2A22;
+  --field: #2E5D43;
+  --moss: #7EA36A;
+  --paper: #F7F7F0;
+  --ochre: #C08A2E;
+  --signal: #A8472B;
+  --ink: var(--soil);
+  --leaf: var(--moss);
+  --line: color-mix(in srgb, var(--field) 18%, var(--paper));
+  --font-sans: "IBM Plex Sans", sans-serif;
+  --font-mono: "IBM Plex Mono", monospace;
+  --text-12: 12px;
+  --text-14: 14px;
+  --text-16: 16px;
+  --text-20: 20px;
+  --text-28: 28px;
+  --text-40: 40px;
+  --text-56: 56px;
+  --radius: 8px;
+}

@@ -1,0 +1,60 @@
+name: Tarefa
+description: Proponha uma unidade de trabalho do roadmap
+title: "[Tarefa]: "
+labels:
+  - tipo:tarefa
+body:
+  - type: markdown
+    attributes:
+      value: Use este modelo para tarefas de implementação documentação ou teste.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área
+      options:
+        - Backend
+        - Frontend
+        - Dados
+        - Geo
+        - Docs
+    validations:
+      required: true
+  - type: dropdown
+    id: fase
+    attributes:
+      label: Fase
+      options:
+        - MVP
+        - V2
+        - V3
+    validations:
+      required: true
+  - type: dropdown
+    id: prioridade
+    attributes:
+      label: Prioridade
+      options:
+        - Alta
+        - Média
+        - Baixa
+    validations:
+      required: true
+  - type: textarea
+    id: objetivo
+    attributes:
+      label: Objetivo
+      description: O que será entregue e para quem.
+    validations:
+      required: true
+  - type: textarea
+    id: criterio
+    attributes:
+      label: Critério de aceite
+      description: Condições verificáveis e objetivas para concluir a tarefa.
+    validations:
+      required: true
+  - type: textarea
+    id: fora
+    attributes:
+      label: Fora de escopo
+      description: Explicitar limitações e dependências conhecidas.
