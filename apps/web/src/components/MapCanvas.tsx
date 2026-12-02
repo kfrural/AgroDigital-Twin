@@ -1,0 +1,635 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import maplibregl, {
+  type GeoJSONSource,
+  type LngLatLike,
+  type Map,
+  type Marker
+} from "maplibre-gl";
+import "maplibre-gl/dist/maplibre-gl.css";
+import type { GeocodeResult } from "@/lib/geocode";
+import {
+  getMapStyle,
+  getSatelliteTileUrl,
+  INITIAL_CENTER,
+  INITIAL_ZOOM,
+  SATELLITE_ATTRIBUTION,
+  SATELLITE_LAYER_ID,
+  SATELLITE_SOURCE_ID,
+  type BaseLayerMode
+} from "@/lib/mapConfig";
+import type { GeoJsonGeometry, Property } from "@/types/api";
+
+export type ElementSelectionMode = "point" | "polygon";
+
+export type MapCanvasProps = {
+  properties: Property[];
+  draftPoints?: [number, number][];
+  editable?: boolean;
+  initialGeometry?: GeoJsonGeometry;
+  focusLocation?: GeocodeResult | null;
+  selectionMode?: ElementSelectionMode;
+  selectedGeometry?: GeoJsonGeometry | null;
+  onDraftChange?: (points: [number, number][]) => void;
+  onPolygonChange?: (points: [number, number][]) => void;
+  onGeometryChange?: (geometry: GeoJsonGeometry | null) => void;
+};
+
+const EMPTY_POINTS: [number, number][] = [];
+
+type BaseLayerState = {
+  id: string;
+  visibility: string;
+};
+
+function applyBaseLayerVisibility(
+  map: Map,
+  mode: BaseLayerMode,
+  baseLayers: BaseLayerState[]
+): void {
+  const satelliteVisible = mode === "satellite";
+  map.setLayoutProperty(SATELLITE_LAYER_ID, "visibility", satelliteVisible ? "visible" : "none");
+
+  baseLayers.forEach(({ id, visibility }) => {
+    if (map.getLayer(id)) {
+      map.setLayoutProperty(id, "visibility", satelliteVisible ? "none" : visibility);
+    }
+  });
+}
+
+const EMPTY_FEATURE_COLLECTION: GeoJSON.FeatureCollection = {
+  type: "FeatureCollection",
+  features: []
+};
+
+function polygonExteriorPoints(geometry: GeoJsonGeometry | undefined): [number, number][] {
+  if (geometry?.type !== "Polygon") {
+    return [];
+  }
+
+  const exteriorRing = (geometry.coordinates as [number, number][][])[0] ?? [];
+  const points = exteriorRing.map(
+    ([longitude, latitude]) => [longitude, latitude] as [number, number]
+  );
+  const first = points[0];
+  const last = points[points.length - 1];
+
+  if (first && last && first[0] === last[0] && first[1] === last[1]) {
+    points.pop();
+  }
+
+  return points;
+}
+
+function propertiesToFeatureCollection(properties: Property[]): GeoJSON.FeatureCollection {
+  return {
+    type: "FeatureCollection",
+    features: properties.map((property) => ({
+      type: "Feature",
+      id: property.id,
+      properties: {
+        id: property.id,
+        name: property.name,
+        municipality: property.municipality
+      },
+      geometry: property.geometry as GeoJSON.Geometry
+    }))
+  };
+}
+
+function hasSameCoordinates(
+  first: [number, number],
+  second: [number, number]
+): boolean {
+  return first[0] === second[0] && first[1] === second[1];
+}
+
+function removeConsecutiveDuplicates(points: [number, number][]): [number, number][] {
+  return points.filter(
+    (point, index) => index === 0 || !hasSameCoordinates(points[index - 1], point)
+  );
+}
+
+function areSamePoints(
+  first: [number, number][],
+  second: [number, number][]
+): boolean {
+  return (
+    first.length === second.length &&
+    first.every((point, index) => hasSameCoordinates(point, second[index]))
+  );
+}
+
+function draftToFeatureCollection(points: [number, number][]): GeoJSON.FeatureCollection {
+  const features: GeoJSON.Feature[] = points.map((point, index) => ({
+    type: "Feature",
+    id: `draft-point-${index}`,
+    properties: { index },
+    geometry: { type: "Point", coordinates: point }
+  }));
+
+  if (points.length > 1) {
+    features.push({
+      type: "Feature",
+      id: "draft-line",
+      properties: {},
+      geometry: { type: "LineString", coordinates: points }
+    });
+  }
+
+  if (points.length > 2) {
+    features.push({
+      type: "Feature",
+      id: "draft-polygon",
+      properties: {},
+      geometry: { type: "Polygon", coordinates: [[...points, points[0]]] }
+    });
+  }
+
+  return { type: "FeatureCollection", features };
+}
+
+function selectionToFeatureCollection(
+  geometry: GeoJsonGeometry | null,
+  points: [number, number][],
+  mode: ElementSelectionMode
+): GeoJSON.FeatureCollection {
+  if (!geometry) {
+    return mode === "polygon" ? draftToFeatureCollection(points) : EMPTY_FEATURE_COLLECTION;
+  }
+
+  return {
+    type: "FeatureCollection",
+    features: [
+      {
+        type: "Feature",
+        id: "selected-element",
+        properties: {},
+        geometry: geometry as GeoJSON.Geometry
+      }
+    ]
+  };
+}
+
+export default function MapCanvas({
+  properties,
+  draftPoints,
+  editable = false,
+  initialGeometry,
+  focusLocation,
+  selectionMode,
+  selectedGeometry,
+  onDraftChange,
+  onPolygonChange,
+  onGeometryChange
+}: MapCanvasProps) {
+  const [internalPoints, setInternalPoints] = useState<[number, number][]>(EMPTY_POINTS);
+  const [selectionPoints, setSelectionPoints] = useState<[number, number][]>(EMPTY_POINTS);
+  const currentPoints = draftPoints ?? internalPoints;
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<Map | null>(null);
+  const markerRef = useRef<Marker | null>(null);
+  const propertiesRef = useRef(properties);
+  const draftPointsRef = useRef(currentPoints);
+  const selectionPointsRef = useRef(selectionPoints);
+  const onDraftChangeRef = useRef(onDraftChange);
+  const onPolygonChangeRef = useRef(onPolygonChange);
+  const onGeometryChangeRef = useRef(onGeometryChange);
+  const historyRef = useRef<[number, number][][]>([]);
+  const initializedGeometryRef = useRef<GeoJsonGeometry | undefined>(undefined);
+  const baseLayersRef = useRef<BaseLayerState[]>([]);
+  const baseLayerModeRef = useRef<BaseLayerMode>("streets");
+  const mapLoadedRef = useRef(false);
+  const [baseLayer, setBaseLayer] = useState<BaseLayerMode>("streets");
+  const [drawingEnabled, setDrawingEnabled] = useState(false);
+
+  useEffect(() => {
+    draftPointsRef.current = currentPoints;
+  }, [currentPoints]);
+
+  useEffect(() => {
+    selectionPointsRef.current = selectionPoints;
+  }, [selectionPoints]);
+
+  useEffect(() => {
+    onDraftChangeRef.current = onDraftChange;
+    onPolygonChangeRef.current = onPolygonChange;
+    onGeometryChangeRef.current = onGeometryChange;
+  }, [onDraftChange, onPolygonChange, onGeometryChange]);
+
+  const notifyDraftChange = useCallback(
+    (nextPoints: [number, number][]) => {
+      if (draftPoints === undefined) {
+        setInternalPoints(nextPoints);
+      }
+      onDraftChangeRef.current?.(nextPoints);
+      onPolygonChangeRef.current?.(nextPoints);
+    },
+    [draftPoints]
+  );
+
+  const commitDraft = useCallback(
+    (nextPoints: [number, number][]) => {
+      const points = removeConsecutiveDuplicates(nextPoints);
+      const currentPoints = draftPointsRef.current;
+      if (areSamePoints(currentPoints, points)) {
+        return;
+      }
+      historyRef.current.push(
+        currentPoints.map((point) => [point[0], point[1]] as [number, number])
+      );
+      draftPointsRef.current = points;
+      notifyDraftChange(points);
+    },
+    [notifyDraftChange]
+  );
+
+  useEffect(() => {
+    if (!editable || !initialGeometry || initializedGeometryRef.current === initialGeometry) {
+      return;
+    }
+
+    initializedGeometryRef.current = initialGeometry;
+    historyRef.current = [];
+    const points = polygonExteriorPoints(initialGeometry);
+    commitDraft(points);
+    historyRef.current = [];
+  }, [editable, initialGeometry, commitDraft]);
+
+  useEffect(() => {
+    propertiesRef.current = properties;
+  }, [properties]);
+
+  useEffect(() => {
+    if (!containerRef.current || mapRef.current) {
+      return;
+    }
+
+    const map = new maplibregl.Map({
+      container: containerRef.current,
+      style: getMapStyle(),
+      center: INITIAL_CENTER as LngLatLike,
+      zoom: INITIAL_ZOOM
+    });
+
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+
+    map.on("load", () => {
+      const baseLayers = map.getStyle().layers.map((layer) => ({
+        id: layer.id,
+        visibility: layer.layout?.visibility ?? "visible"
+      }));
+      baseLayersRef.current = baseLayers;
+
+      map.addSource(SATELLITE_SOURCE_ID, {
+        type: "raster",
+        tiles: [getSatelliteTileUrl()],
+        tileSize: 256,
+        attribution: SATELLITE_ATTRIBUTION
+      });
+      map.addLayer(
+        {
+          id: SATELLITE_LAYER_ID,
+          type: "raster",
+          source: SATELLITE_SOURCE_ID,
+          layout: { visibility: "none" }
+        },
+        baseLayers[0]?.id
+      );
+
+      map.addSource("properties", {
+        type: "geojson",
+        data: propertiesToFeatureCollection(propertiesRef.current)
+      });
+      map.addLayer({
+        id: "properties-fill",
+        type: "fill",
+        source: "properties",
+        paint: { "fill-color": "#5f8f68", "fill-opacity": 0.28 }
+      });
+      map.addLayer({
+        id: "properties-line",
+        type: "line",
+        source: "properties",
+        paint: { "line-color": "#355b3e", "line-width": 2 }
+      });
+
+      map.addSource("draft", { type: "geojson", data: EMPTY_FEATURE_COLLECTION });
+      map.addLayer({
+        id: "draft-fill",
+        type: "fill",
+        source: "draft",
+        filter: ["==", ["geometry-type"], "Polygon"],
+        paint: { "fill-color": "#d88c2b", "fill-opacity": 0.2 }
+      });
+      map.addLayer({
+        id: "draft-line",
+        type: "line",
+        source: "draft",
+        filter: ["==", ["geometry-type"], "LineString"],
+        paint: { "line-color": "#d88c2b", "line-width": 2 }
+      });
+      map.addLayer({
+        id: "draft-points",
+        type: "circle",
+        source: "draft",
+        filter: ["==", ["geometry-type"], "Point"],
+        paint: { "circle-radius": 5, "circle-color": "#b86507" }
+      });
+
+      map.addSource("element-selection", {
+        type: "geojson",
+        data: EMPTY_FEATURE_COLLECTION
+      });
+      map.addLayer({
+        id: "element-selection-fill",
+        type: "fill",
+        source: "element-selection",
+        filter: ["==", ["geometry-type"], "Polygon"],
+        paint: { "fill-color": "#2e5d43", "fill-opacity": 0.25 }
+      });
+      map.addLayer({
+        id: "element-selection-line",
+        type: "line",
+        source: "element-selection",
+        filter: ["==", ["geometry-type"], "LineString"],
+        paint: { "line-color": "#2e5d43", "line-width": 3 }
+      });
+      map.addLayer({
+        id: "element-selection-point",
+        type: "circle",
+        source: "element-selection",
+        filter: ["==", ["geometry-type"], "Point"],
+        paint: {
+          "circle-radius": 7,
+          "circle-color": "#c08a2e",
+          "circle-stroke-color": "#f7f7f0",
+          "circle-stroke-width": 2
+        }
+      });
+
+      mapLoadedRef.current = true;
+      applyBaseLayerVisibility(map, baseLayerModeRef.current, baseLayersRef.current);
+    });
+
+    mapRef.current = map;
+
+    return () => {
+      map.remove();
+      mapRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) {
+      return;
+    }
+
+    const source = map.getSource("properties") as GeoJSONSource | undefined;
+    if (source) {
+      source.setData(propertiesToFeatureCollection(properties));
+    }
+  }, [properties]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    baseLayerModeRef.current = baseLayer;
+    if (!map || !mapLoadedRef.current) {
+      return;
+    }
+
+    applyBaseLayerVisibility(map, baseLayer, baseLayersRef.current);
+  }, [baseLayer]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !focusLocation) {
+      return;
+    }
+
+    const coordinates: [number, number] = [focusLocation.longitude, focusLocation.latitude];
+    map.flyTo({ center: coordinates, zoom: 14 });
+    markerRef.current = new maplibregl.Marker().setLngLat(coordinates).addTo(map);
+
+    return () => {
+      markerRef.current?.remove();
+      markerRef.current = null;
+    };
+  }, [focusLocation]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) {
+      return;
+    }
+
+    const handleClick = (event: maplibregl.MapMouseEvent) => {
+      if (!drawingEnabled) {
+        return;
+      }
+      const point: [number, number] = [event.lngLat.lng, event.lngLat.lat];
+      if (selectionMode) {
+        const nextPoints =
+          selectionMode === "point"
+            ? [point]
+            : [...selectionPointsRef.current, point];
+        selectionPointsRef.current = nextPoints;
+        setSelectionPoints(nextPoints);
+        const geometry: GeoJsonGeometry | null =
+          selectionMode === "point"
+            ? { type: "Point", coordinates: point }
+            : nextPoints.length > 2
+              ? {
+                  type: "Polygon",
+                  coordinates: [[...nextPoints, nextPoints[0]]]
+                }
+              : null;
+        onGeometryChangeRef.current?.(geometry);
+        return;
+      }
+      commitDraft([...draftPointsRef.current, point]);
+    };
+
+    map.on("click", handleClick);
+    return () => {
+      map.off("click", handleClick);
+    };
+  }, [drawingEnabled, commitDraft, selectionMode]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) {
+      return;
+    }
+    const source = map.getSource("draft") as GeoJSONSource | undefined;
+    if (source) {
+      source.setData(draftToFeatureCollection(currentPoints));
+    }
+  }, [currentPoints]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) {
+      return;
+    }
+    const source = map.getSource("element-selection") as GeoJSONSource | undefined;
+    if (source) {
+      source.setData(
+        selectionMode
+          ? selectionToFeatureCollection(selectedGeometry ?? null, selectionPoints, selectionMode)
+          : EMPTY_FEATURE_COLLECTION
+      );
+    }
+  }, [selectedGeometry, selectionPoints, selectionMode]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !editable || currentPoints.length === 0) {
+      return;
+    }
+
+    const markers = currentPoints.map((point, index) => {
+      const marker = new maplibregl.Marker({ draggable: true }).setLngLat(point).addTo(map);
+      marker.on("dragend", () => {
+        const lngLat = marker.getLngLat();
+        commitDraft(
+          draftPointsRef.current.map<[number, number]>((current, currentIndex) =>
+            currentIndex === index ? [lngLat.lng, lngLat.lat] : current
+          )
+        );
+      });
+      return marker;
+    });
+
+    return () => {
+      markers.forEach((marker) => marker.remove());
+    };
+  }, [currentPoints, editable, commitDraft]);
+
+  const removeVertex = (index: number) => {
+    commitDraft(currentPoints.filter((_, currentIndex) => currentIndex !== index));
+  };
+
+  const undo = () => {
+    const previous = historyRef.current.pop();
+    if (!previous) {
+      return;
+    }
+    draftPointsRef.current = previous;
+    notifyDraftChange(previous);
+  };
+
+  const clearDraft = () => {
+    if (selectionMode) {
+      selectionPointsRef.current = [];
+      setSelectionPoints([]);
+      onGeometryChangeRef.current?.(null);
+      return;
+    }
+    commitDraft([]);
+  };
+
+  const selectionActionLabel =
+    selectionMode === "point" ? "Selecionar ponto" : "Selecionar área";
+  const drawingActionLabel = drawingEnabled
+    ? selectionMode
+      ? "Pausar seleção"
+      : "Pausar desenho"
+    : selectionMode
+      ? selectionActionLabel
+      : "Desenhar polígono";
+
+  return (
+    <section className="card map-shell" aria-labelledby="map-title">
+      <div>
+        <h2 id="map-title">Mapa da propriedade</h2>
+        <p className="muted">
+          {selectionMode
+            ? selectionMode === "point"
+              ? "Clique no mapa para marcar o ponto do elemento."
+              : "Clique no mapa para desenhar a área do elemento."
+            : editable
+              ? "Arraste os marcadores ou remova vértices para ajustar o perímetro."
+              : "Clique para adicionar vértices do perímetro."}
+        </p>
+      </div>
+      <div className="map-toolbar">
+        <div className="basemap-control" role="group" aria-label="Base do mapa">
+          <button
+            type="button"
+            aria-pressed={baseLayer === "streets"}
+            onClick={() => setBaseLayer("streets")}
+          >
+            Ruas
+          </button>
+          <button
+            type="button"
+            aria-pressed={baseLayer === "satellite"}
+            onClick={() => setBaseLayer("satellite")}
+          >
+            Satélite
+          </button>
+        </div>
+        <div className="basemap-control" role="group" aria-label="Nível de zoom">
+          <button type="button" aria-label="Aproximar mapa" onClick={() => mapRef.current?.zoomIn()}>
+            +
+          </button>
+          <button type="button" aria-label="Afastar mapa" onClick={() => mapRef.current?.zoomOut()}>
+            −
+          </button>
+        </div>
+        <button
+          className="button primary"
+          type="button"
+          onClick={() => setDrawingEnabled((value) => !value)}
+        >
+          {drawingActionLabel}
+        </button>
+        <button className="button" type="button" onClick={clearDraft}>
+          Limpar
+        </button>
+        <span className="muted">
+          {selectionMode
+            ? `${selectionPoints.length} pontos selecionados`
+            : `${currentPoints.length} vértices`}
+        </span>
+        <span className="muted">
+          Propriedades no mapa:{" "}
+          <span data-testid="map-property-count">{properties.length}</span>{" "}
+          da página carregada (até 100)
+        </span>
+        <span className="status map-status">
+          {selectionMode
+            ? "Seleção de elemento ativa"
+            : editable
+              ? "Edição de vértices ativa"
+              : "Desenho de perímetro"}
+        </span>
+      </div>
+      {editable ? (
+        <div className="map-vertex-controls" aria-label="Controles de vértices">
+          <span className="muted">Perímetro</span>
+          {currentPoints.map((_, index) => (
+            <button
+              className="button danger"
+              type="button"
+              key={index}
+              onClick={() => removeVertex(index)}
+            >
+              {`Remover vértice ${index + 1}`}
+            </button>
+          ))}
+          <button
+            className="button"
+            type="button"
+            onClick={undo}
+            disabled={historyRef.current.length === 0}
+          >
+            Desfazer
+          </button>
+        </div>
+      ) : null}
+      <div ref={containerRef} className="map-canvas" role="application" aria-label="Mapa interativo" />
+    </section>
+  );
+}
