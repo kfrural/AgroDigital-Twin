@@ -105,7 +105,7 @@ export default function RegisterPage() {
                 {error}
               </div>
             ) : null}
-            <button className="button primary" type="submit" disabled={isSubmitting}>
+            <button className="button primary" type="submit" aria-label="Criar conta" disabled={isSubmitting}>
               Criar conta
             </button>
           </form>
