@@ -8,7 +8,7 @@ import {
   SATELLITE_LAYER_ID,
   SATELLITE_SOURCE_ID
 } from "@/lib/mapConfig";
-import type { GeoJsonGeometry, Property } from "@/types/api";
+import type { GeoJsonGeometry, Property, TerritoryElement } from "@/types/api";
 import MapCanvas from "./MapCanvas";
 
 const maplibreMock = vi.hoisted(() => ({
@@ -153,6 +153,23 @@ function propertyFixture(): Property {
   };
 }
 
+function elementFixture(): TerritoryElement {
+  return {
+    id: "e1",
+    property_id: "p1",
+    source_id: null,
+    category: "casa",
+    name: "Casa principal",
+    geometry: { type: "Point", coordinates: [-43.9, -19.9] },
+    attributes: {},
+    confidence: null,
+    detection_method: "manual",
+    observed_at: null,
+    validation_status: "validated",
+    created_at: "2026-11-28T00:00:00Z"
+  };
+}
+
 type ControlledMapProps = {
   onDraftChange: (points: [number, number][]) => void;
   editable?: boolean;
@@ -248,6 +265,49 @@ describe("MapCanvas", () => {
         }
       ]
     });
+  });
+
+  it("desenha elementos cadastrados como source GeoJSON", () => {
+    render(<MapCanvas properties={[]} elements={[elementFixture()]} />);
+
+    expect(maplibreMock.sources.get("elements")?.setData).toHaveBeenCalledWith({
+      type: "FeatureCollection",
+      features: [
+        {
+          type: "Feature",
+          id: "e1",
+          properties: {
+            id: "e1",
+            category: "casa",
+            name: "Casa principal",
+            validation_status: "validated"
+          },
+          geometry: { type: "Point", coordinates: [-43.9, -19.9] }
+        }
+      ]
+    });
+    expect(maplibreMock.addLayer).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: "elements-circle",
+        type: "circle",
+        source: "elements"
+      })
+    );
+  });
+
+  it("atualiza a source de elementos quando a lista muda", () => {
+    const { rerender } = render(<MapCanvas properties={[]} elements={[]} />);
+    const elementsSetData = maplibreMock.sources.get("elements")?.setData;
+    elementsSetData?.mockClear();
+
+    rerender(<MapCanvas properties={[]} elements={[elementFixture()]} />);
+
+    expect(elementsSetData).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: "FeatureCollection",
+        features: [expect.objectContaining({ properties: expect.objectContaining({ category: "casa" }) })]
+      })
+    );
   });
 
   it("notifica vértices sem o ponto de fechamento e desenha o rascunho", () => {

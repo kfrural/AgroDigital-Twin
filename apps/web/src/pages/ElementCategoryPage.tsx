@@ -124,6 +124,7 @@ export default function ElementCategoryPage() {
       <div className="stack">
         <MapCanvas
           properties={[property]}
+          elements={filteredElements}
           selectionMode={category.selectionMode}
           selectedGeometry={geometry}
           onGeometryChange={setGeometry}

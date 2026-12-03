@@ -7,6 +7,7 @@ import maplibregl, {
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { GeocodeResult } from "@/lib/geocode";
+import { elementCategoryColors } from "@/lib/elementCategories";
 import {
   getMapStyle,
   getSatelliteTileUrl,
@@ -17,12 +18,13 @@ import {
   SATELLITE_SOURCE_ID,
   type BaseLayerMode
 } from "@/lib/mapConfig";
-import type { GeoJsonGeometry, Property } from "@/types/api";
+import type { GeoJsonGeometry, Property, TerritoryElement } from "@/types/api";
 
 export type ElementSelectionMode = "point" | "polygon";
 
 export type MapCanvasProps = {
   properties: Property[];
+  elements?: TerritoryElement[];
   draftPoints?: [number, number][];
   editable?: boolean;
   initialGeometry?: GeoJsonGeometry;
@@ -35,6 +37,18 @@ export type MapCanvasProps = {
 };
 
 const EMPTY_POINTS: [number, number][] = [];
+const EMPTY_ELEMENTS: TerritoryElement[] = [];
+
+const elementCategoryMatches: string[] = Object.entries(elementCategoryColors).flatMap(
+  ([category, color]) => [category, color]
+);
+
+const elementCategoryColor = [
+  "match",
+  ["get", "category"],
+  ...elementCategoryMatches,
+  elementCategoryColors.casa
+] as unknown as maplibregl.ExpressionSpecification;
 
 type BaseLayerState = {
   id: string;
@@ -92,6 +106,23 @@ function propertiesToFeatureCollection(properties: Property[]): GeoJSON.FeatureC
         municipality: property.municipality
       },
       geometry: property.geometry as GeoJSON.Geometry
+    }))
+  };
+}
+
+function elementsToFeatureCollection(elements: TerritoryElement[]): GeoJSON.FeatureCollection {
+  return {
+    type: "FeatureCollection",
+    features: elements.map((element) => ({
+      type: "Feature",
+      id: element.id,
+      properties: {
+        id: element.id,
+        category: element.category,
+        name: element.name,
+        validation_status: element.validation_status
+      },
+      geometry: element.geometry as GeoJSON.Geometry
     }))
   };
 }
@@ -172,6 +203,7 @@ function selectionToFeatureCollection(
 
 export default function MapCanvas({
   properties,
+  elements = EMPTY_ELEMENTS,
   draftPoints,
   editable = false,
   initialGeometry,
@@ -189,6 +221,7 @@ export default function MapCanvas({
   const mapRef = useRef<Map | null>(null);
   const markerRef = useRef<Marker | null>(null);
   const propertiesRef = useRef(properties);
+  const elementsRef = useRef(elements);
   const draftPointsRef = useRef(currentPoints);
   const selectionPointsRef = useRef(selectionPoints);
   const onDraftChangeRef = useRef(onDraftChange);
@@ -260,6 +293,10 @@ export default function MapCanvas({
   }, [properties]);
 
   useEffect(() => {
+    elementsRef.current = elements;
+  }, [elements]);
+
+  useEffect(() => {
     if (!containerRef.current || mapRef.current) {
       return;
     }
@@ -311,6 +348,44 @@ export default function MapCanvas({
         type: "line",
         source: "properties",
         paint: { "line-color": "#355b3e", "line-width": 2 }
+      });
+
+      map.addSource("elements", {
+        type: "geojson",
+        data: elementsToFeatureCollection(elementsRef.current),
+        promoteId: "id"
+      });
+      map.addLayer({
+        id: "elements-fill",
+        type: "fill",
+        source: "elements",
+        filter: ["==", ["geometry-type"], "Polygon"],
+        paint: {
+          "fill-color": elementCategoryColor,
+          "fill-opacity": 0.35
+        }
+      });
+      map.addLayer({
+        id: "elements-line",
+        type: "line",
+        source: "elements",
+        filter: ["==", ["geometry-type"], "Polygon"],
+        paint: {
+          "line-color": elementCategoryColor,
+          "line-width": 2
+        }
+      });
+      map.addLayer({
+        id: "elements-circle",
+        type: "circle",
+        source: "elements",
+        filter: ["==", ["geometry-type"], "Point"],
+        paint: {
+          "circle-radius": 8,
+          "circle-color": elementCategoryColor,
+          "circle-stroke-color": "#F7F7F0",
+          "circle-stroke-width": 2
+        }
       });
 
       map.addSource("draft", { type: "geojson", data: EMPTY_FEATURE_COLLECTION });
@@ -390,6 +465,18 @@ export default function MapCanvas({
       source.setData(propertiesToFeatureCollection(properties));
     }
   }, [properties]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) {
+      return;
+    }
+
+    const source = map.getSource("elements") as GeoJSONSource | undefined;
+    if (source) {
+      source.setData(elementsToFeatureCollection(elements));
+    }
+  }, [elements]);
 
   useEffect(() => {
     const map = mapRef.current;
