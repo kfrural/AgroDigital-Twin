@@ -10,6 +10,7 @@ import {
   useUpdatePropertyGeometry
 } from "@/hooks/useProperty";
 import { ApiError } from "@/lib/api";
+import { downloadPropertyGeojson } from "@/lib/downloadGeojson";
 import { elementCategories } from "@/lib/elementCategories";
 import type { Property } from "@/types/api";
 
@@ -57,6 +58,7 @@ export default function PropertyPage() {
   const deleteProperty = useDeleteProperty();
   const [draftPoints, setDraftPoints] = useState<[number, number][]>([]);
   const [formError, setFormError] = useState<string | null>(null);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const geometryKey = JSON.stringify(property?.geometry ?? null);
@@ -118,6 +120,18 @@ export default function PropertyPage() {
     });
   };
 
+  const handleDownloadGeojson = async () => {
+    if (!property) {
+      return;
+    }
+    setDownloadError(null);
+    try {
+      await downloadPropertyGeojson(property.id, `propriedade-${property.id}.geojson`);
+    } catch {
+      setDownloadError("Não foi possível baixar o GeoJSON.");
+    }
+  };
+
   if (isLoading) {
     return <div className="status">Carregando propriedade...</div>;
   }
@@ -140,7 +154,7 @@ export default function PropertyPage() {
 
   const mutationError =
     updateProperty.error ?? updateGeometry.error ?? deleteProperty.error;
-  const alertMessage = formError ?? mutationError?.message ?? null;
+  const alertMessage = formError ?? downloadError ?? mutationError?.message ?? null;
 
   const renderInferences = (inferences: Property["inferences"]) => (
     <section className="card stack" aria-labelledby="inferences-title">
@@ -250,6 +264,13 @@ export default function PropertyPage() {
             disabled={updateGeometry.isPending}
           >
             Salvar geometria
+          </button>
+          <button
+            className="button"
+            type="button"
+            onClick={handleDownloadGeojson}
+          >
+            Baixar GeoJSON
           </button>
           <button
             className="button danger"
