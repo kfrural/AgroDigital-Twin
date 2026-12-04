@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TOKEN_KEY } from "@/lib/auth";
 import type { Property, TerritoryElement } from "@/types/api";
-import PropertyDetailPage from "./PropertyDetailPage";
+import PropertyDrawingView from "./PropertyDrawingView";
 
 function propertyFixture(): Property {
   return {
@@ -86,7 +86,7 @@ function renderDetailPage(fetchMock: ReturnType<typeof createFetchMock>) {
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={["/propriedades/p1/detalhe"]}>
         <Routes>
-          <Route path="/propriedades/:id/detalhe" element={<PropertyDetailPage />} />
+          <Route path="/propriedades/:id/detalhe" element={<PropertyDrawingView />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>
@@ -105,7 +105,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("PropertyDetailPage", () => {
+describe("PropertyDrawingView", () => {
   it("mostra o visor e o botão de download", async () => {
     const fetchMock = createFetchMock();
     renderDetailPage(fetchMock);
