@@ -146,6 +146,36 @@ class PropertyList(RootModel[list[PropertyRead]]):
     pass
 
 
+class TerrainSourceRead(BaseModel):
+    name: str
+    url: str
+    license: str
+    fetched_at: datetime
+    method: str
+
+
+class TerrainTopographyRead(BaseModel):
+    samples: list[dict[str, Any]]
+    min_elevation_m: float
+    max_elevation_m: float
+    mean_elevation_m: float
+    relief_m: float
+    method: str
+    validation_status: str
+
+
+class TerrainSnapshotRead(BaseModel):
+    property_id: UUID
+    status: Literal["ok", "partial", "unavailable"]
+    stale: bool
+    generated_at: datetime
+    sources: list[TerrainSourceRead]
+    topography: TerrainTopographyRead | None
+    vegetation: dict[str, Any]
+    water: dict[str, Any]
+    limitations: list[str]
+
+
 class TerritoryElementCreate(BaseModel):
     category: str = Field(min_length=1, max_length=64)
     name: str | None = Field(default=None, max_length=120)

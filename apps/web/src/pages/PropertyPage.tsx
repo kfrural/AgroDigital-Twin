@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import MapCanvas from "@/components/MapCanvas";
+import MapCanvas, { type MapOverlay } from "@/components/MapCanvas";
 import PropertyForm, { type PropertyFormValues } from "@/components/PropertyForm";
 import { useAuth } from "@/hooks/useAuth";
 import { useElements } from "@/hooks/useElements";
@@ -33,7 +33,7 @@ function hasConsecutiveDuplicate(points: [number, number][]): boolean {
   });
 }
 
-export default function PropertyPage() {
+export default function PropertyPage({ overlays }: { overlays?: MapOverlay[] } = {}) {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
@@ -203,6 +203,7 @@ export default function PropertyPage() {
         <MapCanvas
           properties={mapProperties}
           elements={elementsQuery.elements}
+          overlays={overlays}
           initialGeometry={initialGeometry}
           editable
           onPolygonChange={setDraftPoints}
