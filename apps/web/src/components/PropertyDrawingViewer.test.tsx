@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { Property, TerritoryElement } from "@/types/api";
+import type { Property, TerrainSnapshot, TerritoryElement } from "@/types/api";
 import PropertyDrawingViewer from "./PropertyDrawingViewer";
 
 const POLYGON: Property["geometry"] = {
@@ -93,6 +93,90 @@ function polygonElement(): TerritoryElement {
   };
 }
 
+function terrainFixture(
+  overrides: Partial<TerrainSnapshot> = {}
+): TerrainSnapshot {
+  return {
+    property_id: "p1",
+    status: "ok",
+    stale: false,
+    generated_at: "2026-12-04T12:00:00Z",
+    sources: [
+      {
+        name: "OpenStreetMap via Overpass",
+        url: "https://overpass-api.de/api/interpreter",
+        license: "ODbL",
+        fetched_at: "2026-12-04T12:00:00Z",
+        method: "api"
+      }
+    ],
+    topography: {
+      samples: [
+        {
+          longitude: -43.94,
+          latitude: -19.92,
+          elevation_m: 612
+        },
+        {
+          longitude: -43.93,
+          latitude: -19.91,
+          elevation_m: 640
+        }
+      ],
+      min_elevation_m: 612,
+      max_elevation_m: 640,
+      mean_elevation_m: 626,
+      relief_m: 28,
+      method: "amostragem de vertices e centroide",
+      validation_status: "derived"
+    },
+    vegetation: {
+      type: "FeatureCollection",
+      features: [
+        {
+          type: "Feature",
+          id: "way/1",
+          properties: {
+            osm_id: 1,
+            tags: { natural: "wood", name: "Mata ciliar" }
+          },
+          geometry: {
+            type: "Polygon",
+            coordinates: [
+              [
+                [-43.939, -19.919],
+                [-43.937, -19.919],
+                [-43.937, -19.917],
+                [-43.939, -19.917],
+                [-43.939, -19.919]
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    water: {
+      type: "FeatureCollection",
+      features: [
+        {
+          type: "Feature",
+          id: "node/2",
+          properties: {
+            osm_id: 2,
+            tags: { natural: "water", name: "Nascente" }
+          },
+          geometry: {
+            type: "Point",
+            coordinates: [-43.936, -19.916]
+          }
+        }
+      ]
+    },
+    limitations: ["OpenStreetMap pode não cobrir toda a propriedade."],
+    ...overrides
+  };
+}
+
 describe("PropertyDrawingViewer", () => {
   it("renderiza perímetro e elementos da propriedade", () => {
     const { container } = render(
@@ -109,6 +193,50 @@ describe("PropertyDrawingViewer", () => {
     expect(screen.getByText("Lago do fundo")).toBeTruthy();
     expect(container.querySelector('path[fill="#2E5D43"]')).toBeTruthy();
     expect(container.querySelector("circle")).toBeTruthy();
+  });
+
+  it("desenha vegetação, água e topografia e mantém vértices ocultos", () => {
+    const { container } = render(
+      <PropertyDrawingViewer
+        property={propertyFixture()}
+        elements={[]}
+        terrain={terrainFixture()}
+      />
+    );
+
+    expect(screen.getByText("Mata ciliar")).toBeTruthy();
+    expect(container.querySelector('path[fill="#4f7d4a"]')).toBeTruthy();
+    expect(container.querySelector('circle[fill="#3d6f9e"]')).toBeTruthy();
+    expect(screen.getAllByText("612 m").length).toBeGreaterThan(0);
+    expect(container.querySelector(".drawing-terrain-elevation")).toBeTruthy();
+    expect(container.querySelectorAll('[data-testid="property-vertex"]')).toHaveLength(0);
+
+    fireEvent.click(screen.getByRole("button", { name: "Mostrar vértices" }));
+    expect(container.querySelectorAll('[data-testid="property-vertex"]')).toHaveLength(
+      4
+    );
+    expect(screen.getByRole("button", { name: "Ocultar vértices" })).toBeTruthy();
+
+    const svg = screen.getByLabelText("Desenho da propriedade Fazenda Serra");
+    fireEvent.click(screen.getByRole("button", { name: "Topografia (2)" }));
+    expect(within(svg).queryByText("612 m")).toBeNull();
+    expect(within(svg).queryByText("640 m")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Vegetação (1)" }));
+    expect(within(svg).queryByText("Mata ciliar")).toBeNull();
+  });
+
+  it("não desenha topografia quando o dado está indisponível", () => {
+    const { container } = render(
+      <PropertyDrawingViewer
+        property={propertyFixture()}
+        elements={[]}
+        terrain={terrainFixture({ topography: null, status: "partial" })}
+      />
+    );
+
+    expect(screen.getByText(/Topografia indisponível/)).toBeTruthy();
+    expect(container.querySelector(".drawing-terrain-elevation")).toBeNull();
   });
 
   it("amplia com o botão de zoom e enquadra com fit", async () => {
