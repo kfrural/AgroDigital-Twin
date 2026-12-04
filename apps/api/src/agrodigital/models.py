@@ -18,6 +18,7 @@ from sqlalchemy import (
     Uuid,
     func,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from agrodigital.db import Base
@@ -302,11 +303,44 @@ class Alert(AuditMixin, Base):
     element: Mapped[TerritoryElement | None] = relationship(back_populates="alerts")
 
 
+class TerrainSnapshot(AuditMixin, Base):
+    __tablename__ = "terrain_snapshots"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+    property_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("properties.id", ondelete="CASCADE"),
+        unique=True,
+        index=True,
+        nullable=False,
+    )
+    payload: Mapped[dict[str, object]] = mapped_column(
+        JSONB,
+        default=dict,
+        nullable=False,
+    )
+    fetched_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        index=True,
+        nullable=False,
+    )
+
+
 __all__ = [
     "Alert",
     "DataSource",
     "Indicator",
     "Property",
+    "TerrainSnapshot",
     "TerritoryElement",
     "User",
 ]
