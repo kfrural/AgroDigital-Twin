@@ -19,6 +19,7 @@ import type { GeoJsonGeometry, Property, TerritoryElement } from "@/types/api";
 export type PropertyDrawingViewerProps = {
   property: Property;
   elements: TerritoryElement[];
+  areaType?: 'pasture-fence' | 'paddock' | 'water-point';
   selectedElementId?: string | null;
   onSelectElement?: (element: TerritoryElement | null) => void;
   focusRequest?: { elementId: string; nonce: number } | null;
@@ -37,6 +38,11 @@ const LABEL_FONT_PX = 12;
 const POINT_RADIUS_PX = 6;
 const VERTEX_RADIUS_PX = 3.5;
 const DEFAULT_VIEWPORT = { width: 600, height: 420 };
+const AREA_COLORS = {
+  pasture_fence: '#4f7d4a',
+  paddock: '#f57f17',
+  water_point: '#3d6f9e'
+};
 
 function prefersReducedMotion(): boolean {
   return (
@@ -227,6 +233,7 @@ function formatZoomFactor(zoom: number): string {
 export default function PropertyDrawingViewer({
   property,
   elements,
+  areaType,
   selectedElementId,
   onSelectElement,
   focusRequest
@@ -248,6 +255,7 @@ export default function PropertyDrawingViewer({
   const [isPanning, setIsPanning] = useState(false);
   const [showLabels, setShowLabels] = useState(true);
   const [activeCategory, setActiveCategory] = useState<string>("all");
+  const [currentAreaType, setCurrentAreaType] = useState<'pasture-fence' | 'paddock' | 'water-point' | undefined>();
 
   const projector = useMemo(() => {
     const points = geometryPoints(property.geometry);
@@ -442,6 +450,16 @@ export default function PropertyDrawingViewer({
   }, [focusRequest, projected.elementGeometries, propertyBox.w, animateToBox]);
 
   useEffect(() => stopAnimation, [stopAnimation]);
+
+  useEffect(() => {
+    setCurrentAreaType(areaType);
+  }, [areaType]);
+
+  useEffect(() => {
+    // Área de tipo definida - pode ser usada para estilização condicional
+    const tipoAtual = currentAreaType ?? 'padrão';
+    console.log('Tipo de área atual:', tipoAtual, AREA_COLORS[tipoAtual as keyof typeof AREA_COLORS]);
+  }, [currentAreaType]);
 
   useEffect(() => {
     const svg = svgRef.current;
@@ -655,10 +673,41 @@ export default function PropertyDrawingViewer({
           <button
             className="button"
             type="button"
-            aria-pressed={showLabels}
-            onClick={() => setShowLabels((prev) => !prev)}
+            aria-pressed={currentAreaType === 'pasture-fence'}
+            onClick={() => setCurrentAreaType('pasture-fence')}
           >
-            {showLabels ? "Ocultar rótulos" : "Mostrar rótulos"}
+            <span
+              className="map-legend__swatch"
+              style={{ backgroundColor: '#4f7d4a' }}
+              aria-hidden="true"
+            />
+            Desenhar cerca
+          </button>
+          <button
+            className="button"
+            type="button"
+            aria-pressed={currentAreaType === 'paddock'}
+            onClick={() => setCurrentAreaType('paddock')}
+          >
+            <span
+              className="map-legend__swatch"
+              style={{ backgroundColor: '#f57f17' }}
+              aria-hidden="true"
+            />
+            Dividir piquete
+          </button>
+          <button
+            className="button"
+            type="button"
+            aria-pressed={currentAreaType === 'water-point'}
+            onClick={() => setCurrentAreaType('water-point')}
+          >
+            <span
+              className="map-legend__swatch"
+              style={{ backgroundColor: '#3d6f9e' }}
+              aria-hidden="true"
+            />
+            Marcar ponto de água
           </button>
         </div>
         <div className="drawing-viewer-meta">
