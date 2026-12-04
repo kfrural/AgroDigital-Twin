@@ -2,6 +2,12 @@ import { BASE_URL, getToken } from "./auth";
 
 const DOWNLOAD_ERROR = "Não foi possível baixar o GeoJSON.";
 
+function resolveFileName(response: Response, fallback: string): string {
+  const disposition = response.headers?.get?.("Content-Disposition");
+  const match = disposition?.match(/filename="([^"]+)"/i);
+  return match?.[1] || fallback;
+}
+
 export async function downloadPropertyGeojson(
   propertyId: string,
   fileName: string
@@ -22,7 +28,7 @@ export async function downloadPropertyGeojson(
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = fileName;
+    anchor.download = resolveFileName(response, fileName);
     anchor.style.display = "none";
     document.body.appendChild(anchor);
     anchor.click();

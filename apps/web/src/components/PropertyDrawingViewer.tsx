@@ -4,17 +4,24 @@ import {
   useMemo,
   useRef,
   useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent
 } from "react";
 import {
+  elementCategories,
   elementCategoryColors,
   findElementCategory
 } from "@/lib/elementCategories";
+import { formatNumber, validationLabel } from "@/lib/formatters";
 import type { GeoJsonGeometry, Property, TerritoryElement } from "@/types/api";
 
 export type PropertyDrawingViewerProps = {
   property: Property;
   elements: TerritoryElement[];
+  selectedElementId?: string | null;
+  onSelectElement?: (element: TerritoryElement | null) => void;
+  focusRequest?: { elementId: string; nonce: number } | null;
 };
 
 type ViewBox = { x: number; y: number; w: number; h: number };
@@ -28,7 +35,8 @@ const MAX_SCALE = 20000;
 const FIT_DURATION_MS = 250;
 const LABEL_FONT_PX = 12;
 const POINT_RADIUS_PX = 6;
-const DEFAULT_VIEWPORT_WIDTH = 600;
+const VERTEX_RADIUS_PX = 3.5;
+const DEFAULT_VIEWPORT = { width: 600, height: 420 };
 
 function prefersReducedMotion(): boolean {
   return (
@@ -38,11 +46,12 @@ function prefersReducedMotion(): boolean {
   );
 }
 
+function toPoint(position: unknown): Point {
+  const [lng, lat] = position as [number, number];
+  return [lng, lat];
+}
+
 function geometryPoints(geometry: GeoJsonGeometry): Point[] {
-  const toPoint = (position: unknown): Point => {
-    const [lng, lat] = position as [number, number];
-    return [lng, lat];
-  };
   switch (geometry.type) {
     case "Point":
       return [toPoint(geometry.coordinates)];
@@ -61,6 +70,26 @@ function geometryPoints(geometry: GeoJsonGeometry): Point[] {
   }
 }
 
+function geometryRings(
+  geometry: GeoJsonGeometry,
+  project: (point: Point) => Point
+): Point[][] {
+  switch (geometry.type) {
+    case "Polygon":
+      return (geometry.coordinates as unknown[][]).map((ring) =>
+        (ring as unknown[]).map((pos) => project(toPoint(pos)))
+      );
+    case "MultiPolygon":
+      return (geometry.coordinates as unknown[][][]).flatMap((polygon) =>
+        polygon.map((ring) =>
+          (ring as unknown[]).map((pos) => project(toPoint(pos)))
+        )
+      );
+    default:
+      return [];
+  }
+}
+
 function createProjector(lng0: number, lat0: number): (point: Point) => Point {
   const cosLat = Math.cos((lat0 * Math.PI) / 180);
   return ([lng, lat]) => [
@@ -69,7 +98,7 @@ function createProjector(lng0: number, lat0: number): (point: Point) => Point {
   ];
 }
 
-function envelopeBox(points: Point[]): ViewBox {
+function envelopeBox(points: Point[], minExtent = 0): ViewBox {
   if (points.length === 0) {
     return { ...FALLBACK_BOX };
   }
@@ -86,7 +115,8 @@ function envelopeBox(points: Point[]): ViewBox {
   let width = maxX - minX;
   let height = maxY - minY;
   if (width <= 0 && height <= 0) {
-    return { ...FALLBACK_BOX, x: minX - 50, y: minY - 50 };
+    const span = minExtent > 0 ? minExtent : FALLBACK_BOX.w;
+    return { x: minX - span / 2, y: minY - span / 2, w: span, h: span };
   }
   if (width <= 0) {
     width = height;
@@ -95,6 +125,14 @@ function envelopeBox(points: Point[]): ViewBox {
   if (height <= 0) {
     height = width;
     minY -= height / 2;
+  }
+  if (minExtent > 0 && width < minExtent && height < minExtent) {
+    const centerX = minX + width / 2;
+    const centerY = minY + height / 2;
+    width = minExtent;
+    height = minExtent;
+    minX = centerX - width / 2;
+    minY = centerY - height / 2;
   }
   const padX = width * 0.05;
   const padY = height * 0.05;
@@ -106,14 +144,16 @@ function envelopeBox(points: Point[]): ViewBox {
   };
 }
 
-function ringToPath(ring: Point[]): string {
-  if (ring.length === 0) {
-    return "";
-  }
-  const commands = ring.map(([x, y], index) =>
-    `${index === 0 ? "M" : "L"}${x} ${y}`
-  );
-  return `${commands.join(" ")} Z`;
+function ringsToPath(rings: Point[][]): string {
+  return rings
+    .filter((ring) => ring.length > 0)
+    .map((ring) => {
+      const commands = ring.map(([x, y], index) =>
+        `${index === 0 ? "M" : "L"}${x} ${y}`
+      );
+      return `${commands.join(" ")} Z`;
+    })
+    .join(" ");
 }
 
 function lineToPath(points: Point[]): string {
@@ -121,16 +161,6 @@ function lineToPath(points: Point[]): string {
     return "";
   }
   return points.map(([x, y], index) => `${index === 0 ? "M" : "L"}${x} ${y}`).join(" ");
-}
-
-function validationLabel(status: string): string {
-  const labels: Record<string, string> = {
-    validated: "Validado",
-    pending: "Pendente",
-    corrected: "Corrigido",
-    rejected: "Rejeitado"
-  };
-  return labels[status] ?? status;
 }
 
 function lerpBox(from: ViewBox, to: ViewBox, t: number): ViewBox {
@@ -158,21 +188,66 @@ function clientToUser(
   ];
 }
 
+function niceStep(rawStep: number): number {
+  if (rawStep <= 0 || !Number.isFinite(rawStep)) {
+    return 10;
+  }
+  const exponent = Math.floor(Math.log10(rawStep));
+  const power = Math.pow(10, exponent);
+  const fraction = rawStep / power;
+  if (fraction <= 1) {
+    return power;
+  }
+  if (fraction <= 2) {
+    return 2 * power;
+  }
+  if (fraction <= 5) {
+    return 5 * power;
+  }
+  return 10 * power;
+}
+
+function formatDistanceMeters(meters: number): string {
+  if (meters >= 1000) {
+    return `${formatNumber(meters / 1000)} km`;
+  }
+  if (meters >= 1) {
+    return `${formatNumber(meters)} m`;
+  }
+  return `${formatNumber(meters * 100)} cm`;
+}
+
+function formatZoomFactor(zoom: number): string {
+  if (zoom >= 100) {
+    return `${Math.round(zoom).toLocaleString("pt-BR")}×`;
+  }
+  return `${zoom.toFixed(1).replace(".", ",")}×`;
+}
+
 export default function PropertyDrawingViewer({
   property,
-  elements
+  elements,
+  selectedElementId,
+  onSelectElement,
+  focusRequest
 }: PropertyDrawingViewerProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const animationRef = useRef<number | null>(null);
   const lastPropertyIdRef = useRef(property.id);
+  const hasInteractedRef = useRef(false);
+  const lastFocusNonceRef = useRef<number | null>(null);
   const panRef = useRef<{
     pointerId: number;
     clientX: number;
     clientY: number;
+    moved: boolean;
     box: ViewBox;
   } | null>(null);
-  const [viewportWidth, setViewportWidth] = useState(DEFAULT_VIEWPORT_WIDTH);
+  const [viewport, setViewport] = useState(DEFAULT_VIEWPORT);
+  const [isPanning, setIsPanning] = useState(false);
+  const [showLabels, setShowLabels] = useState(true);
+  const [activeCategory, setActiveCategory] = useState<string>("all");
 
   const projector = useMemo(() => {
     const points = geometryPoints(property.geometry);
@@ -194,12 +269,15 @@ export default function PropertyDrawingViewer({
 
   const projected = useMemo(() => {
     const project = (point: Point): Point => projector(point);
-    const propertyPoints = geometryPoints(property.geometry).map(project);
+    const propertyRings = geometryRings(property.geometry, project);
+    const propertyPoints = propertyRings.flat();
     const elementGeometries = elements.map((element) => ({
       element,
-      points: geometryPoints(element.geometry).map(project)
+      points: geometryPoints(element.geometry).map(project),
+      rings: geometryRings(element.geometry, project)
     }));
     return {
+      propertyRings,
       propertyPoints,
       elementGeometries,
       allPoints: [
@@ -225,25 +303,30 @@ export default function PropertyDrawingViewer({
   }, [viewBox]);
 
   useEffect(() => {
-    if (lastPropertyIdRef.current === property.id) {
+    if (lastPropertyIdRef.current !== property.id) {
+      lastPropertyIdRef.current = property.id;
+      hasInteractedRef.current = false;
+      setActiveCategory("all");
+      setViewBox(initialBox);
       return;
     }
-    lastPropertyIdRef.current = property.id;
-    setViewBox(envelopeBox(projected.propertyPoints));
-  }, [property.id, projected.propertyPoints]);
+    if (!hasInteractedRef.current) {
+      setViewBox(initialBox);
+    }
+  }, [property.id, initialBox]);
 
   useEffect(() => {
-    const container = containerRef.current;
-    if (!container || typeof ResizeObserver !== "function") {
+    const svg = svgRef.current;
+    if (!svg || typeof ResizeObserver !== "function") {
       return;
     }
     const observer = new ResizeObserver((entries) => {
-      const width = entries[0]?.contentRect.width;
-      if (width && width > 0) {
-        setViewportWidth(width);
+      const rect = entries[0]?.contentRect;
+      if (rect && rect.width > 0 && rect.height > 0) {
+        setViewport({ width: rect.width, height: rect.height });
       }
     });
-    observer.observe(container);
+    observer.observe(svg);
     return () => observer.disconnect();
   }, []);
 
@@ -276,8 +359,36 @@ export default function PropertyDrawingViewer({
     }
   }, []);
 
+  const animateToBox = useCallback(
+    (rawTarget: ViewBox) => {
+      stopAnimation();
+      const target = clampBox(rawTarget);
+      if (prefersReducedMotion() || typeof requestAnimationFrame !== "function") {
+        setViewBox(target);
+        return;
+      }
+      const from = viewBoxRef.current;
+      const totalFrames = Math.max(1, Math.round(FIT_DURATION_MS / (1000 / 60)));
+      let frame = 0;
+      const step = () => {
+        frame += 1;
+        if (frame >= totalFrames) {
+          setViewBox(target);
+          animationRef.current = null;
+          return;
+        }
+        const eased = 1 - Math.pow(1 - frame / totalFrames, 3);
+        setViewBox(lerpBox(from, target, eased));
+        animationRef.current = requestAnimationFrame(step);
+      };
+      animationRef.current = requestAnimationFrame(step);
+    },
+    [clampBox, stopAnimation]
+  );
+
   const zoomBy = useCallback(
     (factor: number, anchor?: Point) => {
+      hasInteractedRef.current = true;
       stopAnimation();
       setViewBox((previous) => {
         const targetWidth = previous.w * factor;
@@ -310,28 +421,25 @@ export default function PropertyDrawingViewer({
   );
 
   const fit = useCallback(() => {
-    stopAnimation();
-    const target = envelopeBox(projected.allPoints);
-    if (prefersReducedMotion() || typeof requestAnimationFrame !== "function") {
-      setViewBox(target);
+    hasInteractedRef.current = false;
+    animateToBox(envelopeBox(projected.allPoints));
+  }, [animateToBox, projected.allPoints]);
+
+  useEffect(() => {
+    if (!focusRequest || lastFocusNonceRef.current === focusRequest.nonce) {
       return;
     }
-    const from = viewBoxRef.current;
-    const totalFrames = Math.max(1, Math.round(FIT_DURATION_MS / (1000 / 60)));
-    let frame = 0;
-    const step = () => {
-      frame += 1;
-      if (frame >= totalFrames) {
-        setViewBox(target);
-        animationRef.current = null;
-        return;
-      }
-      const eased = 1 - Math.pow(1 - frame / totalFrames, 3);
-      setViewBox(lerpBox(from, target, eased));
-      animationRef.current = requestAnimationFrame(step);
-    };
-    animationRef.current = requestAnimationFrame(step);
-  }, [projected.allPoints, stopAnimation]);
+    const target = projected.elementGeometries.find(
+      ({ element }) => element.id === focusRequest.elementId
+    );
+    if (!target || target.points.length === 0) {
+      return;
+    }
+    lastFocusNonceRef.current = focusRequest.nonce;
+    hasInteractedRef.current = true;
+    const minExtent = Math.max(15, (propertyBox.w || 100) * 0.08);
+    animateToBox(envelopeBox(target.points, minExtent));
+  }, [focusRequest, projected.elementGeometries, propertyBox.w, animateToBox]);
 
   useEffect(() => stopAnimation, [stopAnimation]);
 
@@ -358,9 +466,11 @@ export default function PropertyDrawingViewer({
       pointerId: event.pointerId,
       clientX: event.clientX,
       clientY: event.clientY,
+      moved: false,
       box: viewBoxRef.current
     };
-    event.currentTarget.setPointerCapture(event.pointerId);
+    setIsPanning(true);
+    event.currentTarget.setPointerCapture?.(event.pointerId);
   };
 
   const handlePointerMove = (event: ReactPointerEvent<SVGSVGElement>) => {
@@ -369,10 +479,16 @@ export default function PropertyDrawingViewer({
     if (!pan || !svg || pan.pointerId !== event.pointerId) {
       return;
     }
+    const dxPx = event.clientX - pan.clientX;
+    const dyPx = event.clientY - pan.clientY;
+    if (!pan.moved && Math.hypot(dxPx, dyPx) > 3) {
+      pan.moved = true;
+      hasInteractedRef.current = true;
+    }
     const rect = svg.getBoundingClientRect();
     const scale = Math.min(rect.width / pan.box.w, rect.height / pan.box.h) || 1;
-    const deltaX = (event.clientX - pan.clientX) / scale;
-    const deltaY = (event.clientY - pan.clientY) / scale;
+    const deltaX = dxPx / scale;
+    const deltaY = dyPx / scale;
     setViewBox({
       ...pan.box,
       x: pan.box.x - deltaX,
@@ -386,104 +502,382 @@ export default function PropertyDrawingViewer({
       return;
     }
     panRef.current = null;
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
+    setIsPanning(false);
+    if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
+      event.currentTarget.releasePointerCapture?.(event.pointerId);
     }
   };
 
-  const unit = viewBox.w / (viewportWidth || DEFAULT_VIEWPORT_WIDTH);
-  const pointRadius = POINT_RADIUS_PX * unit;
-  const labelFontSize = LABEL_FONT_PX * unit;
+  const handleDoubleClick = (event: ReactMouseEvent<SVGSVGElement>) => {
+    const svg = svgRef.current;
+    if (!svg) {
+      return;
+    }
+    const anchor = clientToUser(svg, viewBoxRef.current, event.clientX, event.clientY);
+    zoomBy(1 / 1.8, anchor);
+  };
 
-  const perimeterPath = ringToPath(projected.propertyPoints);
+  const handleKeyDown = (event: ReactKeyboardEvent<SVGSVGElement>) => {
+    if (event.key === "+" || event.key === "=") {
+      event.preventDefault();
+      zoomBy(1 / 1.5);
+      return;
+    }
+    if (event.key === "-" || event.key === "_") {
+      event.preventDefault();
+      zoomBy(1.5);
+      return;
+    }
+    if (event.key === "0") {
+      event.preventDefault();
+      fit();
+      return;
+    }
+    if (event.key === "Escape") {
+      onSelectElement?.(null);
+      return;
+    }
+    const stepX = viewBoxRef.current.w * 0.12;
+    const stepY = viewBoxRef.current.h * 0.12;
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      hasInteractedRef.current = true;
+      setViewBox((prev) => ({ ...prev, x: prev.x - stepX }));
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      hasInteractedRef.current = true;
+      setViewBox((prev) => ({ ...prev, x: prev.x + stepX }));
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      hasInteractedRef.current = true;
+      setViewBox((prev) => ({ ...prev, y: prev.y - stepY }));
+    } else if (event.key === "ArrowDown") {
+      event.preventDefault();
+      hasInteractedRef.current = true;
+      setViewBox((prev) => ({ ...prev, y: prev.y + stepY }));
+    }
+  };
+
+  const unit = Math.max(
+    viewBox.w / (viewport.width || DEFAULT_VIEWPORT.width),
+    viewBox.h / (viewport.height || DEFAULT_VIEWPORT.height)
+  );
+  const pointRadius = POINT_RADIUS_PX * unit;
+  const vertexRadius = VERTEX_RADIUS_PX * unit;
+  const labelFontSize = LABEL_FONT_PX * unit;
+  const labelHaloWidth = 3 * unit;
+  const zoomFactor = (propertyBox.w || 1) / (viewBox.w || 1);
+
+  const scaleBarMeters = niceStep(96 * unit);
+  const scaleBarPx = Math.max(36, Math.min(160, Math.round(scaleBarMeters / unit)));
+
+  const gridStep = niceStep(viewBox.w / 6);
+  const visibleW = (viewport.width || DEFAULT_VIEWPORT.width) * unit;
+  const visibleH = (viewport.height || DEFAULT_VIEWPORT.height) * unit;
+  const visibleMinX = viewBox.x + viewBox.w / 2 - visibleW / 2;
+  const visibleMaxX = visibleMinX + visibleW;
+  const visibleMinY = viewBox.y + viewBox.h / 2 - visibleH / 2;
+  const visibleMaxY = visibleMinY + visibleH;
+  const gridStartX = Math.floor(visibleMinX / gridStep) * gridStep;
+  const gridStartY = Math.floor(visibleMinY / gridStep) * gridStep;
+  const gridXs: number[] = [];
+  for (let gx = gridStartX; gx <= visibleMaxX && gridXs.length < 40; gx += gridStep) {
+    gridXs.push(gx);
+  }
+  const gridYs: number[] = [];
+  for (let gy = gridStartY; gy <= visibleMaxY && gridYs.length < 40; gy += gridStep) {
+    gridYs.push(gy);
+  }
+
+  const categorySummary = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const item of elements) {
+      counts.set(item.category, (counts.get(item.category) ?? 0) + 1);
+    }
+    const ordered = elementCategories
+      .filter((category) => counts.has(category.slug))
+      .map((category) => ({
+        slug: category.slug,
+        label: category.label,
+        color: elementCategoryColors[category.slug] ?? "#1D2A22",
+        count: counts.get(category.slug) ?? 0
+      }));
+    for (const [slug, count] of counts.entries()) {
+      if (!ordered.some((item) => item.slug === slug)) {
+        ordered.push({
+          slug,
+          label: slug,
+          color: elementCategoryColors[slug] ?? "#1D2A22",
+          count
+        });
+      }
+    }
+    return ordered;
+  }, [elements]);
+
+  const visibleElements =
+    activeCategory === "all"
+      ? projected.elementGeometries
+      : projected.elementGeometries.filter(
+          ({ element }) => element.category === activeCategory
+        );
+
+  const perimeterPath = ringsToPath(projected.propertyRings);
 
   return (
     <div className="drawing-viewer stack" ref={containerRef}>
       <div className="drawing-viewer-toolbar" role="toolbar" aria-label="Controles do desenho">
-        <button
-          className="button"
-          type="button"
-          aria-label="Aumentar zoom"
-          style={{ minWidth: 44, minHeight: 44 }}
-          onClick={() => zoomBy(1 / 1.5)}
-        >
-          +
-        </button>
-        <button
-          className="button"
-          type="button"
-          aria-label="Diminuir zoom"
-          style={{ minWidth: 44, minHeight: 44 }}
-          onClick={() => zoomBy(1.5)}
-        >
-          −
-        </button>
-        <button
-          className="button"
-          type="button"
-          aria-label="Enquadrar desenho"
-          style={{ minHeight: 44 }}
-          onClick={fit}
-        >
-          Enquadrar
-        </button>
+        <div className="drawing-viewer-controls">
+          <button
+            className="button"
+            type="button"
+            aria-label="Aumentar zoom"
+            onClick={() => zoomBy(1 / 1.5)}
+          >
+            +
+          </button>
+          <button
+            className="button"
+            type="button"
+            aria-label="Diminuir zoom"
+            onClick={() => zoomBy(1.5)}
+          >
+            −
+          </button>
+          <button
+            className="button"
+            type="button"
+            aria-label="Enquadrar desenho"
+            onClick={fit}
+          >
+            Enquadrar
+          </button>
+          <button
+            className="button"
+            type="button"
+            aria-pressed={showLabels}
+            onClick={() => setShowLabels((prev) => !prev)}
+          >
+            {showLabels ? "Ocultar rótulos" : "Mostrar rótulos"}
+          </button>
+        </div>
+        <div className="drawing-viewer-meta">
+          <span className="drawing-zoom-badge mono" aria-label="Nível de ampliação">
+            {formatZoomFactor(zoomFactor)}
+          </span>
+          <span className="muted">
+            Grade: <span className="mono">{formatDistanceMeters(gridStep)}</span>
+          </span>
+        </div>
       </div>
-      <svg
-        ref={svgRef}
-        className="drawing-viewer-svg"
-        role="img"
-        aria-label={`Desenho da propriedade ${property.name}`}
-        viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`}
-        preserveAspectRatio="xMidYMid meet"
-        style={{
-          width: "100%",
-          height: 420,
-          touchAction: "none",
-          cursor: "grab",
-          background: "var(--paper)",
-          border: "1px solid var(--soil)"
-        }}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={handlePointerUp}
-      >
-        <path
-          d={perimeterPath}
-          fill="none"
-          style={{ stroke: "var(--field)" }}
-          strokeWidth={2}
-          vectorEffect="non-scaling-stroke"
-        />
-        {projected.elementGeometries.map(({ element, points }) => {
-          const color = elementCategoryColors[element.category] ?? "#1D2A22";
-          const categoryLabel =
-            findElementCategory(element.category)?.label ?? element.category;
-          const title = `${element.name ?? categoryLabel} — ${categoryLabel} · ${validationLabel(element.validation_status)}`;
-          if (element.geometry.type === "Point") {
-            const [cx, cy] = points[0] ?? [0, 0];
+
+      {categorySummary.length > 0 ? (
+        <div className="drawing-viewer-filters" role="group" aria-label="Filtrar elementos no desenho">
+          <button
+            type="button"
+            className="drawing-filter-chip"
+            aria-pressed={activeCategory === "all"}
+            onClick={() => setActiveCategory("all")}
+          >
+            Todos ({elements.length})
+          </button>
+          {categorySummary.map((category) => (
+            <button
+              key={category.slug}
+              type="button"
+              className="drawing-filter-chip"
+              aria-pressed={activeCategory === category.slug}
+              onClick={() =>
+                setActiveCategory((current) =>
+                  current === category.slug ? "all" : category.slug
+                )
+              }
+            >
+              <span
+                className="map-legend__swatch"
+                style={{ backgroundColor: category.color }}
+                aria-hidden="true"
+              />
+              {category.label} ({category.count})
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      <div className="drawing-viewer-stage">
+        <svg
+          ref={svgRef}
+          className="drawing-viewer-svg"
+          role="img"
+          tabIndex={0}
+          aria-label={`Desenho da propriedade ${property.name}`}
+          viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`}
+          preserveAspectRatio="xMidYMid meet"
+          style={{ cursor: isPanning ? "grabbing" : "grab" }}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+          onDoubleClick={handleDoubleClick}
+          onKeyDown={handleKeyDown}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) {
+              onSelectElement?.(null);
+            }
+          }}
+        >
+          <g className="drawing-grid" aria-hidden="true">
+            {gridXs.map((gx) => (
+              <line
+                key={`gx-${gx}`}
+                x1={gx}
+                y1={visibleMinY}
+                x2={gx}
+                y2={visibleMaxY}
+                stroke="var(--line)"
+                strokeWidth={1}
+                vectorEffect="non-scaling-stroke"
+              />
+            ))}
+            {gridYs.map((gy) => (
+              <line
+                key={`gy-${gy}`}
+                x1={visibleMinX}
+                y1={gy}
+                x2={visibleMaxX}
+                y2={gy}
+                stroke="var(--line)"
+                strokeWidth={1}
+                vectorEffect="non-scaling-stroke"
+              />
+            ))}
+          </g>
+
+          <path
+            d={perimeterPath}
+            fill="var(--moss)"
+            fillOpacity={0.1}
+            fillRule="evenodd"
+            style={{ stroke: "var(--field)" }}
+            strokeWidth={2.5}
+            vectorEffect="non-scaling-stroke"
+          />
+
+          <g aria-hidden="true">
+            {projected.propertyPoints.map(([vx, vy], index) => (
+              <circle
+                key={`v-${index}`}
+                cx={vx}
+                cy={vy}
+                r={vertexRadius}
+                fill="var(--paper)"
+                stroke="var(--field)"
+                strokeWidth={1.5}
+                vectorEffect="non-scaling-stroke"
+              />
+            ))}
+          </g>
+
+          {visibleElements.map(({ element, points, rings }) => {
+            const color = elementCategoryColors[element.category] ?? "#1D2A22";
+            const categoryLabel =
+              findElementCategory(element.category)?.label ?? element.category;
+            const title = `${element.name ?? categoryLabel} — ${categoryLabel} · ${validationLabel(element.validation_status)}`;
+            const isSelected = selectedElementId === element.id;
+
+            const handleSelect = (event: ReactMouseEvent<SVGElement>) => {
+              event.stopPropagation();
+              onSelectElement?.(element);
+            };
+
+            if (element.geometry.type === "Point") {
+              const [cx, cy] = points[0] ?? [0, 0];
+              return (
+                <g
+                  key={element.id}
+                  onClick={handleSelect}
+                  style={{ cursor: "pointer" }}
+                >
+                  {isSelected ? (
+                    <circle
+                      cx={cx}
+                      cy={cy}
+                      r={pointRadius * 1.75}
+                      fill="none"
+                      stroke="var(--ochre)"
+                      strokeWidth={2.5}
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  ) : null}
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={isSelected ? pointRadius * 1.25 : pointRadius}
+                    fill={color}
+                    stroke="#F7F7F0"
+                    strokeWidth={2}
+                    vectorEffect="non-scaling-stroke"
+                  >
+                    <title>{title}</title>
+                  </circle>
+                  {showLabels && element.name ? (
+                    <text
+                      x={cx}
+                      y={cy - pointRadius - 5 * unit}
+                      fontSize={labelFontSize}
+                      fontWeight={isSelected ? 700 : 600}
+                      textAnchor="middle"
+                      fill="#1D2A22"
+                      stroke="#F7F7F0"
+                      strokeWidth={labelHaloWidth}
+                      paintOrder="stroke"
+                      style={{ pointerEvents: "none" }}
+                    >
+                      {element.name}
+                    </text>
+                  ) : null}
+                </g>
+              );
+            }
+
+            const path =
+              element.geometry.type === "LineString"
+                ? lineToPath(points)
+                : ringsToPath(rings);
+            const labelAnchor = points.length
+              ? (points.reduce(
+                  (acc, [x, y]) => [acc[0] + x / points.length, acc[1] + y / points.length],
+                  [0, 0] as Point
+                ) as Point)
+              : null;
+
             return (
-              <g key={element.id}>
-                <circle
-                  cx={cx}
-                  cy={cy}
-                  r={pointRadius}
-                  fill={color}
-                  stroke="#F7F7F0"
-                  strokeWidth={2}
+              <g
+                key={element.id}
+                onClick={handleSelect}
+                style={{ cursor: "pointer" }}
+              >
+                <path
+                  d={path}
+                  fill={element.geometry.type === "LineString" ? "none" : color}
+                  fillOpacity={isSelected ? 0.55 : 0.35}
+                  fillRule="evenodd"
+                  stroke={isSelected ? "var(--ochre)" : color}
+                  strokeWidth={isSelected ? 3.5 : 2}
                   vectorEffect="non-scaling-stroke"
                 >
                   <title>{title}</title>
-                </circle>
-                {element.name ? (
+                </path>
+                {showLabels && element.name && labelAnchor ? (
                   <text
-                    x={cx}
-                    y={cy - pointRadius - 4 * unit}
+                    x={labelAnchor[0]}
+                    y={labelAnchor[1]}
                     fontSize={labelFontSize}
+                    fontWeight={isSelected ? 700 : 600}
                     textAnchor="middle"
                     fill="#1D2A22"
                     stroke="#F7F7F0"
-                    strokeWidth={3}
+                    strokeWidth={labelHaloWidth}
                     paintOrder="stroke"
                     style={{ pointerEvents: "none" }}
                   >
@@ -492,48 +886,27 @@ export default function PropertyDrawingViewer({
                 ) : null}
               </g>
             );
-          }
-          const path =
-            element.geometry.type === "LineString"
-              ? lineToPath(points)
-              : ringToPath(points);
-          const labelAnchor = points.length
-            ? (points.reduce(
-                (acc, [x, y]) => [acc[0] + x / points.length, acc[1] + y / points.length],
-                [0, 0] as Point
-              ) as Point)
-            : null;
-          return (
-            <g key={element.id}>
-              <path
-                d={path}
-                fill={color}
-                fillOpacity={0.35}
-                stroke={color}
-                strokeWidth={2}
-                vectorEffect="non-scaling-stroke"
-              >
-                <title>{title}</title>
-              </path>
-              {element.name && labelAnchor ? (
-                <text
-                  x={labelAnchor[0]}
-                  y={labelAnchor[1]}
-                  fontSize={labelFontSize}
-                  textAnchor="middle"
-                  fill="#1D2A22"
-                  stroke="#F7F7F0"
-                  strokeWidth={3}
-                  paintOrder="stroke"
-                  style={{ pointerEvents: "none" }}
-                >
-                  {element.name}
-                </text>
-              ) : null}
-            </g>
-          );
-        })}
-      </svg>
+          })}
+        </svg>
+
+        <div className="drawing-viewer-overlay drawing-viewer-north mono" aria-hidden="true">
+          ↑ N
+        </div>
+        <div
+          className="drawing-viewer-overlay drawing-viewer-scale mono"
+          aria-label={`Escala visual aproximada de ${formatDistanceMeters(scaleBarMeters)}`}
+        >
+          <span
+            className="drawing-viewer-scale__bar"
+            style={{ width: `${scaleBarPx}px` }}
+          />
+          <span>{formatDistanceMeters(scaleBarMeters)}</span>
+        </div>
+      </div>
+
+      <p className="muted drawing-viewer-hint">
+        Arraste para mover, use a roda do mouse ou clique duas vezes para ampliar. Teclas: +/−, setas e 0 para enquadrar.
+      </p>
     </div>
   );
 }

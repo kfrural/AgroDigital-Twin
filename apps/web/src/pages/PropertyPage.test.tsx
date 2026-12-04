@@ -167,7 +167,10 @@ function createFetchMock(options: { secondGetName?: string; property?: Property 
         geometry: payload.geometry
       });
     }
-    if (init?.method === "GET" && url.includes("/properties/p1")) {
+    if ((!init?.method || init.method === "GET") && url.includes("/properties/p1/elements")) {
+      return jsonResponse([]);
+    }
+    if ((!init?.method || init.method === "GET") && url.includes("/properties/p1")) {
       getCalls += 1;
       return jsonResponse({
         ...structuredClone(property),
@@ -733,5 +736,9 @@ describe("PropertyPage", () => {
     expect(
       screen.getByRole("link", { name: "Recomendações" }).getAttribute("href")
     ).toBe("/propriedades/p1/recomendacoes");
+    expect(
+      screen.getByRole("link", { name: "Ver desenho detalhado" }).getAttribute("href")
+    ).toBe("/propriedades/p1/detalhe");
+    expect(screen.getByRole("button", { name: "Baixar GeoJSON" })).toBeTruthy();
   });
 });

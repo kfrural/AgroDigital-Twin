@@ -7,7 +7,12 @@ import maplibregl, {
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { GeocodeResult } from "@/lib/geocode";
-import { elementCategoryColors } from "@/lib/elementCategories";
+import {
+  elementCategories,
+  elementCategoryColors,
+  findElementCategory
+} from "@/lib/elementCategories";
+import { validationLabel } from "@/lib/formatters";
 import {
   getMapStyle,
   getSatelliteTileUrl,
@@ -234,6 +239,12 @@ export default function MapCanvas({
   const mapLoadedRef = useRef(false);
   const [baseLayer, setBaseLayer] = useState<BaseLayerMode>("streets");
   const [drawingEnabled, setDrawingEnabled] = useState(false);
+  const [inspectedElement, setInspectedElement] = useState<{
+    id: string;
+    name: string;
+    categoryLabel: string;
+    validationStatus: string;
+  } | null>(null);
 
   useEffect(() => {
     draftPointsRef.current = currentPoints;
@@ -369,7 +380,11 @@ export default function MapCanvas({
         id: "elements-line",
         type: "line",
         source: "elements",
-        filter: ["==", ["geometry-type"], "Polygon"],
+        filter: [
+          "any",
+          ["==", ["geometry-type"], "Polygon"],
+          ["==", ["geometry-type"], "LineString"]
+        ],
         paint: {
           "line-color": elementCategoryColor,
           "line-width": 2
@@ -512,6 +527,31 @@ export default function MapCanvas({
 
     const handleClick = (event: maplibregl.MapMouseEvent) => {
       if (!drawingEnabled) {
+        const queryFeatures = (
+          map as unknown as {
+            queryRenderedFeatures?: (
+              point: unknown,
+              options?: { layers?: string[] }
+            ) => Array<{ properties?: Record<string, unknown> }>;
+          }
+        ).queryRenderedFeatures;
+        if (typeof queryFeatures === "function" && "point" in event) {
+          const hit = queryFeatures.call(map, (event as { point: unknown }).point, {
+            layers: ["elements-circle", "elements-fill", "elements-line"]
+          })[0];
+          const props = hit?.properties;
+          if (props && typeof props.category === "string") {
+            const cat = findElementCategory(props.category);
+            setInspectedElement({
+              id: String(props.id ?? ""),
+              name: typeof props.name === "string" && props.name ? props.name : (cat?.label ?? props.category),
+              categoryLabel: cat?.label ?? props.category,
+              validationStatus: String(props.validation_status ?? "pending")
+            });
+            return;
+          }
+        }
+        setInspectedElement(null);
         return;
       }
       const point: [number, number] = [event.lngLat.lng, event.lngLat.lat];
@@ -626,6 +666,14 @@ export default function MapCanvas({
       ? selectionActionLabel
       : "Desenhar polígono";
 
+  const legendItems = elementCategories
+    .map((category) => ({
+      ...category,
+      color: elementCategoryColors[category.slug] ?? "#1D2A22",
+      count: elements.filter((element) => element.category === category.slug).length
+    }))
+    .filter((item) => item.count > 0);
+
   return (
     <section className="card map-shell" aria-labelledby="map-title">
       <div>
@@ -717,6 +765,40 @@ export default function MapCanvas({
         </div>
       ) : null}
       <div ref={containerRef} className="map-canvas" role="application" aria-label="Mapa interativo" />
+      {inspectedElement ? (
+        <div className="map-element-callout" role="status" aria-label="Elemento selecionado no mapa">
+          <div>
+            <strong>{inspectedElement.name}</strong>
+            <span className="muted">
+              {` · ${inspectedElement.categoryLabel} · ${validationLabel(inspectedElement.validationStatus)}`}
+            </span>
+          </div>
+          <button
+            className="button"
+            type="button"
+            aria-label="Fechar detalhes do elemento"
+            onClick={() => setInspectedElement(null)}
+          >
+            Fechar
+          </button>
+        </div>
+      ) : null}
+      {legendItems.length > 0 ? (
+        <div className="map-legend" aria-label="Legenda dos elementos">
+          {legendItems.map((item) => (
+            <span key={item.slug} className="map-legend__item">
+              <span
+                className="map-legend__swatch"
+                style={{ backgroundColor: item.color }}
+                aria-hidden="true"
+              />
+              <span>
+                {item.label} ({item.count})
+              </span>
+            </span>
+          ))}
+        </div>
+      ) : null}
     </section>
   );
 }

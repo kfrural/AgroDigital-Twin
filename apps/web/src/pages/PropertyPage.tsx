@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import MapCanvas from "@/components/MapCanvas";
 import PropertyForm, { type PropertyFormValues } from "@/components/PropertyForm";
 import { useAuth } from "@/hooks/useAuth";
+import { useElements } from "@/hooks/useElements";
 import {
   useDeleteProperty,
   useProperty,
@@ -12,31 +13,15 @@ import {
 import { ApiError } from "@/lib/api";
 import { downloadPropertyGeojson } from "@/lib/downloadGeojson";
 import { elementCategories } from "@/lib/elementCategories";
+import {
+  formatConfidence,
+  formatNumber,
+  slugifyFilename,
+  validationLabel
+} from "@/lib/formatters";
 import type { Property } from "@/types/api";
 
 const MIN_POLYGON_POINTS = 3;
-
-const numberFormatter = new Intl.NumberFormat("pt-BR", {
-  maximumFractionDigits: 2
-});
-
-function formatNumber(value: number): string {
-  return numberFormatter.format(value);
-}
-
-function formatConfidence(value: number): string {
-  return `${formatNumber(value * 100)}%`;
-}
-
-function validationLabel(status: string): string {
-  const labels: Record<string, string> = {
-    validated: "Validado",
-    pending: "Pendente",
-    corrected: "Corrigido",
-    rejected: "Rejeitado"
-  };
-  return labels[status] ?? status;
-}
 
 function hasConsecutiveDuplicate(points: [number, number][]): boolean {
   return points.some((point, index) => {
@@ -53,12 +38,14 @@ export default function PropertyPage() {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
   const { data: property, isLoading, error } = useProperty(id);
+  const elementsQuery = useElements(id);
   const updateProperty = useUpdateProperty();
   const updateGeometry = useUpdatePropertyGeometry();
   const deleteProperty = useDeleteProperty();
   const [draftPoints, setDraftPoints] = useState<[number, number][]>([]);
   const [formError, setFormError] = useState<string | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [isDownloading, setIsDownloading] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const geometryKey = JSON.stringify(property?.geometry ?? null);
@@ -121,14 +108,20 @@ export default function PropertyPage() {
   };
 
   const handleDownloadGeojson = async () => {
-    if (!property) {
+    if (!property || isDownloading) {
       return;
     }
     setDownloadError(null);
+    setIsDownloading(true);
     try {
-      await downloadPropertyGeojson(property.id, `propriedade-${property.id}.geojson`);
+      await downloadPropertyGeojson(
+        property.id,
+        `propriedade-${slugifyFilename(property.name)}.geojson`
+      );
     } catch {
       setDownloadError("Não foi possível baixar o GeoJSON.");
+    } finally {
+      setIsDownloading(false);
     }
   };
 
@@ -209,6 +202,7 @@ export default function PropertyPage() {
       <div className="stack">
         <MapCanvas
           properties={mapProperties}
+          elements={elementsQuery.elements}
           initialGeometry={initialGeometry}
           editable
           onPolygonChange={setDraftPoints}
@@ -256,6 +250,9 @@ export default function PropertyPage() {
               </Link>
             ))}
             <Link to={`/propriedades/${property.id}/recomendacoes`}>Recomendações</Link>
+            <Link to={`/propriedades/${property.id}/detalhe`}>
+              Ver desenho detalhado
+            </Link>
           </nav>
           <button
             className="button primary"
@@ -269,8 +266,9 @@ export default function PropertyPage() {
             className="button"
             type="button"
             onClick={handleDownloadGeojson}
+            disabled={isDownloading}
           >
-            Baixar GeoJSON
+            {isDownloading ? "Baixando GeoJSON..." : "Baixar GeoJSON"}
           </button>
           <button
             className="button danger"
