@@ -6,6 +6,7 @@ import ElementCategoryPage from "@/pages/ElementCategoryPage";
 import HomePage from "@/pages/HomePage";
 import LandingPage from "@/pages/LandingPage";
 import LoginPage from "@/pages/LoginPage";
+import NewPropertyPage from "@/pages/NewPropertyPage";
 import PropertyDetailPage from "@/pages/PropertyDetailPage";
 import PropertyPage from "@/pages/PropertyPage";
 import RegisterPage from "@/pages/RegisterPage";
@@ -18,6 +19,8 @@ export default function App() {
       <Route path="/" element={isAuthenticated ? <HomePage /> : <LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/cadastro" element={<RegisterPage />} />
+      <Route path="/propriedades" element={<HomePage />} />
+      <Route path="/propriedades/nova" element={<NewPropertyPage />} />
       <Route path="/propriedades/:id" element={<PropertyPage />} />
       <Route
         path="/propriedades/:id/detalhe"

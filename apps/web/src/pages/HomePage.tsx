@@ -1,5 +1,5 @@
-import DashboardPage from "./DashboardPage";
+import PropertyGalleryPage from "./PropertyGalleryPage";
 
 export default function HomePage() {
-  return <DashboardPage />;
+  return <PropertyGalleryPage />;
 }
