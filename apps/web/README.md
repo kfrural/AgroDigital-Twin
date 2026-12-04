@@ -62,3 +62,12 @@ O controle `Ruas`/`Satélite` alterna a base do mapa sem recriar a instância do
 ## Busca de localização
 
 A busca usa o Nominatim do OpenStreetMap por padrão, limitada ao Brasil e ao idioma português. A consulta acontece apenas ao enviar o formulário, com intervalo mínimo de um segundo, e a fonte é identificada na interface. `VITE_GEOCODER_URL` permite trocar o endpoint. Os resultados servem apenas para navegar no mapa: não definem o perímetro nem substituem a conferência do produtor.
+
+## Visor técnico e exportação GeoJSON
+
+A rota `/propriedades/:id/detalhe` (`PropertyDetailPage`) exibe o componente SVG `PropertyDrawingViewer`, projetando as geometrias da propriedade e dos elementos territoriais em plano métrico local para permitir ampliação livre entre `0,1×` e `20.000×` sem depender de tiles.
+
+- Controles disponíveis: botões `+`, `−`, `Enquadrar`, alternância de rótulos, filtros por categoria, barra de escala dinâmica, grade métrica adaptativa, clique duplo para ampliar, arraste para mover e atalhos de teclado (`+`/`−`, setas, `0` e `Esc`).
+- Área em hectares e perímetro em metros exibidos na ficha continuam vindo exclusivamente do servidor; a projeção local do visor serve apenas ao desenho técnico.
+- O mapa principal (`MapCanvas`) também renderiza os elementos cadastrados com cor por categoria, legenda e inspeção rápida ao clicar.
+- O botão **Baixar GeoJSON** (disponível na ficha da propriedade e no visor) baixa a `FeatureCollection` RFC 7946 em SRID 4326 diretamente de `GET /properties/{id}/geojson`, incluindo origem, data de observação, método, confiança, estado de validação e marcação explícita para registros simulados.

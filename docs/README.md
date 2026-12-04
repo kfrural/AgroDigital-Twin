@@ -72,6 +72,8 @@
 - [Plano de identidade, jornada pública e cadastro](../docs/superpowers/plans/2026-11-30-identidade-e-cadastro.md)
 - [Design doc de responsividade e acabamento visual](../docs/superpowers/specs/2026-11-30-responsividade-e-acabamento-design.md)
 - [Plano de responsividade e acabamento visual](../docs/superpowers/plans/2026-11-30-agd-056-mapa-ancora.md)
+- [Design doc do visor de desenho e exportação GeoJSON](../docs/superpowers/specs/2026-12-03-visor-geojson-design.md)
+- [Plano do visor de desenho e exportação GeoJSON](../docs/superpowers/plans/2026-12-03-agd-058-visor-geojson.md)
 
 ## Projeto
 
