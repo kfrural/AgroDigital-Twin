@@ -1,6 +1,6 @@
 # AgroDigital Twin Web
 
-Interface web do AgroDigital Twin para entrar, localizar e conferir propriedades no mapa e manter metadados e perímetros atualizados. Não há dados simulados na home: propriedades e medidas vêm da API.
+Interface web do AgroDigital Twin para entrar, escolher propriedades em uma galeria, abrir o mapa ou o desenho técnico e manter metadados, perímetros e indicadores de terreno. Não há dados simulados na home: propriedades e medidas vêm da API.
 
 ## Stack
 
@@ -63,9 +63,17 @@ O controle `Ruas`/`Satélite` alterna a base do mapa sem recriar a instância do
 
 A busca usa o Nominatim do OpenStreetMap por padrão, limitada ao Brasil e ao idioma português. A consulta acontece apenas ao enviar o formulário, com intervalo mínimo de um segundo, e a fonte é identificada na interface. `VITE_GEOCODER_URL` permite trocar o endpoint. Os resultados servem apenas para navegar no mapa: não definem o perímetro nem substituem a conferência do produtor.
 
+## Galeria, workspace e terreno
+
+A rota `/` autenticada exibe a galeria `PropertyGalleryPage`: filtros, resumo de contagem e área, cards de propriedade e um card final para `/propriedades/nova`. Cada card abre `/propriedades/:id`, o workspace com abas `Mapa` e `Desenho` controladas por `?view=mapa` ou `?view=desenho`. A rota antiga `/propriedades/:id/detalhe` redireciona para `?view=desenho`. O cadastro de uma nova propriedade exige ao menos três vértices e abre o workspace da propriedade criada.
+
+O workspace compartilha os mesmos dados entre as abas. O painel `TerrainPanel` consulta `GET /properties/{id}/terrain` e exibe topografia, contagem de feições de vegetação e água, fontes, limitações e aviso de snapshot antigo. As chips `Vegetação` e `Água` controlam as camadas GeoJSON do mapa. Estados `ok`, `partial` e `unavailable` são explícitos: quando não há dado, nenhum valor é estimado.
+
+As fontes públicas são Open-Meteo Elevation para amostragem de elevação e OpenStreetMap via Overpass para vegetação e água. A API configura `TERRAIN_ELEVATION_URL`, `TERRAIN_OVERPASS_URL`, `TERRAIN_HTTP_TIMEOUT_SECONDS` e `TERRAIN_CACHE_HOURS`; o cache padrão é de 24 horas. Cobertura ausente no OpenStreetMap não indica ausência real da feição, e os indicadores são apenas observação.
+
 ## Visor técnico e exportação GeoJSON
 
-A rota `/propriedades/:id/detalhe` (`PropertyDetailPage`) exibe o componente SVG `PropertyDrawingViewer`, projetando as geometrias da propriedade e dos elementos territoriais em plano métrico local para permitir ampliação livre entre `0,1×` e `20.000×` sem depender de tiles.
+A aba `Desenho` do workspace (`PropertyDrawingView`, rota antiga `/propriedades/:id/detalhe` redirecionada) exibe o componente SVG `PropertyDrawingViewer`, projetando as geometrias da propriedade e dos elementos territoriais em plano métrico local para permitir ampliação livre entre `0,1×` e `20.000×` sem depender de tiles.
 
 - Controles disponíveis: botões `+`, `−`, `Enquadrar`, alternância de rótulos, filtros por categoria, barra de escala dinâmica, grade métrica adaptativa, clique duplo para ampliar, arraste para mover e atalhos de teclado (`+`/`−`, setas, `0` e `Esc`).
 - Área em hectares e perímetro em metros exibidos na ficha continuam vindo exclusivamente do servidor; a projeção local do visor serve apenas ao desenho técnico.
