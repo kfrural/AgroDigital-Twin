@@ -12,7 +12,7 @@ import type { GeoJsonGeometry, Property, TerritoryElement } from "@/types/api";
 import MapCanvas from "./MapCanvas";
 
 const maplibreMock = vi.hoisted(() => ({
-  clickCallbacks: [] as Array<(event: { lngLat: { lng: number; lat: number } }) => void>,
+  clickCallbacks: [] as Array<(event: { lngLat: { lng: number; lat: number }; point?: { x: number; y: number } }) => void>,
   dragEndCallbacks: [] as Array<() => void>,
   loadCallbacks: [] as Array<() => void>,
   deferLoad: false,
@@ -20,6 +20,7 @@ const maplibreMock = vi.hoisted(() => ({
   sources: new Map<string, { setData: ReturnType<typeof vi.fn> }>(),
   markers: [] as Array<{ options: { draggable?: boolean }; lngLat: [number, number] | null }>,
   draggedLngLat: { lng: 0, lat: 0 },
+  queriedFeatures: [] as Array<{ properties?: Record<string, unknown> }>,
   addSource: vi.fn(),
   addLayer: vi.fn(),
   getLayer: vi.fn(() => true),
@@ -72,6 +73,9 @@ vi.mock("maplibre-gl", () => ({
       zoomIn = maplibreMock.zoomIn;
       zoomOut = maplibreMock.zoomOut;
       setLayoutProperty = maplibreMock.setLayoutProperty;
+      queryRenderedFeatures() {
+        return maplibreMock.queriedFeatures;
+      }
     },
     NavigationControl: class {},
     Marker: class {
@@ -215,6 +219,7 @@ beforeEach(() => {
   maplibreMock.sources.clear();
   maplibreMock.markers.length = 0;
   maplibreMock.draggedLngLat = { lng: 0, lat: 0 };
+  maplibreMock.queriedFeatures = [];
   vi.clearAllMocks();
 });
 
@@ -225,6 +230,7 @@ afterEach(() => {
   maplibreMock.deferLoad = false;
   maplibreMock.sources.clear();
   maplibreMock.markers.length = 0;
+  maplibreMock.queriedFeatures = [];
   vi.clearAllMocks();
 });
 
@@ -308,6 +314,37 @@ describe("MapCanvas", () => {
         features: [expect.objectContaining({ properties: expect.objectContaining({ category: "casa" }) })]
       })
     );
+  });
+
+  it("exibe legenda por categoria e detalhe ao clicar em um elemento", () => {
+    maplibreMock.queriedFeatures = [
+      {
+        properties: {
+          id: "e1",
+          category: "casa",
+          name: "Casa principal",
+          validation_status: "validated"
+        }
+      }
+    ];
+    render(<MapCanvas properties={[]} elements={[elementFixture()]} />);
+
+    expect(screen.getByLabelText("Legenda dos elementos")).toBeTruthy();
+    expect(screen.getByText("Casa (1)")).toBeTruthy();
+
+    act(() => {
+      maplibreMock.clickCallbacks.at(-1)?.({
+        lngLat: { lng: -43.9, lat: -19.9 },
+        point: { x: 10, y: 10 }
+      });
+    });
+
+    const callout = screen.getByLabelText("Elemento selecionado no mapa");
+    expect(callout.textContent).toContain("Casa principal");
+    expect(callout.textContent).toContain("Validado");
+
+    fireEvent.click(screen.getByRole("button", { name: "Fechar detalhes do elemento" }));
+    expect(screen.queryByLabelText("Elemento selecionado no mapa")).toBeNull();
   });
 
   it("notifica vértices sem o ponto de fechamento e desenha o rascunho", () => {

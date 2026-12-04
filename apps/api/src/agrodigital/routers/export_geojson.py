@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from datetime import date
 from decimal import Decimal
 from typing import Any
@@ -11,7 +12,7 @@ from fastapi import APIRouter, Depends, Response, status
 from geoalchemy2.shape import to_shape
 from shapely.geometry import mapping
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from agrodigital.db import get_db
 from agrodigital.models import DataSource, Property, TerritoryElement, User
@@ -26,12 +27,21 @@ def _geojson(value: Any) -> dict[str, Any]:
 
 
 def _slugify(name: str) -> str:
-    slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+    normalized = (
+        unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode("ascii")
+    )
+    slug = re.sub(r"[^a-z0-9]+", "-", normalized.lower()).strip("-")
     return slug or "propriedade"
 
 
 def _iso(value: Any) -> str | None:
     return value.isoformat() if value is not None else None
+
+
+def _float_or_none(value: Decimal | float | None) -> float | None:
+    if value is None:
+        return None
+    return float(value)
 
 
 def _source_payload(source: DataSource | None) -> dict[str, Any] | None:
@@ -60,6 +70,8 @@ def _property_feature(property_: Property) -> dict[str, Any]:
             "activities": property_.activities,
             "area_ha": float(property_.area_ha),
             "perimeter_m": float(property_.perimeter_m),
+            "fiscal_module_ha": _float_or_none(property_.fiscal_module_ha),
+            "size_class": property_.size_class,
             "geometry_source": property_.geometry_source,
             "validation_status": property_.validation_status,
             "created_at": _iso(property_.created_at),
@@ -102,6 +114,7 @@ def export_property_geojson(
     property_ = get_owned_property(property_id, session, current_user)
     elements = session.scalars(
         select(TerritoryElement)
+        .options(selectinload(TerritoryElement.source))
         .where(TerritoryElement.property_id == property_.id)
         .order_by(TerritoryElement.created_at.asc())
     ).all()

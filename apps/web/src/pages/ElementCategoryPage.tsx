@@ -141,6 +141,10 @@ export default function ElementCategoryPage() {
       </div>
       <div className="stack" aria-label={`Ficha de ${category.label}`}>
         <section className="card stack">
+          <div className="detail-breadcrumbs">
+            <Link to={`/propriedades/${property.id}`}>Voltar à propriedade</Link>
+            <Link to={`/propriedades/${property.id}/detalhe`}>Ver desenho detalhado</Link>
+          </div>
           <p className="eyebrow">{property.name}</p>
           <h1>{category.label}</h1>
           <p className="muted">Elementos observados e registrados nesta propriedade.</p>

@@ -51,6 +51,27 @@ describe("downloadPropertyGeojson", () => {
     expect(revokeObjectURL).toHaveBeenCalledWith("blob:mock");
   });
 
+  it("usa o nome do arquivo informado no header Content-Disposition", async () => {
+    const blob = new Blob(['{"type":"FeatureCollection"}'], {
+      type: "application/geo+json"
+    });
+    let downloadedName = "";
+    clickSpy.mockImplementation((anchor: HTMLAnchorElement) => {
+      downloadedName = anchor.download;
+    });
+    fetchMock.mockResolvedValue({
+      ok: true,
+      headers: new Headers({
+        "Content-Disposition": 'attachment; filename="propriedade-fazenda-serra-2026-12-03.geojson"'
+      }),
+      blob: async () => blob
+    });
+
+    await downloadPropertyGeojson("p1", "fallback.geojson");
+
+    expect(downloadedName).toBe("propriedade-fazenda-serra-2026-12-03.geojson");
+  });
+
   it("lança erro quando a API responde 401", async () => {
     fetchMock.mockResolvedValue({ ok: false, status: 401 });
 

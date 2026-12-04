@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Property, TerritoryElement } from "@/types/api";
 import PropertyDrawingViewer from "./PropertyDrawingViewer";
 
@@ -156,5 +156,58 @@ describe("PropertyDrawingViewer", () => {
         screen.getByRole("button", { name: "Enquadrar desenho" })
       ).toBeTruthy()
     );
+  });
+
+  it("filtra elementos por categoria e alterna rótulos", () => {
+    render(
+      <PropertyDrawingViewer
+        property={propertyFixture()}
+        elements={[pointElement(), polygonElement()]}
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Lago (1)" }));
+    expect(screen.queryByText("Casa principal")).toBeNull();
+    expect(screen.getByText("Lago do fundo")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Todos (2)" }));
+    expect(screen.getByText("Casa principal")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Ocultar rótulos" }));
+    expect(screen.queryByText("Casa principal")).toBeNull();
+    expect(screen.queryByText("Lago do fundo")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Mostrar rótulos" }));
+    expect(screen.getByText("Casa principal")).toBeTruthy();
+  });
+
+  it("seleciona elemento ao clicar e responde a atalhos de teclado", () => {
+    const onSelectElement = vi.fn();
+    const { container } = render(
+      <PropertyDrawingViewer
+        property={propertyFixture()}
+        elements={[pointElement(), polygonElement()]}
+        selectedElementId="e1"
+        onSelectElement={onSelectElement}
+      />
+    );
+
+    const svg = screen.getByLabelText("Desenho da propriedade Fazenda Serra");
+    const initialViewBox = svg.getAttribute("viewBox");
+
+    const lagoPath = container.querySelector('path[fill="#2E5D43"]');
+    expect(lagoPath).toBeTruthy();
+    if (lagoPath) {
+      fireEvent.click(lagoPath);
+    }
+    expect(onSelectElement).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "e2", name: "Lago do fundo" })
+    );
+
+    fireEvent.keyDown(svg, { key: "+" });
+    expect(svg.getAttribute("viewBox")).not.toBe(initialViewBox);
+
+    fireEvent.keyDown(svg, { key: "Escape" });
+    expect(onSelectElement).toHaveBeenLastCalledWith(null);
   });
 });
