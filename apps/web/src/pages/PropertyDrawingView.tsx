@@ -4,6 +4,7 @@ import PropertyDrawingViewer from "@/components/PropertyDrawingViewer";
 import { useAuth } from "@/hooks/useAuth";
 import { useElements } from "@/hooks/useElements";
 import { useProperty } from "@/hooks/useProperty";
+import { useTerrain } from "@/hooks/useTerrain";
 import { ApiError } from "@/lib/api";
 import { downloadPropertyGeojson } from "@/lib/downloadGeojson";
 import {
@@ -41,6 +42,7 @@ export default function PropertyDrawingView() {
   const { isAuthenticated } = useAuth();
   const { data: property, isLoading, error } = useProperty(id);
   const elementsQuery = useElements(id);
+  const { data: terrain } = useTerrain(id);
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [isDownloading, setIsDownloading] = useState(false);
   const [selectedElementId, setSelectedElementId] = useState<string | null>(null);
@@ -158,6 +160,7 @@ export default function PropertyDrawingView() {
         <PropertyDrawingViewer
           property={property}
           elements={elements}
+          terrain={terrain}
           selectedElementId={selectedElementId}
           onSelectElement={(element) => setSelectedElementId(element?.id ?? null)}
           focusRequest={focusRequest}

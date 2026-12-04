@@ -31,6 +31,7 @@ const maplibreMock = vi.hoisted(() => ({
     ]
   })),
   setLayoutProperty: vi.fn(),
+  fitBounds: vi.fn(),
   flyTo: vi.fn(),
   zoomIn: vi.fn(),
   zoomOut: vi.fn(),
@@ -69,6 +70,7 @@ vi.mock("maplibre-gl", () => ({
       }
       remove = maplibreMock.mapRemove;
       off() {}
+      fitBounds = maplibreMock.fitBounds;
       flyTo = maplibreMock.flyTo;
       zoomIn = maplibreMock.zoomIn;
       zoomOut = maplibreMock.zoomOut;
@@ -271,6 +273,60 @@ describe("MapCanvas", () => {
         }
       ]
     });
+  });
+
+  it("enquadra o mapa nas propriedades carregadas", () => {
+    render(<MapCanvas properties={[propertyFixture()]} />);
+
+    expect(maplibreMock.fitBounds).toHaveBeenCalledWith(
+      [
+        [-43.9, -19.9],
+        [-43.8, -19.8]
+      ],
+      expect.objectContaining({ padding: 48, maxZoom: 16 })
+    );
+  });
+
+  it("prioriza o foco de geocodificação em vez do enquadramento", () => {
+    render(
+      <MapCanvas properties={[propertyFixture()]} focusLocation={FOCUS_LOCATION} />
+    );
+
+    expect(maplibreMock.flyTo).toHaveBeenCalledWith({
+      center: [FOCUS_LOCATION.longitude, FOCUS_LOCATION.latitude],
+      zoom: 14
+    });
+    expect(maplibreMock.fitBounds).not.toHaveBeenCalled();
+  });
+
+  it("enquadra todas as propriedades visíveis", () => {
+    const secondProperty: Property = {
+      ...propertyFixture(),
+      id: "p2",
+      name: "Sítio Norte",
+      geometry: {
+        type: "Polygon",
+        coordinates: [
+          [
+            [-43.7, -19.7],
+            [-43.6, -19.7],
+            [-43.6, -19.6],
+            [-43.7, -19.6],
+            [-43.7, -19.7]
+          ]
+        ]
+      }
+    };
+
+    render(<MapCanvas properties={[propertyFixture(), secondProperty]} />);
+
+    expect(maplibreMock.fitBounds).toHaveBeenCalledWith(
+      [
+        [-43.9, -19.9],
+        [-43.6, -19.6]
+      ],
+      expect.objectContaining({ padding: 48 })
+    );
   });
 
   it("desenha elementos cadastrados como source GeoJSON", () => {
