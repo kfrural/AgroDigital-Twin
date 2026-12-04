@@ -1525,3 +1525,135 @@ textarea {
 .workspace-panel > .property-detail-page {
   margin-top: 0;
 }
+
+.terrain-layer-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.terrain-layer-chips button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--field);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.terrain-layer-chips button[aria-pressed="true"] {
+  border-color: var(--leaf);
+  background: color-mix(in srgb, var(--leaf) 14%, var(--paper));
+  color: var(--ink);
+}
+
+.terrain-layer-chips span {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--field) 10%, transparent);
+  font-family: var(--font-mono);
+  font-size: var(--text-12);
+}
+
+.terrain-panel__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.terrain-status {
+  display: inline-flex;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: var(--text-12);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.terrain-status--ok {
+  border-color: var(--leaf);
+  color: var(--leaf);
+}
+
+.terrain-status--partial {
+  border-color: var(--ochre);
+  color: var(--soil);
+}
+
+.terrain-status--unavailable {
+  border-color: var(--signal);
+  color: var(--signal);
+}
+
+.terrain-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.terrain-metrics dt {
+  color: var(--field);
+  font-size: var(--text-12);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.terrain-metrics dd {
+  margin: 2px 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-20);
+  font-weight: 600;
+}
+
+.terrain-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.terrain-counts > div {
+  display: grid;
+  gap: 2px;
+  min-width: 140px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.terrain-counts span {
+  color: var(--field);
+  font-size: var(--text-12);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.terrain-counts strong {
+  font-family: var(--font-mono);
+  font-size: var(--text-20);
+}
+
+.terrain-sources,
+.terrain-limitations {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--field);
+}
+
+.terrain-sources a {
+  color: var(--field);
+  font-weight: 600;
+}

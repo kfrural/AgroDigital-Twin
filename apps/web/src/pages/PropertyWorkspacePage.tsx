@@ -1,5 +1,9 @@
+import { useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
+import type { MapOverlay } from "@/components/MapCanvas";
+import TerrainPanel from "@/components/TerrainPanel";
 import { useProperty } from "@/hooks/useProperty";
+import { useTerrain } from "@/hooks/useTerrain";
 import PropertyDrawingView from "@/pages/PropertyDrawingView";
 import PropertyPage from "@/pages/PropertyPage";
 
@@ -9,8 +13,40 @@ export default function PropertyWorkspacePage() {
   const { id } = useParams<{ id: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const { data: property, isLoading, error } = useProperty(id);
+  const { data: terrain } = useTerrain(id);
+  const [activeLayers, setActiveLayers] = useState({
+    vegetation: true,
+    water: true
+  });
   const view: WorkspaceView =
     searchParams.get("view") === "desenho" ? "desenho" : "mapa";
+
+  const overlays = useMemo<MapOverlay[]>(() => {
+    if (!terrain) {
+      return [];
+    }
+    const layers: MapOverlay[] = [
+      {
+        id: "vegetation",
+        label: "Vegetação",
+        data: terrain.vegetation as unknown as GeoJSON.FeatureCollection,
+        color: "#4f7d4a"
+      },
+      {
+        id: "water",
+        label: "Água",
+        data: terrain.water as unknown as GeoJSON.FeatureCollection,
+        color: "#3d6f9e"
+      }
+    ];
+    return layers.filter(
+      (layer) => activeLayers[layer.id as keyof typeof activeLayers]
+    );
+  }, [activeLayers, terrain]);
+
+  const toggleLayer = (layer: keyof typeof activeLayers) => {
+    setActiveLayers((current) => ({ ...current, [layer]: !current[layer] }));
+  };
 
   const selectView = (nextView: WorkspaceView) => {
     setSearchParams({ view: nextView });
@@ -67,14 +103,41 @@ export default function PropertyWorkspacePage() {
         </div>
       </header>
 
+      {terrain ? (
+        <div className="terrain-layer-chips" aria-label="Camadas de terreno">
+          <button
+            type="button"
+            aria-pressed={activeLayers.vegetation}
+            onClick={() => toggleLayer("vegetation")}
+          >
+            Vegetação
+            <span>{terrain.vegetation.features.length}</span>
+          </button>
+          <button
+            type="button"
+            aria-pressed={activeLayers.water}
+            onClick={() => toggleLayer("water")}
+          >
+            Água
+            <span>{terrain.water.features.length}</span>
+          </button>
+        </div>
+      ) : null}
+
       <section
         id={`workspace-panel-${view}`}
         role="tabpanel"
         aria-labelledby={`workspace-tab-${view}`}
         className="workspace-panel"
       >
-        {view === "mapa" ? <PropertyPage /> : <PropertyDrawingView />}
+        {view === "mapa" ? (
+          <PropertyPage overlays={overlays} />
+        ) : (
+          <PropertyDrawingView />
+        )}
       </section>
+
+      {id ? <TerrainPanel propertyId={id} /> : null}
     </div>
   );
 }

@@ -84,7 +84,21 @@ function renderWorkspace(entry: string) {
     "fetch",
     vi.fn(async (input: string | URL | Request) => {
       const url = String(input);
-      const payload = url.includes("/elements") ? [] : propertyFixture();
+      const payload = url.includes("/terrain")
+        ? {
+            property_id: "p1",
+            status: "unavailable",
+            stale: false,
+            generated_at: "2026-12-04T12:00:00Z",
+            sources: [],
+            topography: null,
+            vegetation: { type: "FeatureCollection", features: [] },
+            water: { type: "FeatureCollection", features: [] },
+            limitations: ["OpenStreetMap indisponível"]
+          }
+        : url.includes("/elements")
+          ? []
+          : propertyFixture();
       return new Response(JSON.stringify(payload), {
         status: 200,
         headers: { "content-type": "application/json" }

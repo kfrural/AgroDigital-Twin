@@ -27,9 +27,17 @@ import type { GeoJsonGeometry, Property, TerritoryElement } from "@/types/api";
 
 export type ElementSelectionMode = "point" | "polygon";
 
+export type MapOverlay = {
+  id: string;
+  label: string;
+  data: GeoJSON.FeatureCollection;
+  color: string;
+};
+
 export type MapCanvasProps = {
   properties: Property[];
   elements?: TerritoryElement[];
+  overlays?: MapOverlay[];
   draftPoints?: [number, number][];
   editable?: boolean;
   initialGeometry?: GeoJsonGeometry;
@@ -43,6 +51,7 @@ export type MapCanvasProps = {
 
 const EMPTY_POINTS: [number, number][] = [];
 const EMPTY_ELEMENTS: TerritoryElement[] = [];
+const EMPTY_OVERLAYS: MapOverlay[] = [];
 
 const elementCategoryMatches: string[] = Object.entries(elementCategoryColors).flatMap(
   ([category, color]) => [category, color]
@@ -209,6 +218,7 @@ function selectionToFeatureCollection(
 export default function MapCanvas({
   properties,
   elements = EMPTY_ELEMENTS,
+  overlays = EMPTY_OVERLAYS,
   draftPoints,
   editable = false,
   initialGeometry,
@@ -238,6 +248,7 @@ export default function MapCanvas({
   const baseLayerModeRef = useRef<BaseLayerMode>("streets");
   const mapLoadedRef = useRef(false);
   const [baseLayer, setBaseLayer] = useState<BaseLayerMode>("streets");
+  const [mapReady, setMapReady] = useState(false);
   const [drawingEnabled, setDrawingEnabled] = useState(false);
   const [inspectedElement, setInspectedElement] = useState<{
     id: string;
@@ -458,6 +469,7 @@ export default function MapCanvas({
       });
 
       mapLoadedRef.current = true;
+      setMapReady(true);
       applyBaseLayerVisibility(map, baseLayerModeRef.current, baseLayersRef.current);
     });
 
@@ -492,6 +504,71 @@ export default function MapCanvas({
       source.setData(elementsToFeatureCollection(elements));
     }
   }, [elements]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) {
+      return;
+    }
+
+    const terrainLayerIds = (map.getStyle().layers ?? [])
+      .map((layer) => layer.id)
+      .filter((id) => id.startsWith("terrain-"));
+    terrainLayerIds.forEach((id) => {
+      if (map.getLayer(id)) {
+        map.setLayoutProperty(id, "visibility", "none");
+      }
+    });
+
+    overlays.forEach((overlay) => {
+      const sourceId = `terrain-${overlay.id}`;
+      const source = map.getSource(sourceId) as GeoJSONSource | undefined;
+      if (source) {
+        source.setData(overlay.data);
+      } else {
+        map.addSource(sourceId, { type: "geojson", data: overlay.data });
+      }
+
+      const showLayer = (id: string, layer: maplibregl.LayerSpecification) => {
+        if (!map.getLayer(id)) {
+          map.addLayer(layer);
+          return;
+        }
+        map.setLayoutProperty(id, "visibility", "visible");
+      };
+
+      showLayer(`terrain-${overlay.id}-fill`, {
+        id: `terrain-${overlay.id}-fill`,
+        type: "fill",
+        source: sourceId,
+        filter: ["==", ["geometry-type"], "Polygon"],
+        paint: { "fill-color": overlay.color, "fill-opacity": 0.35 }
+      });
+      showLayer(`terrain-${overlay.id}-line`, {
+        id: `terrain-${overlay.id}-line`,
+        type: "line",
+        source: sourceId,
+        filter: [
+          "any",
+          ["==", ["geometry-type"], "Polygon"],
+          ["==", ["geometry-type"], "LineString"]
+        ],
+        paint: { "line-color": overlay.color, "line-width": 2 }
+      });
+      showLayer(`terrain-${overlay.id}-circle`, {
+        id: `terrain-${overlay.id}-circle`,
+        type: "circle",
+        source: sourceId,
+        filter: ["==", ["geometry-type"], "Point"],
+        paint: {
+          "circle-radius": 7,
+          "circle-color": overlay.color,
+          "circle-stroke-color": "#F7F7F0",
+          "circle-stroke-width": 2
+        }
+      });
+    });
+  }, [mapReady, overlays]);
 
   useEffect(() => {
     const map = mapRef.current;
