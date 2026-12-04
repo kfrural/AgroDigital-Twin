@@ -47,6 +47,7 @@ export default function PropertyPage({ overlays }: { overlays?: MapOverlay[] } =
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [isDownloading, setIsDownloading] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [drawingAreaType, setDrawingAreaType] = useState<'pasture-fence' | 'paddock' | 'water-point' | undefined>();
 
   const geometryKey = JSON.stringify(property?.geometry ?? null);
   const initialGeometry = useMemo(() => property?.geometry, [geometryKey]);
@@ -212,12 +213,50 @@ export default function PropertyPage({ overlays }: { overlays?: MapOverlay[] } =
       </div>
       <div className="stack" aria-label="Ficha da propriedade">
         <section className="card stack">
-          <h1>{property.name}</h1>
-          <p className="muted">
-            {property.municipality ?? "Município não informado"}
-            {property.state ? ` · ${property.state}` : ""} ·{" "}
-            {property.activities.join(", ") || "Sem atividades"}
-          </p>
+      <h1>{property.name}</h1>
+      <div className="drawing-area-selector">
+        <button
+          className="button"
+          type="button"
+          aria-label="Selecionar tipo de área para demarcar"
+          onClick={() => setDrawingAreaType(
+            drawingAreaType === 'pasture-fence' ? undefined
+            : drawingAreaType === 'paddock' ? 'pasture-fence'
+            : drawingAreaType === 'water-point' ? 'paddock'
+            : 'water-point'
+          )}
+        >
+          {drawingAreaType
+            ? `Desenhar ${drawingAreaType === 'pasture-fence' ? 'cerca' : drawingAreaType === 'paddock' ? 'piquete' : 'ponto de água'}`
+            : 'Selecionar tipo de área'}
+        </button>
+        <div
+          className="drawing-area-selector-menu"
+          style={{display: drawingAreaType ? 'block' : 'none'}}
+        >
+          <button
+            className="button"
+            type="button"
+            onClick={() => setDrawingAreaType('pasture-fence')}
+          >
+            Cercar pasto
+          </button>
+          <button
+            className="button"
+            type="button"
+            onClick={() => setDrawingAreaType('paddock')}
+          >
+            Dividir piquete
+          </button>
+          <button
+            className="button"
+            type="button"
+            onClick={() => setDrawingAreaType('water-point')}
+          >
+            Marcar ponto de água
+          </button>
+        </div>
+      </div>
           <dl className="stack">
             <div>
               <dt>Área calculada pela API</dt>
