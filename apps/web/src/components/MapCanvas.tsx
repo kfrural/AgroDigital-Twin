@@ -23,7 +23,7 @@ import {
   SATELLITE_SOURCE_ID,
   type BaseLayerMode
 } from "@/lib/mapConfig";
-import type { GeoJsonGeometry, Property, TerritoryElement } from "@/types/api";
+import type { GeoJsonGeometry, Property, TerritoryElement, TerrainSnapshot } from "@/types/api";
 
 export type ElementSelectionMode = "point" | "polygon";
 
@@ -47,6 +47,7 @@ export type MapCanvasProps = {
   onDraftChange?: (points: [number, number][]) => void;
   onPolygonChange?: (points: [number, number][]) => void;
   onGeometryChange?: (geometry: GeoJsonGeometry | null) => void;
+  terrain?: TerrainSnapshot | null;
 };
 
 const EMPTY_POINTS: [number, number][] = [];
@@ -122,6 +123,50 @@ function propertiesToFeatureCollection(properties: Property[]): GeoJSON.FeatureC
       geometry: property.geometry as GeoJSON.Geometry
     }))
   };
+}
+
+type MapBounds = [[number, number], [number, number]];
+
+function visitCoordinates(
+  value: unknown,
+  visit: (point: [number, number]) => void
+): void {
+  if (
+    Array.isArray(value) &&
+    value.length >= 2 &&
+    typeof value[0] === "number" &&
+    typeof value[1] === "number"
+  ) {
+    visit([value[0], value[1]]);
+    return;
+  }
+  if (Array.isArray(value)) {
+    value.forEach((item) => visitCoordinates(item, visit));
+  }
+}
+
+function boundsFromGeometries(
+  geometries: GeoJsonGeometry[]
+): MapBounds | null {
+  let west = Infinity;
+  let south = Infinity;
+  let east = -Infinity;
+  let north = -Infinity;
+  for (const geometry of geometries) {
+    visitCoordinates(geometry.coordinates, ([longitude, latitude]) => {
+      west = Math.min(west, longitude);
+      south = Math.min(south, latitude);
+      east = Math.max(east, longitude);
+      north = Math.max(north, latitude);
+    });
+  }
+  if (!Number.isFinite(west) || !Number.isFinite(south)) {
+    return null;
+  }
+  return [
+    [west, south],
+    [east, north]
+  ];
 }
 
 function elementsToFeatureCollection(elements: TerritoryElement[]): GeoJSON.FeatureCollection {
@@ -215,20 +260,22 @@ function selectionToFeatureCollection(
   };
 }
 
-export default function MapCanvas({
-  properties,
-  elements = EMPTY_ELEMENTS,
-  overlays = EMPTY_OVERLAYS,
-  draftPoints,
-  editable = false,
-  initialGeometry,
-  focusLocation,
-  selectionMode,
-  selectedGeometry,
-  onDraftChange,
-  onPolygonChange,
-  onGeometryChange
-}: MapCanvasProps) {
+export default function MapCanvas(props: MapCanvasProps & { terrain?: TerrainSnapshot | null }) {
+  const {
+    properties,
+    elements = EMPTY_ELEMENTS,
+    overlays = EMPTY_OVERLAYS,
+    draftPoints,
+    editable = false,
+    initialGeometry,
+    focusLocation,
+    selectionMode,
+    selectedGeometry,
+    onDraftChange,
+    onPolygonChange,
+    onGeometryChange
+  } = props;
+  const { terrain } = props;
   const [internalPoints, setInternalPoints] = useState<[number, number][]>(EMPTY_POINTS);
   const [selectionPoints, setSelectionPoints] = useState<[number, number][]>(EMPTY_POINTS);
   const currentPoints = draftPoints ?? internalPoints;
@@ -247,6 +294,7 @@ export default function MapCanvas({
   const baseLayersRef = useRef<BaseLayerState[]>([]);
   const baseLayerModeRef = useRef<BaseLayerMode>("streets");
   const mapLoadedRef = useRef(false);
+  const lastFitKeyRef = useRef<string | null>(null);
   const [baseLayer, setBaseLayer] = useState<BaseLayerMode>("streets");
   const [mapReady, setMapReady] = useState(false);
   const [drawingEnabled, setDrawingEnabled] = useState(false);
@@ -598,6 +646,29 @@ export default function MapCanvas({
 
   useEffect(() => {
     const map = mapRef.current;
+    if (!map || !mapReady || focusLocation || properties.length === 0) {
+      return;
+    }
+
+    const fitKey = JSON.stringify(
+      properties.map((property) => [property.id, property.geometry])
+    );
+    if (lastFitKeyRef.current === fitKey) {
+      return;
+    }
+    const bounds = boundsFromGeometries(
+      properties.map((property) => property.geometry)
+    );
+    if (!bounds) {
+      return;
+    }
+
+    lastFitKeyRef.current = fitKey;
+    map.fitBounds(bounds, { padding: 48, maxZoom: 16, duration: 0 });
+  }, [focusLocation, mapReady, properties]);
+
+  useEffect(() => {
+    const map = mapRef.current;
     if (!map) {
       return;
     }
@@ -842,6 +913,27 @@ export default function MapCanvas({
         </div>
       ) : null}
       <div ref={containerRef} className="map-canvas" role="application" aria-label="Mapa interativo" />
+      {terrain && (
+        <div className="map-legend" aria-label="Legenda do terreno">
+          <span className="map-legend-status">
+            {terrain.status === "ok"
+              ? "Completo"
+              : terrain.status === "partial"
+                ? "Parcial"
+                : "Indisponível"}
+          </span>
+          {terrain.sources.length > 0 && (
+            <div>
+              <strong>Fontes:</strong> {terrain.sources.slice(0,2).map(s => s.name).join(", ")}{terrain.sources.length > 2 ? ` +${terrain.sources.length - 2} mais` : ""}
+            </div>
+          )}
+          {terrain.limitations.length > 0 && (
+            <ul className="map-legend-limitations">
+              {terrain.limitations.map((l) => <li key={l}>{l}</li>)}
+            </ul>
+          )}
+        </div>
+      )}
       {inspectedElement ? (
         <div className="map-element-callout" role="status" aria-label="Elemento selecionado no mapa">
           <div>
