@@ -25,6 +25,10 @@ class Settings(BaseSettings):
     ]
     minio_endpoint: str = "http://localhost:9000"
     minio_bucket: str = "agrodigital"
+    terrain_elevation_url: str = "https://api.open-meteo.com/v1/elevation"
+    terrain_overpass_url: str = "https://overpass-api.de/api/interpreter"
+    terrain_http_timeout_seconds: int = 10
+    terrain_cache_hours: int = 24
 
 
 @lru_cache
