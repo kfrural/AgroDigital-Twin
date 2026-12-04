@@ -43,6 +43,18 @@ export default function AppShell({ children }: PropsWithChildren) {
           )}
           {activePropertyId ? (
             <NavLink
+              to={`/propriedades/${activePropertyId}/detalhe`}
+              className={({ isActive }) => (isActive ? "active" : "")}
+            >
+              Desenho
+            </NavLink>
+          ) : (
+            <span className="nav-disabled" aria-disabled="true">
+              Desenho
+            </span>
+          )}
+          {activePropertyId ? (
+            <NavLink
               to={`/propriedades/${activePropertyId}/recomendacoes`}
               className={({ isActive }) => (isActive ? "active" : "")}
             >
