@@ -5,7 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TOKEN_KEY } from "@/lib/auth";
 import type { Property } from "@/types/api";
-import HomePage from "./HomePage";
+import DashboardPage from "./DashboardPage";
 
 const originalFetch = globalThis.fetch;
 
@@ -97,7 +97,7 @@ function createFetchMock(implementation: FetchMock) {
 
 function renderHomeWithFetchMock(
   fetchMock: ReturnType<typeof createFetchMock>,
-  Page: ComponentType = HomePage
+  Page: ComponentType = DashboardPage
 ) {
   vi.stubGlobal("fetch", fetchMock);
   const queryClient = new QueryClient({
@@ -116,7 +116,7 @@ function renderHomeWithFetchMock(
   );
 }
 
-function renderHomeWithFetch(payload: unknown, Page: ComponentType = HomePage) {
+function renderHomeWithFetch(payload: unknown, Page: ComponentType = DashboardPage) {
   const response =
     payload instanceof Response
       ? payload
@@ -161,7 +161,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("HomePage", () => {
+describe("DashboardPage interações", () => {
   it("envia filtros e mostra a mesma lista no mapa", async () => {
     renderHomeWithFetch([propertyFixture()]);
     fireEvent.change(screen.getByLabelText("Município"), {
@@ -221,8 +221,8 @@ describe("HomePage", () => {
     }));
 
     try {
-      const { default: HomePageWithDegenerateDraft } = await import("./HomePage");
-      const { fetchMock } = renderHomeWithFetch([], HomePageWithDegenerateDraft);
+      const { default: DashboardWithDegenerateDraft } = await import("./DashboardPage");
+      const { fetchMock } = renderHomeWithFetch([], DashboardWithDegenerateDraft);
       fireEvent.click(
         screen.getByRole("button", { name: "Aplicar rascunho degenerado" })
       );

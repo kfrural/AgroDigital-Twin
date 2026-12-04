@@ -1375,3 +1375,115 @@ textarea {
     height: clamp(300px, 50vh, 460px);
   }
 }
+
+.gallery-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  color: var(--field);
+  font-size: var(--text-14);
+}
+
+.gallery-summary strong {
+  display: block;
+  color: var(--ink);
+  font-size: var(--text-28);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 12px;
+}
+
+.property-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: 16px;
+}
+
+.property-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 220px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-top: 5px solid var(--moss);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.property-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 6px 6px 0 color-mix(in srgb, var(--field) 14%, transparent);
+}
+
+.property-card__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.property-card__metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.property-card__metrics dt {
+  color: var(--field);
+  font-size: var(--text-12);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.property-card__metrics dd {
+  margin: 2px 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-20);
+  font-weight: 600;
+}
+
+.property-card__activities {
+  margin-top: auto;
+  color: var(--field);
+  font-size: var(--text-14);
+}
+
+.property-card--new {
+  align-items: center;
+  justify-content: center;
+  border-style: dashed;
+  border-top-color: var(--ochre);
+  text-align: center;
+}
+
+.property-card__plus {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ochre) 18%, var(--paper));
+  color: var(--soil);
+  font-size: var(--text-28);
+  font-weight: 700;
+}
+
+.empty-state {
+  margin-top: 8px;
+}
+
+@media (max-width: 640px) {
+  .property-card {
+    min-height: auto;
+  }
+}
