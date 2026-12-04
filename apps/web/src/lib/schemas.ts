@@ -120,3 +120,51 @@ export const alertSchema = z.object({
 });
 
 export const alertListSchema = z.array(alertSchema);
+
+const terrainSampleSchema = z.object({
+  longitude: z.coerce.number(),
+  latitude: z.coerce.number(),
+  elevation_m: z.coerce.number()
+});
+
+const terrainSourceSchema = z.object({
+  name: z.string(),
+  url: z.string(),
+  license: z.string(),
+  fetched_at: z.string(),
+  method: z.string()
+});
+
+const terrainTopographySchema = z.object({
+  samples: z.array(terrainSampleSchema),
+  min_elevation_m: z.coerce.number(),
+  max_elevation_m: z.coerce.number(),
+  mean_elevation_m: z.coerce.number(),
+  relief_m: z.coerce.number(),
+  method: z.string(),
+  validation_status: z.string()
+});
+
+const geoJsonFeatureSchema = z.object({
+  type: z.literal("Feature"),
+  id: z.union([z.string(), z.number()]).optional(),
+  properties: z.record(z.unknown()),
+  geometry: z.union([geometrySchema, z.null()])
+});
+
+const geoJsonFeatureCollectionSchema = z.object({
+  type: z.literal("FeatureCollection"),
+  features: z.array(geoJsonFeatureSchema)
+});
+
+export const terrainSnapshotSchema = z.object({
+  property_id: z.string(),
+  status: z.enum(["ok", "partial", "unavailable"]),
+  stale: z.boolean(),
+  generated_at: z.string(),
+  sources: z.array(terrainSourceSchema),
+  topography: z.union([terrainTopographySchema, z.null()]),
+  vegetation: geoJsonFeatureCollectionSchema,
+  water: geoJsonFeatureCollectionSchema,
+  limitations: z.array(z.string())
+});
