@@ -4,9 +4,13 @@ import { useAuth } from "@/hooks/useAuth";
 
 const categories = [
   { slug: "casa", label: "Casa" },
-  { slug: "lago", label: "Lago" },
   { slug: "lavoura", label: "Lavoura" },
-  { slug: "curral", label: "Curral" }
+  { slug: "curral", label: "Curral" },
+  { slug: "pasture-fence", label: "Cercar pasto" },
+  { slug: "paddock", label: "Dividir piquete" },
+  { slug: "galpao", label: "Galpão" },
+  { slug: "water-point", label: "Ponto de água" },
+  { slug: "road", label: "Estrada" }
 ];
 
 export default function AppShell({ children }: PropsWithChildren) {

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import MapCanvas, { type MapOverlay } from "@/components/MapCanvas";
 import PropertyForm, { type PropertyFormValues } from "@/components/PropertyForm";
@@ -47,7 +47,15 @@ export default function PropertyPage({ overlays }: { overlays?: MapOverlay[] } =
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [isDownloading, setIsDownloading] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const [drawingAreaType, setDrawingAreaType] = useState<'pasture-fence' | 'paddock' | 'water-point' | undefined>();
+  const [drawingAreaType, setDrawingAreaType] = useState<'pasture-fence' | 'water-point' | 'lago' | 'rio' | 'mina' | 'açude' | undefined>();
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const demarcacao = params.get('demarcacao');
+    if (demarcacao && ['pasture-fence', 'water-point', 'lago', 'rio', 'mina', 'açude'].includes(demarcacao)) {
+      setDrawingAreaType(demarcacao as any);
+    }
+  }, []);
 
   const geometryKey = JSON.stringify(property?.geometry ?? null);
   const initialGeometry = useMemo(() => property?.geometry, [geometryKey]);
@@ -221,13 +229,12 @@ export default function PropertyPage({ overlays }: { overlays?: MapOverlay[] } =
           aria-label="Selecionar tipo de área para demarcar"
           onClick={() => setDrawingAreaType(
             drawingAreaType === 'pasture-fence' ? undefined
-            : drawingAreaType === 'paddock' ? 'pasture-fence'
-            : drawingAreaType === 'water-point' ? 'paddock'
+            : drawingAreaType === 'water-point' ? 'pasture-fence'
             : 'water-point'
           )}
         >
           {drawingAreaType
-            ? `Desenhar ${drawingAreaType === 'pasture-fence' ? 'cerca' : drawingAreaType === 'paddock' ? 'piquete' : 'ponto de água'}`
+            ? `Desenhar ${drawingAreaType === 'pasture-fence' ? 'cerca' : 'ponto de água'}`
             : 'Selecionar tipo de área'}
         </button>
         <div
@@ -244,16 +251,39 @@ export default function PropertyPage({ overlays }: { overlays?: MapOverlay[] } =
           <button
             className="button"
             type="button"
-            onClick={() => setDrawingAreaType('paddock')}
+            onClick={() => setDrawingAreaType('water-point')}
           >
-            Dividir piquete
+            Marcar ponto de água
+          </button>
+        </div>
+        <div>
+          <button
+            className="button"
+            type="button"
+            onClick={() => setDrawingAreaType('lago')}
+          >
+            Lago
           </button>
           <button
             className="button"
             type="button"
-            onClick={() => setDrawingAreaType('water-point')}
+            onClick={() => setDrawingAreaType('rio')}
           >
-            Marcar ponto de água
+            Rio
+          </button>
+          <button
+            className="button"
+            type="button"
+            onClick={() => setDrawingAreaType('mina')}
+          >
+            Mina
+          </button>
+          <button
+            className="button"
+            type="button"
+            onClick={() => setDrawingAreaType('açude')}
+          >
+            Açude
           </button>
         </div>
       </div>

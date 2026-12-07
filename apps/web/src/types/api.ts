@@ -133,6 +133,7 @@ export type TerrainSample = {
 
 export type TerrainTopography = {
   samples: TerrainSample[];
+  sample_count?: number;
   min_elevation_m: number;
   max_elevation_m: number;
   mean_elevation_m: number;
@@ -142,6 +143,20 @@ export type TerrainTopography = {
 };
 
 export type TerrainStatus = "ok" | "partial" | "unavailable";
+
+export type TerrainIndicatorSummary = {
+  value: number;
+  unit: string;
+  computed_at: string;
+  method: string | null;
+  validation_status: string;
+};
+
+export type TerrainSentinelSummary = {
+  available: boolean;
+  ndvi?: TerrainIndicatorSummary;
+  ndwi?: TerrainIndicatorSummary;
+};
 
 export type TerrainSnapshot = {
   property_id: string;
@@ -153,4 +168,5 @@ export type TerrainSnapshot = {
   vegetation: GeoJsonFeatureCollection;
   water: GeoJsonFeatureCollection;
   limitations: string[];
+  sentinel?: TerrainSentinelSummary | null;
 };
