@@ -119,10 +119,10 @@ def test_terrain_returns_open_meteo_and_osm_data(fake_user):
 
     def handler(request: httpx.Request) -> httpx.Response:
         if "elevation" in str(request.url):
-            return httpx.Response(
-                200,
-                json={"elevation": [402.0, 410.0, 443.0, 420.0, 430.0]},
-            )
+            latitudes = str(request.url.params.get("latitude", "")).split(",")
+            count = len([value for value in latitudes if value])
+            elevations = [400.0 + (index % 5) * 10 for index in range(count)]
+            return httpx.Response(200, json={"elevation": elevations})
         return httpx.Response(
             200,
             json={
@@ -163,8 +163,9 @@ def test_terrain_returns_open_meteo_and_osm_data(fake_user):
     assert response.status_code == 200
     body = response.json()
     assert body["status"] == "ok"
-    assert body["topography"]["min_elevation_m"] == 402.0
-    assert body["topography"]["relief_m"] == 41.0
+    assert body["topography"]["min_elevation_m"] == 400.0
+    assert body["topography"]["max_elevation_m"] == 440.0
+    assert body["topography"]["sample_count"] >= 20
     assert len(body["vegetation"]["features"]) == 1
     assert len(body["water"]["features"]) == 1
     assert session.committed is True

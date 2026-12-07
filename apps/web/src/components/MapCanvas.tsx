@@ -25,7 +25,7 @@ import {
 } from "@/lib/mapConfig";
 import type { GeoJsonGeometry, Property, TerritoryElement, TerrainSnapshot } from "@/types/api";
 
-export type ElementSelectionMode = "point" | "polygon";
+export type ElementSelectionMode = "point" | "polygon" | "line";
 
 export type MapOverlay = {
   id: string;
@@ -44,9 +44,12 @@ export type MapCanvasProps = {
   focusLocation?: GeocodeResult | null;
   selectionMode?: ElementSelectionMode;
   selectedGeometry?: GeoJsonGeometry | null;
+  selectedElementId?: string | null;
+  pickableElementIds?: string[] | null;
   onDraftChange?: (points: [number, number][]) => void;
   onPolygonChange?: (points: [number, number][]) => void;
   onGeometryChange?: (geometry: GeoJsonGeometry | null) => void;
+  onSelectedElementIdChange?: (elementId: string | null) => void;
   terrain?: TerrainSnapshot | null;
 };
 
@@ -244,7 +247,25 @@ function selectionToFeatureCollection(
   mode: ElementSelectionMode
 ): GeoJSON.FeatureCollection {
   if (!geometry) {
-    return mode === "polygon" ? draftToFeatureCollection(points) : EMPTY_FEATURE_COLLECTION;
+    if (mode === "polygon") return draftToFeatureCollection(points);
+    if (mode === "line" && points.length > 0) {
+      const features: GeoJSON.Feature[] = points.map((point, index) => ({
+        type: "Feature",
+        id: `selection-point-${index}`,
+        properties: { index },
+        geometry: { type: "Point", coordinates: point }
+      }));
+      if (points.length > 1) {
+        features.push({
+          type: "Feature",
+          id: "selection-line",
+          properties: {},
+          geometry: { type: "LineString", coordinates: points }
+        });
+      }
+      return { type: "FeatureCollection", features };
+    }
+    return EMPTY_FEATURE_COLLECTION;
   }
 
   return {
@@ -271,9 +292,11 @@ export default function MapCanvas(props: MapCanvasProps & { terrain?: TerrainSna
     focusLocation,
     selectionMode,
     selectedGeometry,
+    pickableElementIds = null,
     onDraftChange,
     onPolygonChange,
-    onGeometryChange
+    onGeometryChange,
+    onSelectedElementIdChange
   } = props;
   const { terrain } = props;
   const [internalPoints, setInternalPoints] = useState<[number, number][]>(EMPTY_POINTS);
@@ -289,6 +312,7 @@ export default function MapCanvas(props: MapCanvasProps & { terrain?: TerrainSna
   const onDraftChangeRef = useRef(onDraftChange);
   const onPolygonChangeRef = useRef(onPolygonChange);
   const onGeometryChangeRef = useRef(onGeometryChange);
+  const onSelectedElementIdChangeRef = useRef(onSelectedElementIdChange);
   const historyRef = useRef<[number, number][][]>([]);
   const initializedGeometryRef = useRef<GeoJsonGeometry | undefined>(undefined);
   const baseLayersRef = useRef<BaseLayerState[]>([]);
@@ -317,7 +341,8 @@ export default function MapCanvas(props: MapCanvasProps & { terrain?: TerrainSna
     onDraftChangeRef.current = onDraftChange;
     onPolygonChangeRef.current = onPolygonChange;
     onGeometryChangeRef.current = onGeometryChange;
-  }, [onDraftChange, onPolygonChange, onGeometryChange]);
+    onSelectedElementIdChangeRef.current = onSelectedElementIdChange;
+  }, [onDraftChange, onPolygonChange, onGeometryChange, onSelectedElementIdChange]);
 
   const notifyDraftChange = useCallback(
     (nextPoints: [number, number][]) => {
@@ -689,9 +714,14 @@ export default function MapCanvas(props: MapCanvasProps & { terrain?: TerrainSna
           })[0];
           const props = hit?.properties;
           if (props && typeof props.category === "string") {
+            const elementId = String(props.id ?? "");
+            if (pickableElementIds && elementId && pickableElementIds.includes(elementId)) {
+              onSelectedElementIdChangeRef.current?.(elementId);
+              return;
+            }
             const cat = findElementCategory(props.category);
             setInspectedElement({
-              id: String(props.id ?? ""),
+              id: elementId,
               name: typeof props.name === "string" && props.name ? props.name : (cat?.label ?? props.category),
               categoryLabel: cat?.label ?? props.category,
               validationStatus: String(props.validation_status ?? "pending")
@@ -704,21 +734,28 @@ export default function MapCanvas(props: MapCanvasProps & { terrain?: TerrainSna
       }
       const point: [number, number] = [event.lngLat.lng, event.lngLat.lat];
       if (selectionMode) {
-        const nextPoints =
-          selectionMode === "point"
-            ? [point]
-            : [...selectionPointsRef.current, point];
+        if (selectionMode === "point") {
+          selectionPointsRef.current = [point];
+          setSelectionPoints([point]);
+          onGeometryChangeRef.current?.({ type: "Point", coordinates: point });
+          return;
+        }
+        if (selectionMode === "line") {
+          const nextPoints = [...selectionPointsRef.current, point];
+          selectionPointsRef.current = nextPoints;
+          setSelectionPoints(nextPoints);
+          onGeometryChangeRef.current?.(
+            nextPoints.length >= 2 ? { type: "LineString", coordinates: nextPoints } : null
+          );
+          return;
+        }
+        const nextPoints = [...selectionPointsRef.current, point];
         selectionPointsRef.current = nextPoints;
         setSelectionPoints(nextPoints);
         const geometry: GeoJsonGeometry | null =
-          selectionMode === "point"
-            ? { type: "Point", coordinates: point }
-            : nextPoints.length > 2
-              ? {
-                  type: "Polygon",
-                  coordinates: [[...nextPoints, nextPoints[0]]]
-                }
-              : null;
+          nextPoints.length > 2
+            ? { type: "Polygon", coordinates: [[...nextPoints, nextPoints[0]]] }
+            : null;
         onGeometryChangeRef.current?.(geometry);
         return;
       }
@@ -805,7 +842,11 @@ export default function MapCanvas(props: MapCanvasProps & { terrain?: TerrainSna
   };
 
   const selectionActionLabel =
-    selectionMode === "point" ? "Selecionar ponto" : "Selecionar área";
+    selectionMode === "point"
+      ? "Selecionar ponto"
+      : selectionMode === "line"
+        ? "Desenhar linha"
+        : "Selecionar área";
   const drawingActionLabel = drawingEnabled
     ? selectionMode
       ? "Pausar seleção"
@@ -830,7 +871,9 @@ export default function MapCanvas(props: MapCanvasProps & { terrain?: TerrainSna
           {selectionMode
             ? selectionMode === "point"
               ? "Clique no mapa para marcar o ponto do elemento."
-              : "Clique no mapa para desenhar a área do elemento."
+              : selectionMode === "line"
+                ? "Desenhe a linha de corte. Com desenho pausado, clique em uma cerca para selecioná-la como base."
+                : "Clique no mapa para desenhar a área do elemento."
             : editable
               ? "Arraste os marcadores ou remova vértices para ajustar o perímetro."
               : "Clique para adicionar vértices do perímetro."}

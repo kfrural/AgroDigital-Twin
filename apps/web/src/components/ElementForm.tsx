@@ -25,6 +25,9 @@ function geometryLabel(geometry: GeoJsonGeometry | null): string {
   if (geometry.type === "Point") {
     return `Ponto selecionado: ${geometry.coordinates.join(", ")}`;
   }
+  if (geometry.type === "LineString") {
+    return `Linha selecionada (${geometry.coordinates.length} pontos).`;
+  }
   return `${geometry.type} selecionado.`;
 }
 
@@ -52,7 +55,9 @@ export default function ElementForm({
       <p className="muted">
         {selectionMode === "polygon"
           ? "Selecione a área do elemento no mapa."
-          : "Selecione o ponto do elemento no mapa."}
+          : selectionMode === "line"
+            ? "Desenhe a linha no mapa."
+            : "Selecione o ponto do elemento no mapa."}
       </p>
       <label htmlFor="element-name">Nome do elemento</label>
       <input
