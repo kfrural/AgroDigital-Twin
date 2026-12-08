@@ -221,6 +221,25 @@ export default function ElementCategoryPage() {
           onConfirmDelete={handleDelete}
           onCancelDelete={() => setConfirmingDeleteId(null)}
         />
+        {category.slug === "paddock" ? (
+          <section className="card stack">
+            <h2>Áreas cercadas disponíveis</h2>
+            <p className="muted">A divisão usa uma área de origem. Registre cercas antes, ou use o perímetro da propriedade.</p>
+            {sourceElements.length === 0 ? (
+              <p className="muted">Nenhuma cerca/pasto registrado ainda. Você pode dividir o perímetro da propriedade.</p>
+            ) : (
+              <ul className="element-list">
+                {sourceElements.map((element) => (
+                  <li key={element.id}>
+                    <button className={`button ${splitSourceId === element.id ? "primary" : ""}`} type="button" onClick={() => setSplitSourceId(element.id)}>
+                      {(element.name || "Área sem nome") + " · " + (element.category === "pasture-fence" ? "cerca" : "piquete")}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        ) : null}
       </div>
       <div className="stack" aria-label={`Ficha de ${category.label}`}>
         <section className="card stack">
