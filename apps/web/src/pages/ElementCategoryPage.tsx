@@ -5,7 +5,7 @@ import ElementList from "@/components/ElementList";
 import MapCanvas from "@/components/MapCanvas";
 import { useCreateElement, useDeleteElement, useElements, useUpdateElement } from "@/hooks/useElements";
 import { useProperty } from "@/hooks/useProperty";
-import { ApiError } from "@/lib/api";
+import { apiPost, ApiError } from "@/lib/api";
 import { findElementCategory } from "@/lib/elementCategories";
 import type { GeoJsonGeometry, TerritoryElement } from "@/types/api";
 
@@ -43,7 +43,10 @@ export default function ElementCategoryPage() {
   const [geometry, setGeometry] = useState<GeoJsonGeometry | null>(null);
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
-      const effectiveCategoria = category?.slug ?? normalizedCategoria;
+  const [splitSourceId, setSplitSourceId] = useState<string>("property");
+  const [splitNames, setSplitNames] = useState("Piquete 1, Piquete 2");
+  const [splitBusy, setSplitBusy] = useState(false);
+  const effectiveCategoria = category?.slug ?? normalizedCategoria;
   const [waterKind, setWaterKind] = useState(
     effectiveCategoria === "road" ? "estrada" : WATER_KIND_BY_SLUG[categoria ?? ""] ?? "mina"
   );
@@ -80,12 +83,17 @@ export default function ElementCategoryPage() {
       return;
     }
     const attributes = category.slug === "water-point" ? { kind: waterKind } : {};
+    const defaultName = category.slug === "water-point"
+      ? (waterKind === "acude" ? "Açude" : waterKind.charAt(0).toUpperCase() + waterKind.slice(1))
+      : category.slug === "pasture-fence"
+        ? "Cerca do pasto"
+        : null;
     createElement.mutate(
       {
         propertyId: id,
         payload: {
           category: category.slug,
-          name: trimmedName || (category.slug === "water-point" ? (waterKind === "acude" ? "Açude" : waterKind.charAt(0).toUpperCase() + waterKind.slice(1)) : null),
+          name: trimmedName || defaultName,
           geometry: values.geometry,
           attributes,
           source_id: null,
@@ -95,9 +103,6 @@ export default function ElementCategoryPage() {
       { onSuccess: resetForm }
     );
   };
-
-
-  ;
 
   const handleDelete = () => {
     if (!id || !confirmingDeleteId) {
@@ -115,6 +120,37 @@ export default function ElementCategoryPage() {
         }
       }
     );
+  };
+
+  const handleSplit = async () => {
+    if (!id || !category || category.slug !== "paddock") return;
+    if (!geometry || geometry.type !== "LineString") {
+      setFormError("Desenhe uma linha de corte sobre a área cercada.");
+      return;
+    }
+    const names = splitNames.split(",").map((item) => item.trim()).filter(Boolean);
+    if (names.length < 2) {
+      setFormError("Informe pelo menos dois nomes de piquetes, separados por vírgula.");
+      return;
+    }
+    setFormError(null);
+    setSplitBusy(true);
+    try {
+      await apiPost(`/properties/${id}/elements/split-paddock`, {
+        source_element_id: splitSourceId === "property" ? null : splitSourceId,
+        split_line: geometry,
+        names,
+        category: "paddock"
+      });
+      setGeometry(null);
+      setName("");
+      await propertyQuery.refetch();
+      await elementsQuery.refetch();
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : "Erro ao dividir a área.");
+    } finally {
+      setSplitBusy(false);
+    }
   };
 
   if (!category) {
@@ -153,24 +189,26 @@ export default function ElementCategoryPage() {
   const sourceElements = elementsQuery.elements.filter((element) =>
     ["pasture-fence", "paddock"].includes(element.category)
   );
-  const busy = createElement.isPending || updateElement.isPending || deleteElement.isPending ;
+  const busy = createElement.isPending || updateElement.isPending || deleteElement.isPending || splitBusy;
 
   return (
     <div className="page-grid">
       <div className="stack">
         <MapCanvas
           properties={[property]}
-          elements={category.slug === "paddock" ? [...sourceElements, ...filteredElements.filter(e => e.category === "paddock")] : filteredElements}
+          elements={category.slug === "paddock" ? [...sourceElements, ...filteredElements.filter((e) => e.category === "paddock")] : filteredElements}
           selectionMode={
-            category.slug === "paddock" || category.slug === "pasture-fence"
+            category.slug === "paddock"
               ? "line"
-              : category.slug === "water-point"
-                ? WATER_KIND_MODE[waterKind] ?? "point"
-                : category.selectionMode
+              : category.slug === "pasture-fence"
+                ? "polygon"
+                : category.slug === "water-point"
+                  ? WATER_KIND_MODE[waterKind] ?? "point"
+                  : category.selectionMode
           }
           selectedGeometry={geometry}
-          pickableElementIds={category.slug === "paddock" || category.slug === "pasture-fence" ? sourceElements.map((e) => e.id) : null}
-          
+          pickableElementIds={category.slug === "paddock" ? sourceElements.map((e) => e.id) : null}
+          onElementPick={category.slug === "paddock" ? (element) => setSplitSourceId(element.id) : undefined}
           onGeometryChange={setGeometry}
         />
         <ElementList
@@ -196,7 +234,7 @@ export default function ElementCategoryPage() {
         {category.slug === "water-point" ? (
           <section className="card stack">
             <h2>Tipo de água</h2>
-            <p className="muted">Ponto de água é a categoria principal. Escolha o subtipo.</p>
+            <p className="muted">Ponto de água é a categoria principal. Escolha o subtipo para marcar corretamente no mapa.</p>
             <label className="stack">
               <span>Subtipo</span>
               <select
@@ -216,30 +254,52 @@ export default function ElementCategoryPage() {
               </select>
             </label>
             <p className="muted">
-              {category.slug === "water-point"
-                ? WATER_KIND_MODE[waterKind] === "polygon"
-                  ? "Desenhe a área no mapa."
-                  : WATER_KIND_MODE[waterKind] === "line"
-                    ? "Desenhe a linha no mapa."
-                    : "Marque o ponto no mapa."
-                : category.slug === "road"
-                  ? "Desenhe a estrada no mapa."
-                  : category.selectionMode === "polygon"
-                    ? "Selecione a área do elemento no mapa."
-                    : "Selecione o ponto do elemento no mapa."}
+              {WATER_KIND_MODE[waterKind] === "polygon"
+                ? "Desenhe a área no mapa e depois salve."
+                : WATER_KIND_MODE[waterKind] === "line"
+                  ? "Desenhe a linha no mapa e depois salve."
+                  : "Marque o ponto no mapa e depois salve."}
             </p>
           </section>
         ) : null}
-        {category.slug === "pasture-fence" || category.slug === "paddock" ? (
+        {category.slug === "pasture-fence" ? (
           <section className="card stack">
-            <h2>{category.slug === "pasture-fence" ? "Cercar pasto" : "Dividir piquete"}</h2>
-            <p className="muted">
-              Desenhe {category.slug === "pasture-fence" ? "a cerca" : "a linha de divisão do piquete"} no mapa. 
-              Para piquete, a linha deve cortar a área em dois partes.
-            </p>
+            <h2>Cercar pasto</h2>
+            <p className="muted">Desenhe o polígono da cerca no mapa. Quando a geometria estiver pronta, use o botão abaixo para salvar a cerca.</p>
           </section>
         ) : null}
-        {category.slug !== "paddock" && category.slug !== "pasture-fence" ? (
+        {category.slug === "paddock" ? (
+          <section className="card stack">
+            <h2>Dividir em piquetes</h2>
+            <p className="muted">1) Escolha a área cercada de origem. 2) Desenhe uma linha de corte atravessando a área. 3) Informe os nomes e confirme.</p>
+            <label className="stack">
+              <span>Área de origem</span>
+              <select value={splitSourceId} onChange={(event) => setSplitSourceId(event.target.value)}>
+                <option value="property">Perímetro da propriedade</option>
+                {sourceElements.map((element) => (
+                  <option key={element.id} value={element.id}>
+                    {(element.name || "Área sem nome") + " · " + (element.category === "pasture-fence" ? "cerca" : "piquete")}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="muted">Dica: você também pode clicar em uma cerca/piquete no mapa para selecioná-la como origem.</p>
+            <label className="stack">
+              <span>Nomes dos piquetes (separados por vírgula)</span>
+              <input value={splitNames} onChange={(event) => setSplitNames(event.target.value)} placeholder="Piquete 1, Piquete 2" />
+            </label>
+            <p className="geometry-status mono" data-testid="split-geometry-status">
+              {geometry?.type === "LineString" ? `Linha de corte pronta (${geometry.coordinates.length} pontos).` : "Nenhuma linha de corte desenhada."}
+            </p>
+            <div className="element-form-actions">
+              <button className="button primary" type="button" onClick={handleSplit} disabled={busy || !geometry || geometry.type !== "LineString"}>
+                {splitBusy ? "Dividindo..." : "Dividir em piquetes"}
+              </button>
+              <button className="button" type="button" onClick={() => setGeometry(null)} disabled={busy || !geometry}>Limpar linha</button>
+            </div>
+          </section>
+        ) : null}
+        {category.slug !== "paddock" ? (
           <ElementForm
             name={name}
             geometry={geometry}
@@ -250,15 +310,12 @@ export default function ElementCategoryPage() {
                   ? "line"
                   : category.selectionMode
             }
-            submitLabel={editing ? "Salvar alterações" : "Salvar elemento"}
+            submitLabel={editing ? "Salvar alterações" : category.slug === "pasture-fence" ? "Salvar cerca" : "Salvar elemento"}
             busy={busy}
             onNameChange={setName}
             onSubmit={handleSubmit}
             onCancel={editing ? resetForm : undefined}
           />
-        ) : null}
-        {category.slug === "pasture-fence" ? (
-          <p className="muted">Para cercar uma área nova inteira, use o desenho no mapa da propriedade.</p>
         ) : null}
         {alertMessage ? (
           <div className="status error" role="alert">

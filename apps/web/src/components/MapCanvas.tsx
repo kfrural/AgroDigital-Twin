@@ -50,6 +50,7 @@ export type MapCanvasProps = {
   onPolygonChange?: (points: [number, number][]) => void;
   onGeometryChange?: (geometry: GeoJsonGeometry | null) => void;
   onSelectedElementIdChange?: (elementId: string | null) => void;
+  onElementPick?: (element: TerritoryElement) => void;
   terrain?: TerrainSnapshot | null;
 };
 
@@ -296,7 +297,8 @@ export default function MapCanvas(props: MapCanvasProps & { terrain?: TerrainSna
     onDraftChange,
     onPolygonChange,
     onGeometryChange,
-    onSelectedElementIdChange
+    onSelectedElementIdChange,
+    onElementPick
   } = props;
   const { terrain } = props;
   const [internalPoints, setInternalPoints] = useState<[number, number][]>(EMPTY_POINTS);
@@ -313,6 +315,7 @@ export default function MapCanvas(props: MapCanvasProps & { terrain?: TerrainSna
   const onPolygonChangeRef = useRef(onPolygonChange);
   const onGeometryChangeRef = useRef(onGeometryChange);
   const onSelectedElementIdChangeRef = useRef(onSelectedElementIdChange);
+  const onElementPickRef = useRef(onElementPick);
   const historyRef = useRef<[number, number][][]>([]);
   const initializedGeometryRef = useRef<GeoJsonGeometry | undefined>(undefined);
   const baseLayersRef = useRef<BaseLayerState[]>([]);
@@ -342,7 +345,8 @@ export default function MapCanvas(props: MapCanvasProps & { terrain?: TerrainSna
     onPolygonChangeRef.current = onPolygonChange;
     onGeometryChangeRef.current = onGeometryChange;
     onSelectedElementIdChangeRef.current = onSelectedElementIdChange;
-  }, [onDraftChange, onPolygonChange, onGeometryChange, onSelectedElementIdChange]);
+    onElementPickRef.current = onElementPick;
+  }, [onDraftChange, onPolygonChange, onGeometryChange, onSelectedElementIdChange, onElementPick]);
 
   const notifyDraftChange = useCallback(
     (nextPoints: [number, number][]) => {
@@ -716,7 +720,9 @@ export default function MapCanvas(props: MapCanvasProps & { terrain?: TerrainSna
           if (props && typeof props.category === "string") {
             const elementId = String(props.id ?? "");
             if (pickableElementIds && elementId && pickableElementIds.includes(elementId)) {
+              const picked = elementsRef.current.find((element) => element.id === elementId);
               onSelectedElementIdChangeRef.current?.(elementId);
+              if (picked) onElementPickRef.current?.(picked);
               return;
             }
             const cat = findElementCategory(props.category);
