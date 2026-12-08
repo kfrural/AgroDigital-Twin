@@ -108,6 +108,36 @@ export default function ElementCategoryPage() {
     );
   };
 
+  const handleSaveBoundaryFence = () => {
+    if (!id || !category || category.slug !== "pasture-fence") return;
+    const source = splitSourceId === "property" ? propertyQuery.data : sourceElements.find((e) => e.id === splitSourceId);
+    const geom = source?.geometry;
+    if (!geom || geom.type !== "Polygon") {
+      setFormError("Selecione uma área válida para copiar o limite.");
+      return;
+    }
+    const ring = geom.coordinates[0] as [number, number][];
+    if (!Array.isArray(ring) || ring.length < 2) {
+      setFormError("A área selecionada não possui limite válido.");
+      return;
+    }
+    setFormError(null);
+    setSuccessMessage(null);
+    createElement.mutate(
+      {
+        propertyId: id,
+        payload: {
+          category: "pasture-fence",
+          name: name.trim() || "Cerca do perímetro",
+          geometry: fenceMode === "line" ? { type: "LineString", coordinates: ring } : geom,
+          source_id: null,
+          detection_method: "manual"
+        }
+      },
+      { onSuccess: () => { resetForm(); setSuccessMessage("Cerca salva usando o limite existente."); } }
+    );
+  };
+
   const handleDelete = () => {
     if (!id || !confirmingDeleteId) {
       return;
@@ -317,6 +347,7 @@ export default function ElementCategoryPage() {
                 setGeometry(fenceMode === "line" ? { type: "LineString", coordinates: ring } : geom);
                 setSuccessMessage("Limite copiado. Ajuste se precisar e clique em Salvar cerca.");
               }}>Copiar limite selecionado</button>
+              <button className="button primary" type="button" onClick={handleSaveBoundaryFence} disabled={busy}>Salvar cerca pelo limite</button>
               <button className="button" type="button" onClick={() => { setGeometry(null); setSuccessMessage(null); }} disabled={!geometry}>Limpar desenho</button>
             </div>
             <p className="muted">{fenceMode === "line" ? "Modo linha: desenhe apenas o trecho da cerca. Duplo clique conclui. Para usar toda a divisa já delimitada, clique em Copiar limite selecionado." : "Modo área: desenhe o polígono da área cercada ou copie um limite já existente."}</p>
