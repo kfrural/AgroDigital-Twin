@@ -325,6 +325,7 @@ export default function MapCanvas(props: MapCanvasProps & { terrain?: TerrainSna
   const [baseLayer, setBaseLayer] = useState<BaseLayerMode>("streets");
   const [mapReady, setMapReady] = useState(false);
   const [drawingEnabled, setDrawingEnabled] = useState(false);
+  const [visibleCategories, setVisibleCategories] = useState<string[] | null>(null);
   const [inspectedElement, setInspectedElement] = useState<{
     id: string;
     name: string;
@@ -570,6 +571,10 @@ export default function MapCanvas(props: MapCanvasProps & { terrain?: TerrainSna
     }
   }, [properties]);
 
+  const filteredElements = visibleCategories === null
+    ? elements
+    : elements.filter((element) => visibleCategories.includes(element.category));
+
   useEffect(() => {
     const map = mapRef.current;
     if (!map) {
@@ -578,9 +583,9 @@ export default function MapCanvas(props: MapCanvasProps & { terrain?: TerrainSna
 
     const source = map.getSource("elements") as GeoJSONSource | undefined;
     if (source) {
-      source.setData(elementsToFeatureCollection(elements));
+      source.setData(elementsToFeatureCollection(filteredElements));
     }
-  }, [elements]);
+  }, [filteredElements]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -872,6 +877,15 @@ export default function MapCanvas(props: MapCanvasProps & { terrain?: TerrainSna
     }))
     .filter((item) => item.count > 0);
 
+  const visibleCategorySet = new Set(visibleCategories ?? legendItems.map((item) => item.slug));
+  const toggleCategory = (slug: string) => {
+    setVisibleCategories((current) => {
+      const base = new Set(current ?? legendItems.map((item) => item.slug));
+      if (base.has(slug)) base.delete(slug); else base.add(slug);
+      return Array.from(base);
+    });
+  };
+
   return (
     <section className="card map-shell" aria-labelledby="map-title">
       <div>
@@ -1006,8 +1020,16 @@ export default function MapCanvas(props: MapCanvasProps & { terrain?: TerrainSna
       ) : null}
       {legendItems.length > 0 ? (
         <div className="map-legend" aria-label="Legenda dos elementos">
+          <button type="button" className={`map-legend__item ${visibleCategories === null ? "is-active" : ""}`} onClick={() => setVisibleCategories(null)}>Todos</button>
+          <button type="button" className="map-legend__item" onClick={() => setVisibleCategories([])}>Nenhum</button>
           {legendItems.map((item) => (
-            <span key={item.slug} className="map-legend__item">
+            <button
+              key={item.slug}
+              type="button"
+              className={`map-legend__item ${visibleCategorySet.has(item.slug) ? "is-active" : ""}`}
+              aria-pressed={visibleCategorySet.has(item.slug)}
+              onClick={() => toggleCategory(item.slug)}
+            >
               <span
                 className="map-legend__swatch"
                 style={{ backgroundColor: item.color }}
@@ -1016,7 +1038,7 @@ export default function MapCanvas(props: MapCanvasProps & { terrain?: TerrainSna
               <span>
                 {item.label} ({item.count})
               </span>
-            </span>
+            </button>
           ))}
         </div>
       ) : null}
