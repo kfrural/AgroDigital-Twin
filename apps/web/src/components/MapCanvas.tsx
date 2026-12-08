@@ -855,6 +855,22 @@ export default function MapCanvas(props: MapCanvasProps & { terrain?: TerrainSna
     commitDraft([]);
   };
 
+  const undoSelectionPoint = () => {
+    if (!selectionMode) return;
+    const next = selectionPointsRef.current.slice(0, -1);
+    selectionPointsRef.current = next;
+    setSelectionPoints(next);
+    if (selectionMode === "point") {
+      onGeometryChangeRef.current?.(null);
+      return;
+    }
+    if (selectionMode === "line") {
+      onGeometryChangeRef.current?.(next.length >= 2 ? { type: "LineString", coordinates: next } : null);
+      return;
+    }
+    onGeometryChangeRef.current?.(next.length > 2 ? { type: "Polygon", coordinates: [[...next, next[0]]] } : null);
+  };
+
   const selectionActionLabel =
     selectionMode === "point"
       ? "Selecionar ponto"
@@ -933,6 +949,9 @@ export default function MapCanvas(props: MapCanvasProps & { terrain?: TerrainSna
           onClick={() => setDrawingEnabled((value) => !value)}
         >
           {drawingActionLabel}
+        </button>
+        <button className="button" type="button" onClick={selectionMode ? undoSelectionPoint : undo} disabled={selectionMode ? selectionPoints.length === 0 : historyRef.current.length === 0 && currentPoints.length === 0}>
+          Desfazer ponto
         </button>
         <button className="button" type="button" onClick={clearDraft}>
           Limpar
@@ -1019,7 +1038,8 @@ export default function MapCanvas(props: MapCanvasProps & { terrain?: TerrainSna
         </div>
       ) : null}
       {legendItems.length > 0 ? (
-        <div className="map-legend" aria-label="Legenda dos elementos">
+        <div className="map-legend" aria-label="Filtrar camadas no mapa">
+          <span className="muted">Filtrar camadas:</span>
           <button type="button" className={`map-legend__item ${visibleCategories === null ? "is-active" : ""}`} onClick={() => setVisibleCategories(null)}>Todos</button>
           <button type="button" className="map-legend__item" onClick={() => setVisibleCategories([])}>Nenhum</button>
           {legendItems.map((item) => (
