@@ -901,6 +901,11 @@ export default function MapCanvas(props: MapCanvasProps & { terrain?: TerrainSna
       return Array.from(base);
     });
   };
+  const setGroup = (slugs: string[]) => {
+    const available = new Set(legendItems.map((i) => i.slug));
+    setVisibleCategories(slugs.filter((s) => available.has(s)));
+  };
+  const waterSlugs = ["water-point","lago","rio","mina","acude","poco"];
 
   return (
     <section className="card map-shell" aria-labelledby="map-title">
@@ -1042,6 +1047,9 @@ export default function MapCanvas(props: MapCanvasProps & { terrain?: TerrainSna
           <span className="muted">Filtrar camadas:</span>
           <button type="button" className={`map-legend__item ${visibleCategories === null ? "is-active" : ""}`} onClick={() => setVisibleCategories(null)}>Todos</button>
           <button type="button" className="map-legend__item" onClick={() => setVisibleCategories([])}>Nenhum</button>
+          <button type="button" className="map-legend__item" onClick={() => setGroup(["road"])}>Só estradas</button>
+          <button type="button" className="map-legend__item" onClick={() => setGroup(waterSlugs)}>Só água</button>
+          <button type="button" className="map-legend__item" onClick={() => setGroup(["road", ...waterSlugs])}>Estradas + água</button>
           {legendItems.map((item) => (
             <button
               key={item.slug}
