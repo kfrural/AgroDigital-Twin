@@ -291,13 +291,13 @@ export default function ElementCategoryPage() {
         {category.slug === "pasture-fence" ? (
           <section className="card stack">
             <h2>Cercar pasto</h2>
-            <p className="muted">Desenhe a cerca como linha (trecho) ou como área. Se a propriedade já foi delimitada, você pode copiar o limite e salvar sem redesenhar tudo.</p>
+            <p className="muted">Você pode desenhar só um trecho de cerca (linha) ou uma área fechada. Se a propriedade já está delimitada, copie o limite existente em vez de redesenhar tudo.</p>
             <div className="element-form-actions">
-              <button className={`button ${fenceMode === "line" ? "primary" : ""}`} type="button" onClick={() => { setFenceMode("line"); setGeometry(null); }}>Cerca em linha</button>
-              <button className={`button ${fenceMode === "polygon" ? "primary" : ""}`} type="button" onClick={() => { setFenceMode("polygon"); setGeometry(null); }}>Cerca em área</button>
+              <button className={`button ${fenceMode === "line" ? "primary" : ""}`} type="button" onClick={() => { setFenceMode("line"); setGeometry(null); }}>Trecho de cerca (linha)</button>
+              <button className={`button ${fenceMode === "polygon" ? "primary" : ""}`} type="button" onClick={() => { setFenceMode("polygon"); setGeometry(null); }}>Área cercada (polígono)</button>
             </div>
             <label className="stack">
-              <span>Base de limite</span>
+              <span>Usar limite existente</span>
               <select value={splitSourceId} onChange={(event) => setSplitSourceId(event.target.value)}>
                 <option value="property">Perímetro da propriedade</option>
                 {sourceElements.map((element) => (
@@ -312,13 +312,14 @@ export default function ElementCategoryPage() {
                 const source = splitSourceId === "property" ? property : sourceElements.find((e) => e.id === splitSourceId);
                 const geom = source?.geometry;
                 if (!geom || geom.type !== "Polygon") return;
-                const ring = geom.coordinates[0];
-                if (!Array.isArray(ring)) return;
-                setGeometry(fenceMode === "line" ? { type: "LineString", coordinates: ring as [number, number][] } : geom);
-              }}>Copiar limite da área</button>
-              <button className="button" type="button" onClick={() => setGeometry(null)} disabled={!geometry}>Limpar</button>
+                const ring = geom.coordinates[0] as [number, number][];
+                if (!Array.isArray(ring) || ring.length < 2) return;
+                setGeometry(fenceMode === "line" ? { type: "LineString", coordinates: ring } : geom);
+                setSuccessMessage("Limite copiado. Ajuste se precisar e clique em Salvar cerca.");
+              }}>Copiar limite selecionado</button>
+              <button className="button" type="button" onClick={() => { setGeometry(null); setSuccessMessage(null); }} disabled={!geometry}>Limpar desenho</button>
             </div>
-            <p className="muted">{fenceMode === "line" ? "Para um trecho de cerca, desenhe só os pontos necessários e conclua a linha. Para usar o contorno existente, copie o limite da área." : "Para uma área cercada, desenhe o polígono ou copie o limite de uma área já existente."}</p>
+            <p className="muted">{fenceMode === "line" ? "Modo linha: desenhe apenas o trecho da cerca. Duplo clique conclui. Para usar toda a divisa já delimitada, clique em Copiar limite selecionado." : "Modo área: desenhe o polígono da área cercada ou copie um limite já existente."}</p>
           </section>
         ) : null}
         {category.slug === "paddock" ? (
