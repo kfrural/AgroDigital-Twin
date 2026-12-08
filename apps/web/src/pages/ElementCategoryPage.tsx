@@ -47,6 +47,7 @@ export default function ElementCategoryPage() {
   const [splitNames, setSplitNames] = useState("Piquete 1, Piquete 2");
   const [splitBusy, setSplitBusy] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [fenceMode, setFenceMode] = useState<"line" | "polygon">("line");
   const effectiveCategoria = category?.slug ?? normalizedCategoria;
   const [waterKind, setWaterKind] = useState(
     effectiveCategoria === "road" ? "estrada" : WATER_KIND_BY_SLUG[categoria ?? ""] ?? "mina"
@@ -206,15 +207,15 @@ export default function ElementCategoryPage() {
             category.slug === "paddock"
               ? "line"
               : category.slug === "pasture-fence"
-                ? "polygon"
+                ? fenceMode
                 : category.slug === "water-point"
                   ? WATER_KIND_MODE[waterKind] ?? "point"
                   : category.selectionMode
           }
           selectedGeometry={geometry}
-          selectedElementId={category.slug === "paddock" && splitSourceId !== "property" ? splitSourceId : null}
-          pickableElementIds={category.slug === "paddock" ? sourceElements.map((e) => e.id) : null}
-          onElementPick={category.slug === "paddock" ? (element) => setSplitSourceId(element.id) : undefined}
+          selectedElementId={(category.slug === "paddock" || category.slug === "pasture-fence") && splitSourceId !== "property" ? splitSourceId : null}
+          pickableElementIds={category.slug === "paddock" || category.slug === "pasture-fence" ? sourceElements.map((e) => e.id) : null}
+          onElementPick={category.slug === "paddock" || category.slug === "pasture-fence" ? (element) => setSplitSourceId(element.id) : undefined}
           onGeometryChange={setGeometry}
         />
         <ElementList
@@ -290,7 +291,34 @@ export default function ElementCategoryPage() {
         {category.slug === "pasture-fence" ? (
           <section className="card stack">
             <h2>Cercar pasto</h2>
-            <p className="muted">Desenhe o polígono da cerca no mapa. Quando a geometria estiver pronta, use o botão abaixo para salvar a cerca.</p>
+            <p className="muted">Desenhe a cerca como linha (trecho) ou como área. Se a propriedade já foi delimitada, você pode copiar o limite e salvar sem redesenhar tudo.</p>
+            <div className="element-form-actions">
+              <button className={`button ${fenceMode === "line" ? "primary" : ""}`} type="button" onClick={() => { setFenceMode("line"); setGeometry(null); }}>Cerca em linha</button>
+              <button className={`button ${fenceMode === "polygon" ? "primary" : ""}`} type="button" onClick={() => { setFenceMode("polygon"); setGeometry(null); }}>Cerca em área</button>
+            </div>
+            <label className="stack">
+              <span>Base de limite</span>
+              <select value={splitSourceId} onChange={(event) => setSplitSourceId(event.target.value)}>
+                <option value="property">Perímetro da propriedade</option>
+                {sourceElements.map((element) => (
+                  <option key={element.id} value={element.id}>
+                    {(element.name || "Área sem nome") + " · " + (element.category === "pasture-fence" ? "cerca" : "piquete")}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="element-form-actions">
+              <button className="button" type="button" onClick={() => {
+                const source = splitSourceId === "property" ? property : sourceElements.find((e) => e.id === splitSourceId);
+                const geom = source?.geometry;
+                if (!geom || geom.type !== "Polygon") return;
+                const ring = geom.coordinates[0];
+                if (!Array.isArray(ring)) return;
+                setGeometry(fenceMode === "line" ? { type: "LineString", coordinates: ring as [number, number][] } : geom);
+              }}>Copiar limite da área</button>
+              <button className="button" type="button" onClick={() => setGeometry(null)} disabled={!geometry}>Limpar</button>
+            </div>
+            <p className="muted">{fenceMode === "line" ? "Para um trecho de cerca, desenhe só os pontos necessários e conclua a linha. Para usar o contorno existente, copie o limite da área." : "Para uma área cercada, desenhe o polígono ou copie o limite de uma área já existente."}</p>
           </section>
         ) : null}
         {category.slug === "paddock" ? (
@@ -334,7 +362,9 @@ export default function ElementCategoryPage() {
                 ? WATER_KIND_MODE[waterKind] ?? "point"
                 : category.slug === "road"
                   ? "line"
-                  : category.selectionMode
+                  : category.slug === "pasture-fence"
+                    ? fenceMode
+                    : category.selectionMode
             }
             submitLabel={editing ? "Salvar alterações" : category.slug === "pasture-fence" ? "Salvar cerca" : "Salvar elemento"}
             busy={busy}
