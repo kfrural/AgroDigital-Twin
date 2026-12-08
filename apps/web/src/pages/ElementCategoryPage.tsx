@@ -46,6 +46,7 @@ export default function ElementCategoryPage() {
   const [splitSourceId, setSplitSourceId] = useState<string>("property");
   const [splitNames, setSplitNames] = useState("Piquete 1, Piquete 2");
   const [splitBusy, setSplitBusy] = useState(false);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const effectiveCategoria = category?.slug ?? normalizedCategoria;
   const [waterKind, setWaterKind] = useState(
     effectiveCategoria === "road" ? "estrada" : WATER_KIND_BY_SLUG[categoria ?? ""] ?? "mina"
@@ -56,6 +57,7 @@ export default function ElementCategoryPage() {
     setName("");
     setGeometry(null);
     setFormError(null);
+    setSuccessMessage(null);
   };
 
   const startEdit = (element: TerritoryElement) => {
@@ -82,6 +84,7 @@ export default function ElementCategoryPage() {
       );
       return;
     }
+    setSuccessMessage(null);
     const attributes = category.slug === "water-point" ? { kind: waterKind } : {};
     const defaultName = category.slug === "water-point"
       ? (waterKind === "acude" ? "Açude" : waterKind.charAt(0).toUpperCase() + waterKind.slice(1))
@@ -100,7 +103,7 @@ export default function ElementCategoryPage() {
           detection_method: "manual"
         }
       },
-      { onSuccess: resetForm }
+      { onSuccess: () => { resetForm(); setSuccessMessage(category.slug === "pasture-fence" ? "Cerca salva com sucesso." : "Elemento salvo com sucesso."); } }
     );
   };
 
@@ -134,6 +137,7 @@ export default function ElementCategoryPage() {
       return;
     }
     setFormError(null);
+    setSuccessMessage(null);
     setSplitBusy(true);
     try {
       await apiPost(`/properties/${id}/elements/split-paddock`, {
@@ -144,6 +148,7 @@ export default function ElementCategoryPage() {
       });
       setGeometry(null);
       setName("");
+      setSuccessMessage("Piquetes criados com sucesso.");
       await propertyQuery.refetch();
       await elementsQuery.refetch();
     } catch (err) {
@@ -341,6 +346,11 @@ export default function ElementCategoryPage() {
         {alertMessage ? (
           <div className="status error" role="alert">
             {alertMessage}
+          </div>
+        ) : null}
+        {successMessage ? (
+          <div className="status" role="status">
+            {successMessage}
           </div>
         ) : null}
       </div>
