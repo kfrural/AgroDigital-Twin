@@ -51,9 +51,10 @@ export default function PropertyPage({ overlays }: { overlays?: MapOverlay[] } =
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const demarcacao = params.get('demarcacao');
-    if (demarcacao && ['pasture-fence', 'water-point', 'lago', 'rio', 'mina', 'açude'].includes(demarcacao)) {
-      setDrawingAreaType(demarcacao as any);
+    const demarcacao = params.get("demarcacao");
+    const allowed = new Set(["pasture-fence", "water-point", "lago", "rio", "mina", "acude", "açude"]);
+    if (demarcacao && allowed.has(demarcacao)) {
+      setDrawingAreaType(demarcacao as "pasture-fence" | "water-point" | "lago" | "rio" | "mina" | "acude" | "açude");
     }
   }, []);
 
