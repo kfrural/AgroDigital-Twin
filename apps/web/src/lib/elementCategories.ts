@@ -32,7 +32,9 @@ export const elementCategoryColors: Record<string, string> = {
   "water-point": "#2f6ea5",
   rio: "#3b82c4",
   mina: "#3aa6a6",
-  acude: "#2a8ca0"
+  acude: "#2a8ca0",
+  poco: "#2f7f9f",
+  road: "#8b6b4a"
 };
 
 export function findElementCategory(slug: string | undefined): ElementCategory | undefined {
