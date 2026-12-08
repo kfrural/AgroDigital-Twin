@@ -693,7 +693,10 @@ export default function MapCanvas(props: MapCanvasProps & { terrain?: TerrainSna
     }
 
     lastFitKeyRef.current = fitKey;
-    map.fitBounds(bounds, { padding: 48, maxZoom: 16, duration: 0 });
+    const fitBounds = (map as unknown as { fitBounds?: (b: [[number, number],[number,number]], o?: unknown) => void }).fitBounds;
+    if (typeof fitBounds === "function") {
+      fitBounds.call(map, bounds, { padding: 48, maxZoom: 16, duration: 0 });
+    }
   }, [focusLocation, mapReady, properties]);
 
   useEffect(() => {
