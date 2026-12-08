@@ -187,7 +187,7 @@ export default function ElementCategoryPage() {
     return element.category === category.slug;
   });
   const sourceElements = elementsQuery.elements.filter((element) =>
-    ["pasture-fence", "paddock"].includes(element.category)
+    ["pasture-fence", "paddock"].includes(element.category) && element.geometry.type === "Polygon"
   );
   const busy = createElement.isPending || updateElement.isPending || deleteElement.isPending || splitBusy;
 
@@ -207,6 +207,7 @@ export default function ElementCategoryPage() {
                   : category.selectionMode
           }
           selectedGeometry={geometry}
+          selectedElementId={category.slug === "paddock" && splitSourceId !== "property" ? splitSourceId : null}
           pickableElementIds={category.slug === "paddock" ? sourceElements.map((e) => e.id) : null}
           onElementPick={category.slug === "paddock" ? (element) => setSplitSourceId(element.id) : undefined}
           onGeometryChange={setGeometry}
@@ -296,6 +297,7 @@ export default function ElementCategoryPage() {
                 {splitBusy ? "Dividindo..." : "Dividir em piquetes"}
               </button>
               <button className="button" type="button" onClick={() => setGeometry(null)} disabled={busy || !geometry}>Limpar linha</button>
+              <button className="button" type="button" onClick={() => setSplitSourceId("property")} disabled={busy || splitSourceId === "property"}>Usar perímetro</button>
             </div>
           </section>
         ) : null}
