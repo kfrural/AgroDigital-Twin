@@ -4,6 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 
 const categories = [
   { slug: "casa", label: "Casa" },
+  { slug: "quintal", label: "Quintal" },
   { slug: "lavoura", label: "Lavoura" },
   { slug: "curral", label: "Curral" },
   { slug: "pasture-fence", label: "Cercar pasto" },

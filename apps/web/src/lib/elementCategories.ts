@@ -8,6 +8,7 @@ export type ElementCategory = {
 
 export const elementCategories: ElementCategory[] = [
   { slug: "casa", label: "Casa", selectionMode: "point" },
+  { slug: "quintal", label: "Quintal", selectionMode: "polygon" },
   { slug: "lavoura", label: "Lavoura", selectionMode: "polygon" },
   { slug: "curral", label: "Curral", selectionMode: "point" },
   { slug: "pasture-fence", label: "Cercar pasto", selectionMode: "polygon" },
@@ -23,6 +24,7 @@ export const elementCategories: ElementCategory[] = [
 
 export const elementCategoryColors: Record<string, string> = {
   casa: "#1D2A22",
+  quintal: "#b8894a",
   lago: "#2E5D43",
   lavoura: "#7EA36A",
   curral: "#C08A2E",
