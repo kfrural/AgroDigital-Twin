@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import MapCanvas from "@/components/MapCanvas";
+import MapCanvas, { type MapOverlay } from "@/components/MapCanvas";
 import PropertyForm, { type PropertyFormValues } from "@/components/PropertyForm";
 import { useAuth } from "@/hooks/useAuth";
+import { useElements } from "@/hooks/useElements";
 import {
   useDeleteProperty,
   useProperty,
@@ -10,32 +11,17 @@ import {
   useUpdatePropertyGeometry
 } from "@/hooks/useProperty";
 import { ApiError } from "@/lib/api";
+import { downloadPropertyGeojson } from "@/lib/downloadGeojson";
 import { elementCategories } from "@/lib/elementCategories";
+import {
+  formatConfidence,
+  formatNumber,
+  slugifyFilename,
+  validationLabel
+} from "@/lib/formatters";
 import type { Property } from "@/types/api";
 
 const MIN_POLYGON_POINTS = 3;
-
-const numberFormatter = new Intl.NumberFormat("pt-BR", {
-  maximumFractionDigits: 2
-});
-
-function formatNumber(value: number): string {
-  return numberFormatter.format(value);
-}
-
-function formatConfidence(value: number): string {
-  return `${formatNumber(value * 100)}%`;
-}
-
-function validationLabel(status: string): string {
-  const labels: Record<string, string> = {
-    validated: "Validado",
-    pending: "Pendente",
-    corrected: "Corrigido",
-    rejected: "Rejeitado"
-  };
-  return labels[status] ?? status;
-}
 
 function hasConsecutiveDuplicate(points: [number, number][]): boolean {
   return points.some((point, index) => {
@@ -47,17 +33,30 @@ function hasConsecutiveDuplicate(points: [number, number][]): boolean {
   });
 }
 
-export default function PropertyPage() {
+export default function PropertyPage({ overlays }: { overlays?: MapOverlay[] } = {}) {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
   const { data: property, isLoading, error } = useProperty(id);
+  const elementsQuery = useElements(id);
   const updateProperty = useUpdateProperty();
   const updateGeometry = useUpdatePropertyGeometry();
   const deleteProperty = useDeleteProperty();
   const [draftPoints, setDraftPoints] = useState<[number, number][]>([]);
   const [formError, setFormError] = useState<string | null>(null);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [isDownloading, setIsDownloading] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [drawingAreaType, setDrawingAreaType] = useState<'pasture-fence' | 'water-point' | 'lago' | 'rio' | 'mina' | 'açude' | undefined>();
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const demarcacao = params.get("demarcacao");
+    const allowed = new Set(["pasture-fence", "water-point", "lago", "rio", "mina", "açude"]);
+    if (demarcacao && allowed.has(demarcacao)) {
+      setDrawingAreaType(demarcacao as "pasture-fence" | "water-point" | "lago" | "rio" | "mina" | "açude");
+    }
+  }, []);
 
   const geometryKey = JSON.stringify(property?.geometry ?? null);
   const initialGeometry = useMemo(() => property?.geometry, [geometryKey]);
@@ -118,6 +117,24 @@ export default function PropertyPage() {
     });
   };
 
+  const handleDownloadGeojson = async () => {
+    if (!property || isDownloading) {
+      return;
+    }
+    setDownloadError(null);
+    setIsDownloading(true);
+    try {
+      await downloadPropertyGeojson(
+        property.id,
+        `propriedade-${slugifyFilename(property.name)}.geojson`
+      );
+    } catch {
+      setDownloadError("Não foi possível baixar o GeoJSON.");
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
   if (isLoading) {
     return <div className="status">Carregando propriedade...</div>;
   }
@@ -140,7 +157,7 @@ export default function PropertyPage() {
 
   const mutationError =
     updateProperty.error ?? updateGeometry.error ?? deleteProperty.error;
-  const alertMessage = formError ?? mutationError?.message ?? null;
+  const alertMessage = formError ?? downloadError ?? mutationError?.message ?? null;
 
   const renderInferences = (inferences: Property["inferences"]) => (
     <section className="card stack" aria-labelledby="inferences-title">
@@ -195,6 +212,8 @@ export default function PropertyPage() {
       <div className="stack">
         <MapCanvas
           properties={mapProperties}
+          elements={elementsQuery.elements}
+          overlays={overlays}
           initialGeometry={initialGeometry}
           editable
           onPolygonChange={setDraftPoints}
@@ -203,12 +222,72 @@ export default function PropertyPage() {
       </div>
       <div className="stack" aria-label="Ficha da propriedade">
         <section className="card stack">
-          <h1>{property.name}</h1>
-          <p className="muted">
-            {property.municipality ?? "Município não informado"}
-            {property.state ? ` · ${property.state}` : ""} ·{" "}
-            {property.activities.join(", ") || "Sem atividades"}
-          </p>
+      <h1>{property.name}</h1>
+      <div className="drawing-area-selector">
+        <button
+          className="button"
+          type="button"
+          aria-label="Selecionar tipo de área para demarcar"
+          onClick={() => setDrawingAreaType(
+            drawingAreaType === 'pasture-fence' ? undefined
+            : drawingAreaType === 'water-point' ? 'pasture-fence'
+            : 'water-point'
+          )}
+        >
+          {drawingAreaType
+            ? `Desenhar ${drawingAreaType === 'pasture-fence' ? 'cerca' : 'ponto de água'}`
+            : 'Selecionar tipo de área'}
+        </button>
+        <div
+          className="drawing-area-selector-menu"
+          style={{display: drawingAreaType ? 'block' : 'none'}}
+        >
+          <button
+            className="button"
+            type="button"
+            onClick={() => setDrawingAreaType('pasture-fence')}
+          >
+            Cercar pasto
+          </button>
+          <button
+            className="button"
+            type="button"
+            onClick={() => setDrawingAreaType('water-point')}
+          >
+            Marcar ponto de água
+          </button>
+        </div>
+        <div>
+          <button
+            className="button"
+            type="button"
+            onClick={() => setDrawingAreaType('lago')}
+          >
+            Lago
+          </button>
+          <button
+            className="button"
+            type="button"
+            onClick={() => setDrawingAreaType('rio')}
+          >
+            Rio
+          </button>
+          <button
+            className="button"
+            type="button"
+            onClick={() => setDrawingAreaType('mina')}
+          >
+            Mina
+          </button>
+          <button
+            className="button"
+            type="button"
+            onClick={() => setDrawingAreaType('açude')}
+          >
+            Açude
+          </button>
+        </div>
+      </div>
           <dl className="stack">
             <div>
               <dt>Área calculada pela API</dt>
@@ -242,6 +321,9 @@ export default function PropertyPage() {
               </Link>
             ))}
             <Link to={`/propriedades/${property.id}/recomendacoes`}>Recomendações</Link>
+            <Link to={`/propriedades/${property.id}/detalhe`}>
+              Ver desenho detalhado
+            </Link>
           </nav>
           <button
             className="button primary"
@@ -250,6 +332,14 @@ export default function PropertyPage() {
             disabled={updateGeometry.isPending}
           >
             Salvar geometria
+          </button>
+          <button
+            className="button"
+            type="button"
+            onClick={handleDownloadGeojson}
+            disabled={isDownloading}
+          >
+            {isDownloading ? "Baixando GeoJSON..." : "Baixar GeoJSON"}
           </button>
           <button
             className="button danger"

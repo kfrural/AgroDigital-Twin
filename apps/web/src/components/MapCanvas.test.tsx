@@ -8,11 +8,11 @@ import {
   SATELLITE_LAYER_ID,
   SATELLITE_SOURCE_ID
 } from "@/lib/mapConfig";
-import type { GeoJsonGeometry, Property } from "@/types/api";
+import type { GeoJsonGeometry, Property, TerritoryElement } from "@/types/api";
 import MapCanvas from "./MapCanvas";
 
 const maplibreMock = vi.hoisted(() => ({
-  clickCallbacks: [] as Array<(event: { lngLat: { lng: number; lat: number } }) => void>,
+  clickCallbacks: [] as Array<(event: { lngLat: { lng: number; lat: number }; point?: { x: number; y: number } }) => void>,
   dragEndCallbacks: [] as Array<() => void>,
   loadCallbacks: [] as Array<() => void>,
   deferLoad: false,
@@ -20,6 +20,7 @@ const maplibreMock = vi.hoisted(() => ({
   sources: new Map<string, { setData: ReturnType<typeof vi.fn> }>(),
   markers: [] as Array<{ options: { draggable?: boolean }; lngLat: [number, number] | null }>,
   draggedLngLat: { lng: 0, lat: 0 },
+  queriedFeatures: [] as Array<{ properties?: Record<string, unknown> }>,
   addSource: vi.fn(),
   addLayer: vi.fn(),
   getLayer: vi.fn(() => true),
@@ -30,6 +31,7 @@ const maplibreMock = vi.hoisted(() => ({
     ]
   })),
   setLayoutProperty: vi.fn(),
+  fitBounds: vi.fn(),
   flyTo: vi.fn(),
   zoomIn: vi.fn(),
   zoomOut: vi.fn(),
@@ -68,10 +70,14 @@ vi.mock("maplibre-gl", () => ({
       }
       remove = maplibreMock.mapRemove;
       off() {}
+      fitBounds = maplibreMock.fitBounds;
       flyTo = maplibreMock.flyTo;
       zoomIn = maplibreMock.zoomIn;
       zoomOut = maplibreMock.zoomOut;
       setLayoutProperty = maplibreMock.setLayoutProperty;
+      queryRenderedFeatures() {
+        return maplibreMock.queriedFeatures;
+      }
     },
     NavigationControl: class {},
     Marker: class {
@@ -153,6 +159,23 @@ function propertyFixture(): Property {
   };
 }
 
+function elementFixture(): TerritoryElement {
+  return {
+    id: "e1",
+    property_id: "p1",
+    source_id: null,
+    category: "casa",
+    name: "Casa principal",
+    geometry: { type: "Point", coordinates: [-43.9, -19.9] },
+    attributes: {},
+    confidence: null,
+    detection_method: "manual",
+    observed_at: null,
+    validation_status: "validated",
+    created_at: "2026-11-28T00:00:00Z"
+  };
+}
+
 type ControlledMapProps = {
   onDraftChange: (points: [number, number][]) => void;
   editable?: boolean;
@@ -198,6 +221,7 @@ beforeEach(() => {
   maplibreMock.sources.clear();
   maplibreMock.markers.length = 0;
   maplibreMock.draggedLngLat = { lng: 0, lat: 0 };
+  maplibreMock.queriedFeatures = [];
   vi.clearAllMocks();
 });
 
@@ -208,6 +232,7 @@ afterEach(() => {
   maplibreMock.deferLoad = false;
   maplibreMock.sources.clear();
   maplibreMock.markers.length = 0;
+  maplibreMock.queriedFeatures = [];
   vi.clearAllMocks();
 });
 
@@ -248,6 +273,134 @@ describe("MapCanvas", () => {
         }
       ]
     });
+  });
+
+  it("enquadra o mapa nas propriedades carregadas", () => {
+    render(<MapCanvas properties={[propertyFixture()]} />);
+
+    expect(maplibreMock.fitBounds).toHaveBeenCalledWith(
+      [
+        [-43.9, -19.9],
+        [-43.8, -19.8]
+      ],
+      expect.objectContaining({ padding: 48, maxZoom: 16 })
+    );
+  });
+
+  it("prioriza o foco de geocodificação em vez do enquadramento", () => {
+    render(
+      <MapCanvas properties={[propertyFixture()]} focusLocation={FOCUS_LOCATION} />
+    );
+
+    expect(maplibreMock.flyTo).toHaveBeenCalledWith({
+      center: [FOCUS_LOCATION.longitude, FOCUS_LOCATION.latitude],
+      zoom: 14
+    });
+    expect(maplibreMock.fitBounds).not.toHaveBeenCalled();
+  });
+
+  it("enquadra todas as propriedades visíveis", () => {
+    const secondProperty: Property = {
+      ...propertyFixture(),
+      id: "p2",
+      name: "Sítio Norte",
+      geometry: {
+        type: "Polygon",
+        coordinates: [
+          [
+            [-43.7, -19.7],
+            [-43.6, -19.7],
+            [-43.6, -19.6],
+            [-43.7, -19.6],
+            [-43.7, -19.7]
+          ]
+        ]
+      }
+    };
+
+    render(<MapCanvas properties={[propertyFixture(), secondProperty]} />);
+
+    expect(maplibreMock.fitBounds).toHaveBeenCalledWith(
+      [
+        [-43.9, -19.9],
+        [-43.6, -19.6]
+      ],
+      expect.objectContaining({ padding: 48 })
+    );
+  });
+
+  it("desenha elementos cadastrados como source GeoJSON", () => {
+    render(<MapCanvas properties={[]} elements={[elementFixture()]} />);
+
+    expect(maplibreMock.sources.get("elements")?.setData).toHaveBeenCalledWith({
+      type: "FeatureCollection",
+      features: [
+        {
+          type: "Feature",
+          id: "e1",
+          properties: {
+            id: "e1",
+            category: "casa",
+            name: "Casa principal",
+            validation_status: "validated"
+          },
+          geometry: { type: "Point", coordinates: [-43.9, -19.9] }
+        }
+      ]
+    });
+    expect(maplibreMock.addLayer).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: "elements-circle",
+        type: "circle",
+        source: "elements"
+      })
+    );
+  });
+
+  it("atualiza a source de elementos quando a lista muda", () => {
+    const { rerender } = render(<MapCanvas properties={[]} elements={[]} />);
+    const elementsSetData = maplibreMock.sources.get("elements")?.setData;
+    elementsSetData?.mockClear();
+
+    rerender(<MapCanvas properties={[]} elements={[elementFixture()]} />);
+
+    expect(elementsSetData).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: "FeatureCollection",
+        features: [expect.objectContaining({ properties: expect.objectContaining({ category: "casa" }) })]
+      })
+    );
+  });
+
+  it("exibe legenda por categoria e detalhe ao clicar em um elemento", () => {
+    maplibreMock.queriedFeatures = [
+      {
+        properties: {
+          id: "e1",
+          category: "casa",
+          name: "Casa principal",
+          validation_status: "validated"
+        }
+      }
+    ];
+    render(<MapCanvas properties={[]} elements={[elementFixture()]} />);
+
+    expect(screen.getByLabelText("Legenda dos elementos")).toBeTruthy();
+    expect(screen.getByText("Casa (1)")).toBeTruthy();
+
+    act(() => {
+      maplibreMock.clickCallbacks.at(-1)?.({
+        lngLat: { lng: -43.9, lat: -19.9 },
+        point: { x: 10, y: 10 }
+      });
+    });
+
+    const callout = screen.getByLabelText("Elemento selecionado no mapa");
+    expect(callout.textContent).toContain("Casa principal");
+    expect(callout.textContent).toContain("Validado");
+
+    fireEvent.click(screen.getByRole("button", { name: "Fechar detalhes do elemento" }));
+    expect(screen.queryByLabelText("Elemento selecionado no mapa")).toBeNull();
   });
 
   it("notifica vértices sem o ponto de fechamento e desenha o rascunho", () => {

@@ -146,6 +146,38 @@ class PropertyList(RootModel[list[PropertyRead]]):
     pass
 
 
+class TerrainSourceRead(BaseModel):
+    name: str
+    url: str
+    license: str
+    fetched_at: datetime
+    method: str
+
+
+class TerrainTopographyRead(BaseModel):
+    samples: list[dict[str, Any]]
+    sample_count: int | None = None
+    min_elevation_m: float
+    max_elevation_m: float
+    mean_elevation_m: float
+    relief_m: float
+    method: str
+    validation_status: str
+
+
+class TerrainSnapshotRead(BaseModel):
+    property_id: UUID
+    status: Literal["ok", "partial", "unavailable"]
+    stale: bool
+    generated_at: datetime
+    sources: list[TerrainSourceRead]
+    topography: TerrainTopographyRead | None
+    vegetation: dict[str, Any]
+    water: dict[str, Any]
+    limitations: list[str]
+    sentinel: dict[str, Any] | None = None
+
+
 class TerritoryElementCreate(BaseModel):
     category: str = Field(min_length=1, max_length=64)
     name: str | None = Field(default=None, max_length=120)
@@ -184,6 +216,21 @@ class TerritoryElementUpdate(BaseModel):
 
 class TerritoryElementList(RootModel[list[TerritoryElementRead]]):
     pass
+
+
+class PaddockSplitCreate(BaseModel):
+    source_element_id: UUID | None = None
+    split_line: GeometryPayload
+    names: list[str] = Field(default_factory=list)
+    category: str = Field(default="paddock", min_length=1, max_length=64)
+
+    @field_validator("split_line")
+    @classmethod
+    def check_split_line(cls, value: GeometryPayload) -> GeometryPayload:
+        validated = validate_geometry_payload(value)
+        if validated.get("type") != "LineString":
+            raise ValueError("split_line must be a LineString")
+        return validated
 
 
 class IndicatorCreate(BaseModel):

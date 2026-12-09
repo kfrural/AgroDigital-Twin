@@ -15,11 +15,22 @@ function displayValue(value: string | null): string {
   return value ?? "Não informada";
 }
 
+function kindLabel(value: unknown): string | null {
+  if (typeof value !== "string" || !value) return null;
+  const labels: Record<string, string> = { mina: "Mina/nascente", acude: "Açude", lago: "Lago", rio: "Rio/córrego", poco: "Poço", bebedouro: "Bebedouro", outro: "Outro" };
+  return labels[value] ?? value;
+}
+
 function geometryLabel(element: TerritoryElement): string {
+  const kind = kindLabel((element.attributes as Record<string, unknown> | undefined)?.kind);
+  const prefix = kind ? `${kind} · ` : "";
   if (element.geometry.type === "Point") {
-    return `Ponto ${element.geometry.coordinates.join(", ")}`;
+    return `${prefix}Ponto ${element.geometry.coordinates.join(", ")}`;
   }
-  return `${element.geometry.type} registrado`;
+  if (element.geometry.type === "LineString") {
+    return `${prefix}Linha (${element.geometry.coordinates.length} pontos)`;
+  }
+  return `${prefix}${element.geometry.type} registrado`;
 }
 
 type ElementListProps = {

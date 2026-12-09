@@ -177,4 +177,13 @@ A wiki do GitHub ainda não foi criada. Ao finalizar a configuração do reposit
 Distribuído sob a licença MIT. Ver [LICENSE](LICENSE).
 
 
-opencode -s ses_de2b086e5ffemeENSdK5pwE1h7
+<!-- opencode -s ses_de2b086e5ffemeENSdK5pwE1h7
+
+
+continue acima, continue cada codificação, para eu conseguir chegar a esses resultados, nao pare o que esta fazendo
+
+de tudo o que foi feito, me fale o que ficou faltando
+no desenho quero que coloque cores indicando as vegetaçẽos e agua e tudo, quero dados para isso, e no mapa tambem deixe opcao de remover os vertices
+quero no desenho mostrando cores do terreno para dar para entender como é o terreno, meio que tentar reproduzir o mapa em desenho com dados, busque dados em todas os lugares e monte isso para mim
+
+faça essas coisas que te pedi -->

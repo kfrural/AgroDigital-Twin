@@ -7,7 +7,8 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from geoalchemy2 import WKBElement
 from geoalchemy2.shape import from_shape, to_shape
-from shapely.geometry import mapping
+from shapely.geometry import LineString, mapping
+from shapely.ops import split as shapely_split
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -16,6 +17,7 @@ from agrodigital.models import TerritoryElement, User
 from agrodigital.routers.auth import get_current_user
 from agrodigital.routers.properties import get_owned_property
 from agrodigital.schemas import (
+    PaddockSplitCreate,
     TerritoryElementCreate,
     TerritoryElementList,
     TerritoryElementRead,
@@ -65,6 +67,37 @@ def _validate_element_geometry(value: dict[str, Any]) -> Any:
     return geometry
 
 
+def _clip_to_property(geometry: Any, property_geom: Any) -> Any:
+    if property_geom.covers(geometry):
+        return geometry
+    clipped = geometry.intersection(property_geom)
+    if clipped.is_empty:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Element geometry must be inside the property",
+        )
+    if clipped.geom_type == "GeometryCollection":
+        polygons = [g for g in clipped.geoms if g.geom_type in {"Polygon", "MultiPolygon"} and not g.is_empty]
+        lines = [g for g in clipped.geoms if g.geom_type in {"LineString", "MultiLineString"} and not g.is_empty]
+        points = [g for g in clipped.geoms if g.geom_type in {"Point", "MultiPoint"} and not g.is_empty]
+        if polygons:
+            clipped = max(polygons, key=lambda g: g.area)
+        elif lines:
+            clipped = max(lines, key=lambda g: g.length)
+        elif points:
+            clipped = points[0]
+    if geometry.geom_type == "Polygon" and clipped.geom_type in {"Polygon", "MultiPolygon"}:
+        return clipped
+    if geometry.geom_type == "LineString" and clipped.geom_type in {"LineString", "MultiLineString"}:
+        return clipped
+    if geometry.geom_type == "Point" and clipped.geom_type == "Point":
+        return clipped
+    raise HTTPException(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        detail="Element geometry must be inside the property",
+    )
+
+
 def _get_owned_element(
     property_id: UUID,
     element_id: UUID,
@@ -99,11 +132,8 @@ def create_element(
 ) -> TerritoryElementRead:
     property_ = get_owned_property(property_id, session, current_user)
     geometry = _validate_element_geometry(payload.geometry)
-    if not to_shape(cast(WKBElement, property_.geometry)).covers(geometry):
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="Element geometry must be inside the property",
-        )
+    property_geom = to_shape(cast(WKBElement, property_.geometry))
+    geometry = _clip_to_property(geometry, property_geom)
     element = TerritoryElement(
         property_id=property_.id,
         source_id=payload.source_id,
@@ -167,11 +197,8 @@ def update_element(
     geometry_payload = updates.pop("geometry", None)
     if geometry_payload is not None:
         geometry = _validate_element_geometry(geometry_payload)
-        if not to_shape(cast(WKBElement, property_.geometry)).covers(geometry):
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail="Element geometry must be inside the property",
-            )
+        property_geom = to_shape(cast(WKBElement, property_.geometry))
+        geometry = _clip_to_property(geometry, property_geom)
         element.geometry = from_shape(geometry, srid=4326)
     for field, value in updates.items():
         if field == "confidence" and value is not None:
@@ -181,6 +208,185 @@ def update_element(
     session.refresh(element)
     return _element_read(element)
 
+
+
+@router.get("/paddock-areas")
+def derive_paddock_areas(
+    property_id: UUID,
+    fence_ids: str | None = None,
+    session: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    property_ = get_owned_property(property_id, session, current_user)
+    base = to_shape(cast(WKBElement, property_.geometry))
+    stmt = select(TerritoryElement).where(
+        TerritoryElement.property_id == property_.id,
+        TerritoryElement.category == "pasture-fence",
+    )
+    if fence_ids:
+        wanted = {part.strip() for part in fence_ids.split(",") if part.strip()}
+        if wanted:
+            fences = [f for f in session.scalars(stmt).all() if str(f.id) in wanted]
+        else:
+            fences = []
+    else:
+        fences = list(session.scalars(stmt).all())
+    lines: list[Any] = [base.boundary]
+    for fence in fences:
+        geom = to_shape(cast(WKBElement, fence.geometry))
+        parts = []
+        if geom.geom_type == "LineString":
+            parts = [geom]
+        elif geom.geom_type == "MultiLineString":
+            parts = list(geom.geoms)
+        elif geom.geom_type == "Polygon":
+            parts = [geom.exterior]
+        elif geom.geom_type == "MultiPolygon":
+            parts = [p.exterior for p in geom.geoms]
+        for part in parts:
+            coords = list(part.coords)
+            if len(coords) < 2:
+                continue
+            minx, miny, maxx, maxy = base.bounds
+            diag = ((maxx - minx) ** 2 + (maxy - miny) ** 2) ** 0.5 or 1.0
+            ext = max(diag * 2.0, 0.01)
+            def _ext(a, b):
+                dx, dy = b[0]-a[0], b[1]-a[1]
+                ln = ((dx*dx)+(dy*dy))**0.5 or 1.0
+                return (a[0]-dx/ln*ext, a[1]-dy/ln*ext)
+            coords[0] = _ext(coords[0], coords[1])
+            coords[-1] = _ext(coords[-1], coords[-2])
+            lines.append(LineString(coords))
+
+    from shapely.ops import polygonize, unary_union
+    merged = unary_union(lines)
+    pieces = []
+    for poly in polygonize(merged):
+        clipped = poly.intersection(base)
+        if clipped.is_empty:
+            continue
+        if clipped.geom_type == "Polygon":
+            pieces.append(clipped)
+        elif clipped.geom_type == "MultiPolygon":
+            pieces.extend([g for g in clipped.geoms if not g.is_empty and g.geom_type == "Polygon"])
+    pieces = [p.buffer(0) for p in pieces if not p.is_empty]
+    pieces = [p for p in pieces if p.area > 0.000000001]
+    features = []
+    for index, piece in enumerate(pieces, start=1):
+        features.append({
+            "id": f"area-{index}",
+            "name": f"Piquete {index}",
+            "geometry": mapping(piece),
+        })
+    return {"type": "FeatureCollection", "features": features, "fence_count": len(fences)}
+
+
+@router.post("/split-paddock", response_model=TerritoryElementList, status_code=status.HTTP_201_CREATED)
+def split_paddock(
+    property_id: UUID,
+    payload: PaddockSplitCreate,
+    session: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> TerritoryElementList:
+    property_ = get_owned_property(property_id, session, current_user)
+    line = _validate_element_geometry(payload.split_line)
+    if line.geom_type not in {"LineString", "MultiLineString"}:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="split_line must be a LineString",
+        )
+
+    if payload.source_element_id is not None:
+        source = session.scalar(
+            select(TerritoryElement).where(
+                TerritoryElement.id == payload.source_element_id,
+                TerritoryElement.property_id == property_.id,
+            )
+        )
+        if source is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Element not found")
+        base_geom = to_shape(cast(WKBElement, source.geometry))
+    else:
+        source = None
+        base_geom = to_shape(cast(WKBElement, property_.geometry))
+
+    property_geom = to_shape(cast(WKBElement, property_.geometry))
+    if not property_geom.covers(line):
+        line = _clip_to_property(line, property_geom)
+    if line.geom_type == "MultiLineString":
+        from shapely.ops import linemerge
+
+        merged = linemerge(line)
+        if merged.geom_type == "LineString":
+            line = merged
+        else:
+            line = max(line.geoms, key=lambda g: g.length)
+
+    if base_geom.geom_type not in {"Polygon", "MultiPolygon"}:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Source geometry must be a polygon",
+        )
+
+    coords = list(line.coords)
+    if len(coords) >= 2:
+        minx, miny, maxx, maxy = base_geom.bounds
+        diag = ((maxx - minx) ** 2 + (maxy - miny) ** 2) ** 0.5 or 1.0
+
+        def _extend(a: tuple[float, float], b: tuple[float, float]) -> tuple[float, float]:
+            ax, ay = a
+            bx, by = b
+            dx, dy = bx - ax, by - ay
+            length = ((dx ** 2) + (dy ** 2)) ** 0.5 or 1.0
+            scale = (diag * 2) / length
+            return (ax - dx * scale, ay - dy * scale)
+
+        start = _extend(coords[1], coords[0])
+        end_pt = _extend(coords[-2], coords[-1])
+        from shapely.geometry import LineString as _LineString
+
+        line = _LineString([start, *coords[1:-1], end_pt])
+
+    if not base_geom.intersects(line):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Linha de corte deve cruzar a área selecionada",
+        )
+
+    polygons = list(shapely_split(base_geom, line).geoms)
+    polygons = [p for p in polygons if p.geom_type in {"Polygon", "MultiPolygon"} and not p.is_empty]
+
+    if len(polygons) < 2:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="A linha precisa dividir a área em pelo menos dois piquetes",
+        )
+
+    names = [name.strip() for name in payload.names if name and name.strip()]
+    category = payload.category if payload.category in {"paddock", "pasture-fence"} else "paddock"
+    default_prefix = "Piquete" if category == "paddock" else "Área cercada"
+    created: list[TerritoryElement] = []
+    for index, piece in enumerate(polygons):
+        name = names[index] if index < len(names) else f"{default_prefix} {index + 1}"
+        element = TerritoryElement(
+            property_id=property_.id,
+            category=category,
+            name=name,
+            geometry=from_shape(piece, srid=4326),
+            attributes={"generated_by": "split_paddock", "source_element_id": str(source.id) if source else None},
+            detection_method="manual_split",
+            validation_status="validated",
+        )
+        session.add(element)
+        created.append(element)
+
+    if source is not None and source.category in {"pasture-fence", "paddock"}:
+        session.delete(source)
+
+    session.commit()
+    for element in created:
+        session.refresh(element)
+    return TerritoryElementList(root=[_element_read(item) for item in created])
 
 @router.delete("/{element_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_element(
