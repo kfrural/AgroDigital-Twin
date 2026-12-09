@@ -51,6 +51,7 @@ export default function ElementCategoryPage() {
   const [paddockMode, setPaddockMode] = useState<"area" | "split">("area");
   const [derivedAreas, setDerivedAreas] = useState<Array<{ id: string; name: string; geometry: GeoJsonGeometry }>>([]);
   const [selectedAreaId, setSelectedAreaId] = useState<string | null>(null);
+  const [selectedFenceIds, setSelectedFenceIds] = useState<string[]>([]);
   const effectiveCategoria = category?.slug ?? normalizedCategoria;
   const [waterKind, setWaterKind] = useState(
     effectiveCategoria === "road" ? "estrada" : WATER_KIND_BY_SLUG[categoria ?? ""] ?? "mina"
@@ -59,11 +60,12 @@ export default function ElementCategoryPage() {
   useEffect(() => {
     if (!id || category?.slug !== "paddock") return;
     let active = true;
-    apiGet<{ features: Array<{ id: string; name: string; geometry: GeoJsonGeometry }> }>(`/properties/${id}/elements/paddock-areas`)
+    const qs = selectedFenceIds.length > 0 ? `?fence_ids=${encodeURIComponent(selectedFenceIds.join(","))}` : "";
+    apiGet<{ features: Array<{ id: string; name: string; geometry: GeoJsonGeometry }> }>(`/properties/${id}/elements/paddock-areas${qs}`)
       .then((data) => { if (active) setDerivedAreas(data.features ?? []); })
       .catch(() => { if (active) setDerivedAreas([]); });
     return () => { active = false; };
-  }, [id, category?.slug, elementsQuery.data]);
+  }, [id, category?.slug, elementsQuery.data, selectedFenceIds.join(",")]);
 
   const resetForm = () => {
     setEditing(null);
@@ -255,7 +257,7 @@ export default function ElementCategoryPage() {
           properties={[property]}
           elements={category.slug === "paddock"
             ? [
-                ...sourceElements.filter((e) => e.category === "pasture-fence"),
+                ...sourceElements.filter((e) => e.category === "pasture-fence").map((e) => ({ ...e, name: selectedFenceIds.includes(e.id) ? `${e.name || "Cerca"} (selecionada)` : e.name })),
                 ...derivedAreas.map((area) => ({ id: area.id, property_id: property.id, source_id: null, category: "paddock", name: area.name, geometry: area.geometry, attributes: {}, confidence: null, detection_method: "derived", observed_at: null, validation_status: "validated", created_at: property.created_at })),
                 ...filteredElements.filter((e) => e.category === "paddock")
               ]
@@ -270,27 +272,27 @@ export default function ElementCategoryPage() {
                   : category.selectionMode
           }
           selectedGeometry={geometry}
-          selectedElementId={category.slug === "paddock" ? (selectedAreaId ?? (splitSourceId !== "property" ? splitSourceId : null)) : (category.slug === "pasture-fence" && splitSourceId !== "property" ? splitSourceId : null)}
-          pickableElementIds={category.slug === "paddock" ? [...derivedAreas.map((a) => a.id), ...sourceElements.map((e) => e.id)] : category.slug === "pasture-fence" ? sourceElements.map((e) => e.id) : null}
+          selectedElementId={category.slug === "paddock" ? (selectedAreaId ?? null) : (category.slug === "pasture-fence" && splitSourceId !== "property" ? splitSourceId : null)}
+          pickableElementIds={category.slug === "paddock" ? [...derivedAreas.map((a) => a.id), ...sourceElements.filter((e) => e.category === "pasture-fence").map((e) => e.id)] : category.slug === "pasture-fence" ? sourceElements.map((e) => e.id) : null}
           onElementPick={(category.slug === "paddock" || category.slug === "pasture-fence") ? (element) => {
             if (category.slug === "paddock") {
               const derived = derivedAreas.find((a) => a.id === element.id);
               if (derived) {
                 setSelectedAreaId(derived.id);
-                setSplitSourceId("property");
                 setGeometry(derived.geometry);
                 setName((current) => current.trim() && selectedAreaId === derived.id ? current : derived.name);
-                setSuccessMessage("Área clicada. Dê o nome do piquete e salve.");
+                setSuccessMessage("Área selecionada. Dê o nome do piquete e salve.");
+                return;
+              }
+              if (element.category === "pasture-fence") {
+                setSelectedAreaId(null);
+                setGeometry(null);
+                setSelectedFenceIds((current) => current.includes(element.id) ? current.filter((id) => id !== element.id) : [...current, element.id]);
+                setSuccessMessage("Cerca selecionada. Selecione as cercas que formam a área e depois clique no piquete gerado.");
                 return;
               }
             }
             setSplitSourceId(element.id);
-            if (category.slug === "paddock" && paddockMode === "area" && element.geometry.type === "Polygon") {
-              setSelectedAreaId(element.id);
-              setGeometry(element.geometry);
-              setName((current) => current.trim() ? current : (element.name ? `${element.name} - piquete` : "Piquete 1"));
-              setSuccessMessage("Área selecionada no mapa. Confira o nome e salve como piquete.");
-            }
           } : undefined}
           onGeometryChange={setGeometry}
         />
@@ -409,7 +411,12 @@ export default function ElementCategoryPage() {
             </div>
             {paddockMode === "area" ? (
               <>
-                <p className="muted">{derivedAreas.length > 0 ? "Clique em uma área no mapa ou na lista abaixo." : "Sem áreas calculadas ainda. Desenhe cercas em linha para separar o pasto."}</p>
+                <p className="muted">Selecione as cercas que formam o piquete. Quando a interseção formar uma área, clique nela e dê o nome.</p>
+                <div className="element-form-actions">
+                  <button className="button" type="button" onClick={() => setSelectedFenceIds(sourceElements.filter((e) => e.category === "pasture-fence").map((e) => e.id))}>Selecionar todas as cercas</button>
+                  <button className="button" type="button" onClick={() => { setSelectedFenceIds([]); setSelectedAreaId(null); setGeometry(null); }}>Limpar seleção</button>
+                </div>
+                <p className="muted">Cercas selecionadas: {selectedFenceIds.length}</p>
                 {derivedAreas.length > 0 ? (
                   <div className="element-form-actions">
                     {derivedAreas.map((area) => (
@@ -421,7 +428,7 @@ export default function ElementCategoryPage() {
                       }}>{area.name}</button>
                     ))}
                   </div>
-                ) : null}
+                ) : <p className="muted">Nenhuma área formada ainda. Selecione mais cercas.</p>}
                 <p className="geometry-status mono">{selectedAreaId ? `Área selecionada: ${name || "sem nome"}` : "Nenhuma área selecionada."}</p>
               </>
             ) : (
