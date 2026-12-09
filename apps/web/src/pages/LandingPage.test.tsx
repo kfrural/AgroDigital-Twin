@@ -27,7 +27,7 @@ describe("LandingPage", () => {
     renderLandingPage();
 
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
-      "Sua propriedade, organizada em uma folha."
+      "A propriedade rural, lida como território."
     );
     expect(
       screen.getByRole("link", { name: "Criar minha conta" }).getAttribute("href")
@@ -45,17 +45,15 @@ describe("LandingPage", () => {
     expect(screen.getAllByText("planejado")).toHaveLength(4);
   });
 
-  it("mostra os quatro elementos e o limite das observações", () => {
+  it("mostra os recursos principais e o limite das observações", () => {
     renderLandingPage();
 
-    expect(screen.getByRole("heading", { name: "O que fica na folha" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "O que é observação" })).toBeTruthy();
-    for (const label of ["Casa", "Lago", "Lavoura", "Curral"]) {
+    expect(screen.getByRole("heading", { name: "Do contorno ao acompanhamento" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Transparência sobre o que o mapa mostra" })).toBeTruthy();
+    for (const label of ["Perímetro e área", "Lavouras e piquetes", "Sinais para decisão"]) {
       expect(screen.getAllByText(label).length).toBeGreaterThan(0);
     }
-    expect(
-      screen.getByText(/não substituem diagnóstico/i)
-    ).toBeTruthy();
+    expect(screen.getByText(/não substitui levantamento topográfico/i)).toBeTruthy();
   });
 
   it("rola até Como funciona quando a rota chega com a âncora", () => {

@@ -61,14 +61,12 @@ export default function ElementCategoryPage() {
 
   useEffect(() => {
     if (category?.slug !== "paddock") return;
-    const ids = (elementsQuery.data ?? elementsQuery.elements ?? [])
-      .filter((e: any) => e.category === "pasture-fence")
-      .map((e: any) => e.id);
+    const ids = (elementsQuery.data ?? []).filter((e) => e.category === "pasture-fence").map((e) => e.id);
     setSelectedFenceIds((current) => {
       const valid = current.filter((id) => ids.includes(id));
       return valid.length > 0 ? valid : ids;
     });
-  }, [category?.slug, allFenceIds]);
+  }, [category?.slug, allFenceIds, elementsQuery.data]);
 
   useEffect(() => {
     if (!id || category?.slug !== "paddock") return;
