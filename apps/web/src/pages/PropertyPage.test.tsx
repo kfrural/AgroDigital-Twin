@@ -288,7 +288,7 @@ describe("PropertyPage", () => {
     expect(screen.getByText("2026-11-27T12:00:00Z")).toBeTruthy();
     expect(screen.getByText("sentinel2_ndvi")).toBeTruthy();
     expect(screen.getByText("72%")).toBeTruthy();
-    expect(screen.getByText("Validado")).toBeTruthy();
+    expect(screen.getAllByText("Validado").length).toBeGreaterThan(0);
   });
 
   it("salva metadados sem alterar geometria", async () => {
