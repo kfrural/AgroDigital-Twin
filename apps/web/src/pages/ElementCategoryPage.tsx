@@ -35,6 +35,8 @@ export default function ElementCategoryPage() {
   const category = findElementCategory(normalizedCategoria);
   const propertyQuery = useProperty(id);
   const elementsQuery = useElements(id);
+  const fenceList = (elementsQuery.data ?? []).filter((e) => e.category === "pasture-fence");
+  const allFenceIds = fenceList.map((e) => e.id).join(",");
   const createElement = useCreateElement();
   const updateElement = useUpdateElement();
   const deleteElement = useDeleteElement();
@@ -58,6 +60,15 @@ export default function ElementCategoryPage() {
   );
 
   useEffect(() => {
+    if (category?.slug !== "paddock") return;
+    const ids = (elementsQuery.data ?? []).filter((e) => e.category === "pasture-fence").map((e) => e.id);
+    setSelectedFenceIds((current) => {
+      const valid = current.filter((id) => ids.includes(id));
+      return valid.length > 0 ? valid : ids;
+    });
+  }, [category?.slug, allFenceIds, elementsQuery.data]);
+
+  useEffect(() => {
     if (!id || category?.slug !== "paddock") return;
     let active = true;
     const qs = selectedFenceIds.length > 0 ? `?fence_ids=${encodeURIComponent(selectedFenceIds.join(","))}` : "";
@@ -65,7 +76,7 @@ export default function ElementCategoryPage() {
       .then((data) => { if (active) setDerivedAreas(data.features ?? []); })
       .catch(() => { if (active) setDerivedAreas([]); });
     return () => { active = false; };
-  }, [id, category?.slug, elementsQuery.data, selectedFenceIds.join(",")]);
+  }, [id, category?.slug, allFenceIds, selectedFenceIds.join(",")]);
 
   const resetForm = () => {
     setEditing(null);
