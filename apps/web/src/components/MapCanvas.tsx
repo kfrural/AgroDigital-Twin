@@ -1016,9 +1016,11 @@ export default function MapCanvas(props: MapCanvasProps & { terrain?: TerrainSna
         <span className="status map-status">
           {selectionMode
             ? "Seleção de elemento ativa"
-            : editable
-              ? "Edição de vértices ativa"
-              : "Desenho de perímetro"}
+            : pickMode
+              ? "Clique em uma área"
+              : editable
+                ? "Edição de vértices ativa"
+                : "Desenho de perímetro"}
         </span>
       </div>
       {editable ? (
