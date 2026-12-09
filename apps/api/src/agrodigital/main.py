@@ -2,7 +2,16 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from agrodigital.config import get_settings
-from agrodigital.routers import alerts, auth, elements, health, indicators, properties
+from agrodigital.routers import (
+    alerts,
+    auth,
+    elements,
+    export_geojson,
+    health,
+    indicators,
+    properties,
+    terrain,
+)
 
 settings = get_settings()
 app = FastAPI(title=settings.project_name, version="0.1.0")
@@ -16,6 +25,8 @@ app.add_middleware(
 app.include_router(health.router)
 app.include_router(auth.router, prefix=settings.api_v1_prefix)
 app.include_router(properties.router, prefix=settings.api_v1_prefix)
+app.include_router(export_geojson.router, prefix=settings.api_v1_prefix)
 app.include_router(elements.router, prefix=settings.api_v1_prefix)
 app.include_router(indicators.router, prefix=settings.api_v1_prefix)
 app.include_router(alerts.router, prefix=settings.api_v1_prefix)
+app.include_router(terrain.router, prefix=settings.api_v1_prefix)

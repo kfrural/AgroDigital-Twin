@@ -136,6 +136,35 @@ def test_patch_element_rejects_geometry_outside_property(client, property_, elem
     assert response.json()["detail"] == "Element geometry must be inside the property"
 
 
+def test_create_element_clips_polygon_to_property_boundary(client, property_):
+    response = client.post(
+        f"/api/v1/properties/{property_.id}/elements",
+        json={
+            "category": "pasture-fence",
+            "name": "Cerca cortada",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [[
+                    [-44.0, -19.8],
+                    [-43.5, -19.8],
+                    [-43.5, -19.5],
+                    [-44.0, -19.5],
+                    [-44.0, -19.8],
+                ]],
+            },
+        },
+    )
+
+    assert response.status_code == 201
+    coords = response.json()["geometry"]["coordinates"][0]
+    lons = [p[0] for p in coords]
+    lats = [p[1] for p in coords]
+    assert min(lons) >= -44.0 - 1e-9
+    assert max(lons) <= -43.9 + 1e-9
+    assert min(lats) >= -19.7 - 1e-9
+    assert max(lats) <= -19.6 + 1e-9
+
+
 def test_delete_element_removes_record(client, db_session, property_, element):
     response = client.delete(f"/api/v1/properties/{property_.id}/elements/{element.id}")
 

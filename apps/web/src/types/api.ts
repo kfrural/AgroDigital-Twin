@@ -104,3 +104,69 @@ export type Alert = {
   validation_status: string;
   created_at: string;
 };
+
+export type GeoJsonFeature = {
+  type: "Feature";
+  id?: string | number;
+  properties: Record<string, unknown>;
+  geometry: GeoJsonGeometry | null;
+};
+
+export type GeoJsonFeatureCollection = {
+  type: "FeatureCollection";
+  features: GeoJsonFeature[];
+};
+
+export type TerrainSource = {
+  name: string;
+  url: string;
+  license: string;
+  fetched_at: string;
+  method: string;
+};
+
+export type TerrainSample = {
+  longitude: number;
+  latitude: number;
+  elevation_m: number;
+};
+
+export type TerrainTopography = {
+  samples: TerrainSample[];
+  sample_count?: number;
+  min_elevation_m: number;
+  max_elevation_m: number;
+  mean_elevation_m: number;
+  relief_m: number;
+  method: string;
+  validation_status: string;
+};
+
+export type TerrainStatus = "ok" | "partial" | "unavailable";
+
+export type TerrainIndicatorSummary = {
+  value: number;
+  unit: string;
+  computed_at: string;
+  method: string | null;
+  validation_status: string;
+};
+
+export type TerrainSentinelSummary = {
+  available: boolean;
+  ndvi?: TerrainIndicatorSummary;
+  ndwi?: TerrainIndicatorSummary;
+};
+
+export type TerrainSnapshot = {
+  property_id: string;
+  status: TerrainStatus;
+  stale: boolean;
+  generated_at: string;
+  sources: TerrainSource[];
+  topography: TerrainTopography | null;
+  vegetation: GeoJsonFeatureCollection;
+  water: GeoJsonFeatureCollection;
+  limitations: string[];
+  sentinel?: TerrainSentinelSummary | null;
+};

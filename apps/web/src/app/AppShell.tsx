@@ -4,9 +4,14 @@ import { useAuth } from "@/hooks/useAuth";
 
 const categories = [
   { slug: "casa", label: "Casa" },
-  { slug: "lago", label: "Lago" },
+  { slug: "quintal", label: "Quintal" },
   { slug: "lavoura", label: "Lavoura" },
-  { slug: "curral", label: "Curral" }
+  { slug: "curral", label: "Curral" },
+  { slug: "pasture-fence", label: "Cercar pasto" },
+  { slug: "paddock", label: "Dividir piquete" },
+  { slug: "galpao", label: "Galpão" },
+  { slug: "water-point", label: "Ponto de água" },
+  { slug: "road", label: "Estrada" }
 ];
 
 export default function AppShell({ children }: PropsWithChildren) {
@@ -40,6 +45,30 @@ export default function AppShell({ children }: PropsWithChildren) {
                 {category.label}
               </span>
             )
+          )}
+          {activePropertyId ? (
+            <NavLink
+              to={`/propriedades/${activePropertyId}?view=mapa`}
+              className={({ isActive }) => (isActive ? "active" : "")}
+            >
+              Mapa
+            </NavLink>
+          ) : (
+            <span className="nav-disabled" aria-disabled="true">
+              Mapa
+            </span>
+          )}
+          {activePropertyId ? (
+            <NavLink
+              to={`/propriedades/${activePropertyId}?view=desenho`}
+              className={({ isActive }) => (isActive ? "active" : "")}
+            >
+              Desenho
+            </NavLink>
+          ) : (
+            <span className="nav-disabled" aria-disabled="true">
+              Desenho
+            </span>
           )}
           {activePropertyId ? (
             <NavLink

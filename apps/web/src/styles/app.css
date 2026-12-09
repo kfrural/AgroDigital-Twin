@@ -605,7 +605,7 @@ textarea {
 .public-nav__register {
   border-color: var(--field);
   background: var(--field);
-  color: var(--paper);
+  color: #ffffff;
 }
 
 .public-footer {
@@ -1054,7 +1054,10 @@ textarea {
   gap: 8px;
 }
 
-.element-form input {
+.element-form input,
+.element-form select,
+.stack select,
+.stack input:not([type="checkbox"]):not([type="radio"]) {
   width: 100%;
   min-height: 44px;
   padding: 10px 12px;
@@ -1064,12 +1067,22 @@ textarea {
   color: var(--ink);
 }
 
+.element-form input:focus,
+.element-form select:focus,
+.stack select:focus,
+.stack input:not([type="checkbox"]):not([type="radio"]):focus {
+  outline: 2px solid color-mix(in srgb, var(--moss) 35%, transparent);
+  outline-offset: 1px;
+  border-color: var(--moss);
+}
+
 .geometry-status {
   padding: 10px 12px;
   border: 1px dashed var(--line);
   border-radius: var(--radius);
   color: var(--field);
   font-size: var(--text-12);
+  background: color-mix(in srgb, var(--paper) 82%, var(--mist));
 }
 
 .empty-state {
@@ -1096,21 +1109,652 @@ textarea {
   .survey-sheet {
     animation: none;
   }
+}
 
-.property-detail {
-  margin-top: 24px;
-  h2 {
-    margin-top: 0;
+.map-element-callout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 20px;
+  border-top: 1px solid var(--line);
+  background: color-mix(in srgb, var(--ochre) 10%, var(--paper));
+}
+
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  align-items: center;
+  padding: 10px 20px;
+  border-top: 1px solid var(--line);
+  background: var(--paper);
+  font-size: var(--text-14);
+}
+
+.map-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+.map-legend__item.is-active {
+  border-color: color-mix(in srgb, var(--moss) 45%, var(--line));
+  background: color-mix(in srgb, var(--moss) 10%, var(--paper));
+}
+
+.map-legend__swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  border: 1px solid color-mix(in srgb, var(--soil) 35%, transparent);
+  flex: 0 0 auto;
+}
+
+.property-detail-page {
+  min-width: 0;
+}
+
+.detail-header {
+  align-items: flex-start;
+}
+
+.detail-breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: var(--text-14);
+  font-weight: 600;
+}
+
+.detail-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.detail-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
+  gap: 12px 20px;
+  margin: 0;
+}
+
+.detail-summary-grid > div {
+  min-width: 0;
+}
+
+.detail-summary-grid dt {
+  color: var(--field);
+  font-size: var(--text-12);
+}
+
+.detail-summary-grid dd {
+  margin: 4px 0 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.drawing-shell {
+  padding: 16px;
+  border: 2px solid var(--field);
+  border-radius: 14px;
+  box-shadow: 6px 6px 0 color-mix(in srgb, var(--field) 14%, transparent);
+}
+
+.drawing-viewer {
+  min-width: 0;
+}
+
+.drawing-viewer-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.drawing-viewer-controls,
+.drawing-viewer-meta,
+.drawing-viewer-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.drawing-viewer-controls .button {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.drawing-viewer-controls .button[aria-pressed="true"] {
+  border-color: var(--field);
+  background: color-mix(in srgb, var(--moss) 18%, var(--paper));
+}
+
+.drawing-zoom-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1px solid var(--field);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--soil);
+  font-size: var(--text-14);
+  font-weight: 600;
+}
+
+.drawing-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--text-14);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.drawing-filter-chip[aria-pressed="true"] {
+  border-color: var(--field);
+  background: var(--field);
+  color: var(--paper);
+}
+
+.drawing-viewer-stage {
+  position: relative;
+  border: 1px solid var(--field);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--paper);
+}
+
+.drawing-viewer-svg {
+  display: block;
+  width: 100%;
+  height: clamp(360px, 58vh, 620px);
+  touch-action: none;
+  background: var(--paper);
+}
+
+.drawing-viewer-overlay {
+  position: absolute;
+  pointer-events: none;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  color: var(--soil);
+  font-size: var(--text-12);
+}
+
+.drawing-viewer-north {
+  top: 10px;
+  right: 10px;
+  font-weight: 700;
+}
+
+.drawing-viewer-scale {
+  left: 10px;
+  bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.drawing-viewer-scale__bar {
+  display: inline-block;
+  height: 6px;
+  border-left: 2px solid var(--soil);
+  border-right: 2px solid var(--soil);
+  border-bottom: 2px solid var(--soil);
+}
+
+.drawing-viewer-hint {
+  margin: 0;
+}
+
+.drawing-viewer-terrain-count {
+  font-size: var(--text-12);
+}
+
+.drawing-terrain-legend {
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--moss) 6%, var(--paper));
+}
+
+.drawing-terrain-legend__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.drawing-terrain-legend__header p {
+  margin: 2px 0 0;
+}
+
+.drawing-terrain-legend__layers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  color: var(--soil);
+  font-size: var(--text-14);
+}
+
+.drawing-terrain-legend__layers > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.drawing-terrain-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+  border-radius: 3px;
+}
+
+.drawing-terrain-elevation {
+  display: grid;
+  gap: 6px;
+}
+
+.drawing-terrain-elevation__ramp {
+  height: 10px;
+  border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+  border-radius: 999px;
+}
+
+.drawing-terrain-elevation__labels {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 12px;
+  color: var(--soil);
+  font-size: var(--text-12);
+}
+
+.drawing-terrain-elevation p {
+  margin: 0;
+}
+
+.drawing-terrain-limitations {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted-ink, var(--soil));
+  font-size: var(--text-12);
+}
+
+.detail-selected-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--ochre);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--ochre) 10%, var(--paper));
+}
+
+.detail-section-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.detail-element-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+}
+
+.detail-element-card--selected {
+  outline: 2px solid var(--ochre);
+  background: color-mix(in srgb, var(--ochre) 6%, var(--paper));
+}
+
+.detail-element-card__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.detail-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.detail-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: var(--text-12);
+  font-weight: 600;
+  color: var(--field);
+}
+
+.detail-badge--simulated {
+  border-color: var(--ochre);
+  background: color-mix(in srgb, var(--ochre) 16%, var(--paper));
+  color: var(--soil);
+}
+
+@media (max-width: 900px) {
+  .drawing-shell {
+    padding: 12px;
+    box-shadow: 4px 4px 0 color-mix(in srgb, var(--field) 14%, transparent);
   }
-  .detail-svg {
-    width: 100%;
-    max-width: 400px;
-    margin: 16px 0;
+
+  .drawing-viewer-svg {
+    height: clamp(300px, 50vh, 460px);
   }
-  .element-tag {
-    display: inline-block;
-    margin: 4px 8px;
-    font-size: var(--text-12);
-    color: var(--soil);
+}
+
+.gallery-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  color: var(--field);
+  font-size: var(--text-14);
+}
+
+.gallery-summary strong {
+  display: block;
+  color: var(--ink);
+  font-size: var(--text-28);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 12px;
+}
+
+.property-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: 16px;
+}
+
+.property-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 220px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-top: 5px solid var(--moss);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.property-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 6px 6px 0 color-mix(in srgb, var(--field) 14%, transparent);
+}
+
+.property-card__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.property-card__metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.property-card__metrics dt {
+  color: var(--field);
+  font-size: var(--text-12);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.property-card__metrics dd {
+  margin: 2px 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-20);
+  font-weight: 600;
+}
+
+.property-card__activities {
+  margin-top: auto;
+  color: var(--field);
+  font-size: var(--text-14);
+}
+
+.property-card--new {
+  align-items: center;
+  justify-content: center;
+  border-style: dashed;
+  border-top-color: var(--ochre);
+  text-align: center;
+}
+
+.property-card__plus {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ochre) 18%, var(--paper));
+  color: var(--soil);
+  font-size: var(--text-28);
+  font-weight: 700;
+}
+
+.empty-state {
+  margin-top: 8px;
+}
+
+@media (max-width: 640px) {
+  .property-card {
+    min-height: auto;
   }
+}
+
+.workspace-header {
+  align-items: flex-end;
+}
+
+.workspace-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--moss) 6%, var(--paper));
+}
+
+.workspace-tabs button {
+  min-height: 40px;
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--field);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.workspace-tabs button[aria-selected="true"] {
+  background: var(--soil);
+  color: var(--paper);
+}
+
+.workspace-panel {
+  min-width: 0;
+}
+
+.workspace-panel > .page-grid,
+.workspace-panel > .property-detail-page {
+  margin-top: 0;
+}
+
+.terrain-layer-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.terrain-layer-chips button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--field);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.terrain-layer-chips button[aria-pressed="true"] {
+  border-color: var(--leaf);
+  background: color-mix(in srgb, var(--leaf) 14%, var(--paper));
+  color: var(--ink);
+}
+
+.terrain-layer-chips span {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--field) 10%, transparent);
+  font-family: var(--font-mono);
+  font-size: var(--text-12);
+}
+
+.terrain-panel__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.terrain-status {
+  display: inline-flex;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: var(--text-12);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.terrain-status--ok {
+  border-color: var(--leaf);
+  color: var(--leaf);
+}
+
+.terrain-status--partial {
+  border-color: var(--ochre);
+  color: var(--soil);
+}
+
+.terrain-status--unavailable {
+  border-color: var(--signal);
+  color: var(--signal);
+}
+
+.terrain-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.terrain-metrics dt {
+  color: var(--field);
+  font-size: var(--text-12);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.terrain-metrics dd {
+  margin: 2px 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-20);
+  font-weight: 600;
+}
+
+.terrain-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.terrain-counts > div {
+  display: grid;
+  gap: 2px;
+  min-width: 140px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.terrain-counts span {
+  color: var(--field);
+  font-size: var(--text-12);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.terrain-counts strong {
+  font-family: var(--font-mono);
+  font-size: var(--text-20);
+}
+
+.terrain-sources,
+.terrain-limitations {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--field);
+}
+
+.terrain-sources a {
+  color: var(--field);
+  font-weight: 600;
 }
