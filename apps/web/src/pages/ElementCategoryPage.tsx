@@ -262,7 +262,7 @@ export default function ElementCategoryPage() {
             : filteredElements}
           selectionMode={
             category.slug === "paddock"
-              ? (paddockMode === "split" ? "line" : "polygon")
+              ? (paddockMode === "split" ? "line" : undefined)
               : category.slug === "pasture-fence"
                 ? fenceMode
                 : category.slug === "water-point"
