@@ -219,27 +219,11 @@ def split_paddock(
 ) -> TerritoryElementList:
     property_ = get_owned_property(property_id, session, current_user)
     line = _validate_element_geometry(payload.split_line)
-    if line.geom_type != "LineString":
+    if line.geom_type not in {"LineString", "MultiLineString"}:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="split_line must be a LineString",
         )
-    coords = list(line.coords)
-    if len(coords) >= 2:
-        # Extend both ends generously so user doesn't need to click exactly on boundary.
-        minx, miny, maxx, maxy = base_geom.bounds
-        diag = ((maxx - minx) ** 2 + (maxy - miny) ** 2) ** 0.5 or 1.0
-        def _extend(a, b):
-            ax, ay = a
-            bx, by = b
-            dx, dy = bx - ax, by - ay
-            length = ((dx ** 2) + (dy ** 2)) ** 0.5 or 1.0
-            scale = (diag * 2) / length
-            return (ax - dx * scale, ay - dy * scale)
-        start = _extend(coords[1], coords[0])
-        end = _extend(coords[-2], coords[-1])
-        from shapely.geometry import LineString as _LineString
-        line = _LineString([start, *coords[1:-1], end])
 
     if payload.source_element_id is not None:
         source = session.scalar(
@@ -255,34 +239,48 @@ def split_paddock(
         source = None
         base_geom = to_shape(cast(WKBElement, property_.geometry))
 
+    property_geom = to_shape(cast(WKBElement, property_.geometry))
+    if not property_geom.covers(line):
+        line = _clip_to_property(line, property_geom)
+    if line.geom_type == "MultiLineString":
+        from shapely.ops import linemerge
+
+        merged = linemerge(line)
+        if merged.geom_type == "LineString":
+            line = merged
+        else:
+            line = max(line.geoms, key=lambda g: g.length)
+
     if base_geom.geom_type not in {"Polygon", "MultiPolygon"}:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="Source geometry must be a polygon",
         )
-    if not base_geom.intersects(line):
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="Linha de corte deve cruzar a área selecionada",
-        )
 
-    # Extender ambos os extremos da linha para o usuário não precisar clicar exatamente na borda.
-    # (Já estava aqui antes das mudanças mais recentes; mantemos.)
     coords = list(line.coords)
     if len(coords) >= 2:
         minx, miny, maxx, maxy = base_geom.bounds
         diag = ((maxx - minx) ** 2 + (maxy - miny) ** 2) ** 0.5 or 1.0
-        def _extend(a, b):
+
+        def _extend(a: tuple[float, float], b: tuple[float, float]) -> tuple[float, float]:
             ax, ay = a
             bx, by = b
             dx, dy = bx - ax, by - ay
             length = ((dx ** 2) + (dy ** 2)) ** 0.5 or 1.0
             scale = (diag * 2) / length
             return (ax - dx * scale, ay - dy * scale)
+
         start = _extend(coords[1], coords[0])
-        end = _extend(coords[-2], coords[-1])
+        end_pt = _extend(coords[-2], coords[-1])
         from shapely.geometry import LineString as _LineString
-        line = _LineString([start, *coords[1:-1], end])
+
+        line = _LineString([start, *coords[1:-1], end_pt])
+
+    if not base_geom.intersects(line):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Linha de corte deve cruzar a área selecionada",
+        )
 
     polygons = list(shapely_split(base_geom, line).geoms)
     polygons = [p for p in polygons if p.geom_type in {"Polygon", "MultiPolygon"} and not p.is_empty]
