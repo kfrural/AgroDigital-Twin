@@ -409,7 +409,19 @@ export default function ElementCategoryPage() {
             </div>
             {paddockMode === "area" ? (
               <>
-                <p className="muted">{derivedAreas.length > 0 ? "Clique em uma das áreas no mapa." : "Sem áreas calculadas ainda. Desenhe cercas em linha para separar o pasto."}</p>
+                <p className="muted">{derivedAreas.length > 0 ? "Clique em uma área no mapa ou na lista abaixo." : "Sem áreas calculadas ainda. Desenhe cercas em linha para separar o pasto."}</p>
+                {derivedAreas.length > 0 ? (
+                  <div className="element-form-actions">
+                    {derivedAreas.map((area) => (
+                      <button key={area.id} className={`button ${selectedAreaId === area.id ? "primary" : ""}`} type="button" onClick={() => {
+                        setSelectedAreaId(area.id);
+                        setGeometry(area.geometry);
+                        setName((current) => current.trim() && selectedAreaId === area.id ? current : area.name);
+                        setSuccessMessage("Área selecionada. Dê o nome do piquete e salve.");
+                      }}>{area.name}</button>
+                    ))}
+                  </div>
+                ) : null}
                 <p className="geometry-status mono">{selectedAreaId ? `Área selecionada: ${name || "sem nome"}` : "Nenhuma área selecionada."}</p>
               </>
             ) : (
