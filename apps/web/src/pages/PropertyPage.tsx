@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import MapCanvas, { type MapOverlay } from "@/components/MapCanvas";
 import PropertyForm, { type PropertyFormValues } from "@/components/PropertyForm";
@@ -47,16 +47,7 @@ export default function PropertyPage({ overlays }: { overlays?: MapOverlay[] } =
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [isDownloading, setIsDownloading] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const [drawingAreaType, setDrawingAreaType] = useState<'pasture-fence' | 'water-point' | 'lago' | 'rio' | 'mina' | 'açude' | undefined>();
 
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const demarcacao = params.get("demarcacao");
-    const allowed = new Set(["pasture-fence", "water-point", "lago", "rio", "mina", "açude"]);
-    if (demarcacao && allowed.has(demarcacao)) {
-      setDrawingAreaType(demarcacao as "pasture-fence" | "water-point" | "lago" | "rio" | "mina" | "açude");
-    }
-  }, []);
 
   const geometryKey = JSON.stringify(property?.geometry ?? null);
   const initialGeometry = useMemo(() => property?.geometry, [geometryKey]);
@@ -222,82 +213,49 @@ export default function PropertyPage({ overlays }: { overlays?: MapOverlay[] } =
       </div>
       <div className="stack" aria-label="Ficha da propriedade">
         <section className="card stack">
-      <h1>{property.name}</h1>
-      <div className="drawing-area-selector">
-        <button
-          className="button"
-          type="button"
-          aria-label="Selecionar tipo de área para demarcar"
-          onClick={() => setDrawingAreaType(
-            drawingAreaType === 'pasture-fence' ? undefined
-            : drawingAreaType === 'water-point' ? 'pasture-fence'
-            : 'water-point'
-          )}
-        >
-          {drawingAreaType
-            ? `Desenhar ${drawingAreaType === 'pasture-fence' ? 'cerca' : 'ponto de água'}`
-            : 'Selecionar tipo de área'}
-        </button>
-        <div
-          className="drawing-area-selector-menu"
-          style={{display: drawingAreaType ? 'block' : 'none'}}
-        >
-          <button
-            className="button"
-            type="button"
-            onClick={() => setDrawingAreaType('pasture-fence')}
-          >
-            Cercar pasto
-          </button>
-          <button
-            className="button"
-            type="button"
-            onClick={() => setDrawingAreaType('water-point')}
-          >
-            Marcar ponto de água
-          </button>
-        </div>
-        <div>
-          <button
-            className="button"
-            type="button"
-            onClick={() => setDrawingAreaType('lago')}
-          >
-            Lago
-          </button>
-          <button
-            className="button"
-            type="button"
-            onClick={() => setDrawingAreaType('rio')}
-          >
-            Rio
-          </button>
-          <button
-            className="button"
-            type="button"
-            onClick={() => setDrawingAreaType('mina')}
-          >
-            Mina
-          </button>
-          <button
-            className="button"
-            type="button"
-            onClick={() => setDrawingAreaType('açude')}
-          >
-            Açude
-          </button>
-        </div>
-      </div>
-          <dl className="stack">
+          <p className="eyebrow">Propriedade</p>
+          <h1>{property.name}</h1>
+          <p className="muted">
+            {[property.municipality, property.state].filter(Boolean).join(" · ") || "Localidade não informada"}
+          </p>
+          <dl className="detail-stats">
             <div>
-              <dt>Área calculada pela API</dt>
+              <dt>Área</dt>
               <dd className="mono">{formatNumber(property.area_ha)} ha</dd>
             </div>
             <div>
-              <dt>Perímetro calculado pela API</dt>
+              <dt>Perímetro</dt>
               <dd className="mono">{formatNumber(property.perimeter_m)} m</dd>
             </div>
+            <div>
+              <dt>Elementos</dt>
+              <dd className="mono">{elementsQuery.elements.length}</dd>
+            </div>
+            <div>
+              <dt>Validação</dt>
+              <dd>{validationLabel(property.validation_status)}</dd>
+            </div>
           </dl>
+        </section>
+
+        <section className="card stack" aria-labelledby="areas-title">
+          <h3 id="areas-title">Controle por área</h3>
+          <p className="muted">Cadastre e revise cada uso do território separadamente.</p>
+          <div className="area-links">
+            {elementCategories.map((category) => {
+              const count = elementsQuery.elements.filter((e) => e.category === category.slug || (category.slug === "water-point" && ["lago","rio","mina","acude","açude","water-point"].includes(e.category))).length;
+              return (
+                <Link key={category.slug} className="area-link" to={`/propriedades/${property.id}/elementos/${category.slug}`}>
+                  <span>{category.label}</span>
+                  <span className="mono">{count}</span>
+                </Link>
+              );
+            })}
+          </div>
+          <div className="action-row">
+            <Link className="button" to={`/propriedades/${property.id}/recomendacoes`}>Observações e sinais</Link>
+            <Link className="button" to={`/propriedades/${property.id}?view=desenho`}>Ver desenho técnico</Link>
+          </div>
         </section>
         <PropertyForm
           initialName={property.name}

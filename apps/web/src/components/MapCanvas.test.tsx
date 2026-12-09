@@ -385,7 +385,7 @@ describe("MapCanvas", () => {
     ];
     render(<MapCanvas properties={[]} elements={[elementFixture()]} />);
 
-    expect(screen.getByLabelText("Legenda dos elementos")).toBeTruthy();
+    expect(screen.getByLabelText("Filtrar camadas no mapa")).toBeTruthy();
     expect(screen.getByText("Casa (1)")).toBeTruthy();
 
     act(() => {
