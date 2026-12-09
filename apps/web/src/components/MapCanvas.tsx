@@ -727,38 +727,41 @@ export default function MapCanvas(props: MapCanvasProps & { terrain?: TerrainSna
     }
 
     const handleClick = (event: maplibregl.MapMouseEvent) => {
-      if (!drawingEnabled) {
-        const queryFeatures = (
-          map as unknown as {
-            queryRenderedFeatures?: (
-              point: unknown,
-              options?: { layers?: string[] }
-            ) => Array<{ properties?: Record<string, unknown> }>;
-          }
-        ).queryRenderedFeatures;
-        if (typeof queryFeatures === "function" && "point" in event) {
-          const hit = queryFeatures.call(map, (event as { point: unknown }).point, {
-            layers: ["elements-circle", "elements-fill", "elements-line"]
-          })[0];
-          const props = hit?.properties;
-          if (props && typeof props.category === "string") {
-            const elementId = String(props.id ?? "");
-            if (pickableElementIds && elementId && pickableElementIds.includes(elementId)) {
-              const picked = elementsRef.current.find((element) => element.id === elementId);
-              onSelectedElementIdChangeRef.current?.(elementId);
-              if (picked) onElementPickRef.current?.(picked);
-              return;
-            }
-            const cat = findElementCategory(props.category);
-            setInspectedElement({
-              id: elementId,
-              name: typeof props.name === "string" && props.name ? props.name : (cat?.label ?? props.category),
-              categoryLabel: cat?.label ?? props.category,
-              validationStatus: String(props.validation_status ?? "pending")
-            });
-            return;
-          }
+      const queryFeatures = (
+        map as unknown as {
+          queryRenderedFeatures?: (
+            point: unknown,
+            options?: { layers?: string[] }
+          ) => Array<{ properties?: Record<string, unknown> }>;
         }
+      ).queryRenderedFeatures;
+      const hit = typeof queryFeatures === "function" && "point" in event
+        ? queryFeatures.call(map, (event as { point: unknown }).point, {
+            layers: ["elements-circle", "elements-fill", "elements-line"]
+          })[0]
+        : undefined;
+      const props = hit?.properties;
+      if (props && typeof props.category === "string") {
+        const elementId = String(props.id ?? "");
+        if (pickableElementIds && elementId && pickableElementIds.includes(elementId)) {
+          const picked = elementsRef.current.find((element) => element.id === elementId);
+          onSelectedElementIdChangeRef.current?.(elementId);
+          if (picked) onElementPickRef.current?.(picked);
+          return;
+        }
+        if (!drawingEnabled) {
+          const cat = findElementCategory(props.category);
+          setInspectedElement({
+            id: elementId,
+            name: typeof props.name === "string" && props.name ? props.name : (cat?.label ?? props.category),
+            categoryLabel: cat?.label ?? props.category,
+            validationStatus: String(props.validation_status ?? "pending")
+          });
+          return;
+        }
+      }
+
+      if (!drawingEnabled) {
         setInspectedElement(null);
         return;
       }
@@ -792,11 +795,24 @@ export default function MapCanvas(props: MapCanvasProps & { terrain?: TerrainSna
       commitDraft([...draftPointsRef.current, point]);
     };
 
+    const handleMove = (event: maplibregl.MapMouseEvent) => {
+      const canvas = map.getCanvas?.();
+      if (!canvas?.style) return;
+      if (drawingEnabled) { canvas.style.cursor = "crosshair"; return; }
+      if (!pickableElementIds || pickableElementIds.length === 0) { canvas.style.cursor = ""; return; }
+      const q = (map as unknown as { queryRenderedFeatures?: (p: unknown, o?: { layers?: string[] }) => Array<{ properties?: Record<string, unknown> }> }).queryRenderedFeatures;
+      const hit = typeof q === "function" && "point" in event ? q.call(map, (event as { point: unknown }).point, { layers: ["elements-circle", "elements-fill", "elements-line"] })[0] : undefined;
+      const id = String(hit?.properties?.id ?? "");
+      canvas.style.cursor = id && pickableElementIds.includes(id) ? "pointer" : "";
+    };
+
     map.on("click", handleClick);
+    map.on("mousemove", handleMove);
     return () => {
       map.off("click", handleClick);
+      map.off("mousemove", handleMove);
     };
-  }, [drawingEnabled, commitDraft, selectionMode]);
+  }, [drawingEnabled, commitDraft, selectionMode, pickableElementIds]);
 
   useEffect(() => {
     const map = mapRef.current;
