@@ -803,7 +803,7 @@ export default function MapCanvas(props: MapCanvasProps & { terrain?: TerrainSna
       const q = (map as unknown as { queryRenderedFeatures?: (p: unknown, o?: { layers?: string[] }) => Array<{ properties?: Record<string, unknown> }> }).queryRenderedFeatures;
       const hit = typeof q === "function" && "point" in event ? q.call(map, (event as { point: unknown }).point, { layers: ["elements-circle", "elements-fill", "elements-line"] })[0] : undefined;
       const id = String(hit?.properties?.id ?? "");
-      canvas.style.cursor = id && pickableElementIds.includes(id) ? "pointer" : "";
+      canvas.style.cursor = id && pickableElementIds.includes(id) ? "pointer" : "grab";
     };
 
     map.on("click", handleClick);

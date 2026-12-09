@@ -213,17 +213,24 @@ def update_element(
 @router.get("/paddock-areas")
 def derive_paddock_areas(
     property_id: UUID,
+    fence_ids: str | None = None,
     session: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     property_ = get_owned_property(property_id, session, current_user)
     base = to_shape(cast(WKBElement, property_.geometry))
-    fences = session.scalars(
-        select(TerritoryElement).where(
-            TerritoryElement.property_id == property_.id,
-            TerritoryElement.category == "pasture-fence",
-        )
-    ).all()
+    stmt = select(TerritoryElement).where(
+        TerritoryElement.property_id == property_.id,
+        TerritoryElement.category == "pasture-fence",
+    )
+    if fence_ids:
+        wanted = {part.strip() for part in fence_ids.split(",") if part.strip()}
+        if wanted:
+            fences = [f for f in session.scalars(stmt).all() if str(f.id) in wanted]
+        else:
+            fences = []
+    else:
+        fences = list(session.scalars(stmt).all())
     lines = [base.boundary]
     for fence in fences:
         geom = to_shape(cast(WKBElement, fence.geometry))
