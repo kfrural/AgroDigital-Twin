@@ -67,6 +67,39 @@ def _validate_element_geometry(value: dict[str, Any]) -> Any:
     return geometry
 
 
+def _clip_to_property(geometry: Any, property_geom: Any) -> Any:
+    if property_geom.covers(geometry):
+        return geometry
+    clipped = geometry.intersection(property_geom)
+    if clipped.is_empty:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Element geometry must be inside the property",
+        )
+    if clipped.geom_type == "GeometryCollection":
+        polygons = [g for g in clipped.geoms if g.geom_type in {"Polygon", "MultiPolygon"} and not g.is_empty]
+        lines = [g for g in clipped.geoms if g.geom_type in {"LineString", "MultiLineString"} and not g.is_empty]
+        points = [g for g in clipped.geoms if g.geom_type in {"Point", "MultiPoint"} and not g.is_empty]
+        if polygons:
+            clipped = max(polygons, key=lambda g: g.area)
+        elif lines:
+            clipped = max(lines, key=lambda g: g.length)
+        elif points:
+            clipped = points[0]
+    if geometry.geom_type == "Polygon" and clipped.geom_type in {"Polygon", "MultiPolygon"}:
+        return clipped
+    if geometry.geom_type == "LineString" and clipped.geom_type in {"LineString", "MultiLineString"}:
+        if clipped.geom_type == "MultiLineString":
+            clipped = max(clipped.geoms, key=lambda g: g.length)
+        return clipped
+    if geometry.geom_type == "Point" and clipped.geom_type == "Point":
+        return clipped
+    raise HTTPException(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        detail="Element geometry must be inside the property",
+    )
+
+
 def _get_owned_element(
     property_id: UUID,
     element_id: UUID,
@@ -101,11 +134,8 @@ def create_element(
 ) -> TerritoryElementRead:
     property_ = get_owned_property(property_id, session, current_user)
     geometry = _validate_element_geometry(payload.geometry)
-    if not to_shape(cast(WKBElement, property_.geometry)).covers(geometry):
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="Element geometry must be inside the property",
-        )
+    property_geom = to_shape(cast(WKBElement, property_.geometry))
+    geometry = _clip_to_property(geometry, property_geom)
     element = TerritoryElement(
         property_id=property_.id,
         source_id=payload.source_id,
@@ -169,11 +199,8 @@ def update_element(
     geometry_payload = updates.pop("geometry", None)
     if geometry_payload is not None:
         geometry = _validate_element_geometry(geometry_payload)
-        if not to_shape(cast(WKBElement, property_.geometry)).covers(geometry):
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail="Element geometry must be inside the property",
-            )
+        property_geom = to_shape(cast(WKBElement, property_.geometry))
+        geometry = _clip_to_property(geometry, property_geom)
         element.geometry = from_shape(geometry, srid=4326)
     for field, value in updates.items():
         if field == "confidence" and value is not None:
