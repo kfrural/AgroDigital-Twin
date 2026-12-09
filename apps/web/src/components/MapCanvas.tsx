@@ -900,6 +900,7 @@ export default function MapCanvas(props: MapCanvasProps & { terrain?: TerrainSna
     onGeometryChangeRef.current?.(next.length > 2 ? { type: "Polygon", coordinates: [[...next, next[0]]] } : null);
   };
 
+  const pickMode = !selectionMode && !!pickableElementIds && pickableElementIds.length > 0;
   const selectionActionLabel =
     selectionMode === "point"
       ? "Selecionar ponto"
@@ -947,9 +948,11 @@ export default function MapCanvas(props: MapCanvasProps & { terrain?: TerrainSna
               : selectionMode === "line"
                 ? "Desenhe a linha de corte. Com desenho pausado, clique em uma cerca para selecioná-la como base."
                 : "Clique no mapa para desenhar a área do elemento."
-            : editable
-              ? "Arraste os marcadores ou remova vértices para ajustar o perímetro."
-              : "Clique para adicionar vértices do perímetro."}
+            : pickMode
+              ? "Clique em uma área no mapa para selecioná-la."
+              : editable
+                ? "Arraste os marcadores ou remova vértices para ajustar o perímetro."
+                : "Clique para adicionar vértices do perímetro."}
         </p>
       </div>
       <div className="map-toolbar">
@@ -977,24 +980,34 @@ export default function MapCanvas(props: MapCanvasProps & { terrain?: TerrainSna
             −
           </button>
         </div>
-        <button
-          className="button primary"
-          type="button"
-          onClick={() => setDrawingEnabled((value) => !value)}
-        >
-          {drawingActionLabel}
-        </button>
-        <button className="button" type="button" onClick={selectionMode ? undoSelectionPoint : undo} disabled={selectionMode ? selectionPoints.length === 0 : historyRef.current.length === 0 && currentPoints.length === 0}>
-          Desfazer ponto
-        </button>
-        <button className="button" type="button" onClick={clearDraft}>
-          Limpar
-        </button>
-        <span className="muted">
-          {selectionMode
-            ? `${selectionPoints.length} pontos selecionados`
-            : `${currentPoints.length} vértices`}
-        </span>
+        {!pickMode ? (
+          <button
+            className="button primary"
+            type="button"
+            onClick={() => setDrawingEnabled((value) => !value)}
+          >
+            {drawingActionLabel}
+          </button>
+        ) : null}
+        {!pickMode ? (
+          <button className="button" type="button" onClick={selectionMode ? undoSelectionPoint : undo} disabled={selectionMode ? selectionPoints.length === 0 : historyRef.current.length === 0 && currentPoints.length === 0}>
+            Desfazer ponto
+          </button>
+        ) : null}
+        {!pickMode ? (
+          <button className="button" type="button" onClick={clearDraft}>
+            Limpar
+          </button>
+        ) : null}
+        {!pickMode ? (
+          <span className="muted">
+            {selectionMode
+              ? `${selectionPoints.length} pontos selecionados`
+              : `${currentPoints.length} vértices`}
+          </span>
+        ) : (
+          <span className="muted">Seleção por clique ativa</span>
+        )}
         <span className="muted">
           Propriedades no mapa:{" "}
           <span data-testid="map-property-count">{properties.length}</span>{" "}
