@@ -89,8 +89,6 @@ def _clip_to_property(geometry: Any, property_geom: Any) -> Any:
     if geometry.geom_type == "Polygon" and clipped.geom_type in {"Polygon", "MultiPolygon"}:
         return clipped
     if geometry.geom_type == "LineString" and clipped.geom_type in {"LineString", "MultiLineString"}:
-        if clipped.geom_type == "MultiLineString":
-            clipped = max(clipped.geoms, key=lambda g: g.length)
         return clipped
     if geometry.geom_type == "Point" and clipped.geom_type == "Point":
         return clipped
