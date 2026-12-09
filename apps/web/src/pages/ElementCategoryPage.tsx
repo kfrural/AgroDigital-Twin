@@ -48,6 +48,7 @@ export default function ElementCategoryPage() {
   const [splitBusy, setSplitBusy] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [fenceMode, setFenceMode] = useState<"line" | "polygon">("line");
+  const [paddockMode, setPaddockMode] = useState<"area" | "split">("area");
   const effectiveCategoria = category?.slug ?? normalizedCategoria;
   const [waterKind, setWaterKind] = useState(
     effectiveCategoria === "road" ? "estrada" : WATER_KIND_BY_SLUG[categoria ?? ""] ?? "mina"
@@ -235,7 +236,7 @@ export default function ElementCategoryPage() {
           elements={category.slug === "paddock" ? [...sourceElements, ...filteredElements.filter((e) => e.category === "paddock")] : filteredElements}
           selectionMode={
             category.slug === "paddock"
-              ? "line"
+              ? (paddockMode === "split" ? "line" : "polygon")
               : category.slug === "pasture-fence"
                 ? fenceMode
                 : category.slug === "water-point"
@@ -355,8 +356,12 @@ export default function ElementCategoryPage() {
         ) : null}
         {category.slug === "paddock" ? (
           <section className="card stack">
-            <h2>Dividir em piquetes</h2>
-            <p className="muted">1) Escolha a área cercada de origem. 2) Desenhe uma linha de corte atravessando a área. 3) Informe os nomes e confirme.</p>
+            <h2>Piquete</h2>
+            <p className="muted">Você pode salvar a área do piquete usando uma cerca já feita, ou dividir uma área cercada com uma linha de corte.</p>
+            <div className="element-form-actions">
+              <button className={`button ${paddockMode === "area" ? "primary" : ""}`} type="button" onClick={() => { setPaddockMode("area"); setGeometry(null); }}>Usar área de cerca</button>
+              <button className={`button ${paddockMode === "split" ? "primary" : ""}`} type="button" onClick={() => { setPaddockMode("split"); setGeometry(null); }}>Dividir com linha</button>
+            </div>
             <label className="stack">
               <span>Área de origem</span>
               <select value={splitSourceId} onChange={(event) => setSplitSourceId(event.target.value)}>
@@ -368,24 +373,41 @@ export default function ElementCategoryPage() {
                 ))}
               </select>
             </label>
-            <p className="muted">Dica: você também pode clicar em uma cerca/piquete no mapa para selecioná-la como origem.</p>
-            <label className="stack">
-              <span>Nomes dos piquetes (separados por vírgula)</span>
-              <input value={splitNames} onChange={(event) => setSplitNames(event.target.value)} placeholder="Piquete 1, Piquete 2" />
-            </label>
-            <p className="geometry-status mono" data-testid="split-geometry-status">
-              {geometry?.type === "LineString" ? `Linha de corte pronta (${geometry.coordinates.length} pontos).` : "Nenhuma linha de corte desenhada."}
-            </p>
-            <div className="element-form-actions">
-              <button className="button primary" type="button" onClick={handleSplit} disabled={busy || !geometry || geometry.type !== "LineString"}>
-                {splitBusy ? "Dividindo..." : "Dividir em piquetes"}
-              </button>
-              <button className="button" type="button" onClick={() => setGeometry(null)} disabled={busy || !geometry}>Limpar linha</button>
-              <button className="button" type="button" onClick={() => setSplitSourceId("property")} disabled={busy || splitSourceId === "property"}>Usar perímetro</button>
-            </div>
+            <p className="muted">Dica: clique em uma cerca/piquete no mapa para selecioná-la como origem.</p>
+            {paddockMode === "area" ? (
+              <>
+                <div className="element-form-actions">
+                  <button className="button" type="button" onClick={() => {
+                    const source = splitSourceId === "property" ? property : sourceElements.find((e) => e.id === splitSourceId);
+                    const geom = source?.geometry;
+                    if (!geom || geom.type !== "Polygon") { setFormError("Selecione uma área cercada válida."); return; }
+                    setFormError(null);
+                    setGeometry(geom);
+                    setSuccessMessage("Área copiada da cerca selecionada. Ajuste o nome e salve como piquete.");
+                  }}>Copiar área da cerca</button>
+                  <button className="button" type="button" onClick={() => { setGeometry(null); setSuccessMessage(null); }} disabled={!geometry}>Limpar</button>
+                </div>
+              </>
+            ) : (
+              <>
+                <label className="stack">
+                  <span>Nomes dos piquetes (separados por vírgula)</span>
+                  <input value={splitNames} onChange={(event) => setSplitNames(event.target.value)} placeholder="Piquete 1, Piquete 2" />
+                </label>
+                <p className="geometry-status mono" data-testid="split-geometry-status">
+                  {geometry?.type === "LineString" ? `Linha de corte pronta (${geometry.coordinates.length} pontos).` : "Nenhuma linha de corte desenhada."}
+                </p>
+                <div className="element-form-actions">
+                  <button className="button primary" type="button" onClick={handleSplit} disabled={busy || !geometry || geometry.type !== "LineString"}>
+                    {splitBusy ? "Dividindo..." : "Dividir em piquetes"}
+                  </button>
+                  <button className="button" type="button" onClick={() => setGeometry(null)} disabled={busy || !geometry}>Limpar linha</button>
+                </div>
+              </>
+            )}
           </section>
         ) : null}
-        {category.slug !== "paddock" ? (
+        {(category.slug !== "paddock" || paddockMode === "area") ? (
           <ElementForm
             name={name}
             geometry={geometry}
@@ -396,9 +418,11 @@ export default function ElementCategoryPage() {
                   ? "line"
                   : category.slug === "pasture-fence"
                     ? fenceMode
-                    : category.selectionMode
+                    : category.slug === "paddock"
+                      ? "polygon"
+                      : category.selectionMode
             }
-            submitLabel={editing ? "Salvar alterações" : category.slug === "pasture-fence" ? "Salvar cerca" : "Salvar elemento"}
+            submitLabel={editing ? "Salvar alterações" : category.slug === "pasture-fence" ? "Salvar cerca" : category.slug === "paddock" ? "Salvar piquete" : "Salvar elemento"}
             busy={busy}
             onNameChange={setName}
             onSubmit={handleSubmit}
