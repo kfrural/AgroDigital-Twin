@@ -7,7 +7,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from geoalchemy2 import WKBElement
 from geoalchemy2.shape import from_shape, to_shape
-from shapely.geometry import mapping
+from shapely.geometry import LineString, mapping
 from shapely.ops import split as shapely_split
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -231,19 +231,34 @@ def derive_paddock_areas(
             fences = []
     else:
         fences = list(session.scalars(stmt).all())
-    lines = [base.boundary]
+    lines: list[Any] = [base.boundary]
     for fence in fences:
         geom = to_shape(cast(WKBElement, fence.geometry))
+        parts = []
         if geom.geom_type == "LineString":
-            lines.append(geom)
+            parts = [geom]
         elif geom.geom_type == "MultiLineString":
-            lines.extend(list(geom.geoms))
+            parts = list(geom.geoms)
         elif geom.geom_type == "Polygon":
-            lines.append(geom.exterior)
+            parts = [geom.exterior]
         elif geom.geom_type == "MultiPolygon":
-            lines.extend([p.exterior for p in geom.geoms])
-    from shapely.ops import polygonize, unary_union
+            parts = [p.exterior for p in geom.geoms]
+        for part in parts:
+            coords = list(part.coords)
+            if len(coords) < 2:
+                continue
+            minx, miny, maxx, maxy = base.bounds
+            diag = ((maxx - minx) ** 2 + (maxy - miny) ** 2) ** 0.5 or 1.0
+            ext = max(diag * 2.0, 0.01)
+            def _ext(a, b):
+                dx, dy = b[0]-a[0], b[1]-a[1]
+                ln = ((dx*dx)+(dy*dy))**0.5 or 1.0
+                return (a[0]-dx/ln*ext, a[1]-dy/ln*ext)
+            coords[0] = _ext(coords[0], coords[1])
+            coords[-1] = _ext(coords[-1], coords[-2])
+            lines.append(LineString(coords))
 
+    from shapely.ops import polygonize, unary_union
     merged = unary_union(lines)
     pieces = []
     for poly in polygonize(merged):
@@ -254,6 +269,7 @@ def derive_paddock_areas(
             pieces.append(clipped)
         elif clipped.geom_type == "MultiPolygon":
             pieces.extend([g for g in clipped.geoms if not g.is_empty and g.geom_type == "Polygon"])
+    pieces = [p.buffer(0) for p in pieces if not p.is_empty]
     pieces = [p for p in pieces if p.area > 0.000000001]
     features = []
     for index, piece in enumerate(pieces, start=1):
@@ -262,7 +278,7 @@ def derive_paddock_areas(
             "name": f"Piquete {index}",
             "geometry": mapping(piece),
         })
-    return {"type": "FeatureCollection", "features": features}
+    return {"type": "FeatureCollection", "features": features, "fence_count": len(fences)}
 
 
 @router.post("/split-paddock", response_model=TerritoryElementList, status_code=status.HTTP_201_CREATED)
