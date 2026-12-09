@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import ElementForm, { type ElementFormValues } from "@/components/ElementForm";
 import ElementList from "@/components/ElementList";
 import MapCanvas from "@/components/MapCanvas";
 import { useCreateElement, useDeleteElement, useElements, useUpdateElement } from "@/hooks/useElements";
 import { useProperty } from "@/hooks/useProperty";
-import { apiPost, ApiError } from "@/lib/api";
+import { apiGet, apiPost, ApiError } from "@/lib/api";
 import { findElementCategory } from "@/lib/elementCategories";
 import type { GeoJsonGeometry, TerritoryElement } from "@/types/api";
 
@@ -49,10 +49,21 @@ export default function ElementCategoryPage() {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [fenceMode, setFenceMode] = useState<"line" | "polygon">("line");
   const [paddockMode, setPaddockMode] = useState<"area" | "split">("area");
+  const [derivedAreas, setDerivedAreas] = useState<Array<{ id: string; name: string; geometry: GeoJsonGeometry }>>([]);
+  const [selectedAreaId, setSelectedAreaId] = useState<string | null>(null);
   const effectiveCategoria = category?.slug ?? normalizedCategoria;
   const [waterKind, setWaterKind] = useState(
     effectiveCategoria === "road" ? "estrada" : WATER_KIND_BY_SLUG[categoria ?? ""] ?? "mina"
   );
+
+  useEffect(() => {
+    if (!id || category?.slug !== "paddock") return;
+    let active = true;
+    apiGet<{ features: Array<{ id: string; name: string; geometry: GeoJsonGeometry }> }>(`/properties/${id}/elements/paddock-areas`)
+      .then((data) => { if (active) setDerivedAreas(data.features ?? []); })
+      .catch(() => { if (active) setDerivedAreas([]); });
+    return () => { active = false; };
+  }, [id, category?.slug, elementsQuery.data]);
 
   const resetForm = () => {
     setEditing(null);
@@ -60,6 +71,7 @@ export default function ElementCategoryPage() {
     setGeometry(null);
     setFormError(null);
     setSuccessMessage(null);
+    setSelectedAreaId(null);
   };
 
   const startEdit = (element: TerritoryElement) => {
@@ -105,7 +117,15 @@ export default function ElementCategoryPage() {
           detection_method: "manual"
         }
       },
-      { onSuccess: () => { resetForm(); setSuccessMessage(category.slug === "pasture-fence" ? "Cerca salva com sucesso." : "Elemento salvo com sucesso."); } }
+      { onSuccess: () => {
+          const wasPaddock = category.slug === "paddock";
+          resetForm();
+          setSuccessMessage(category.slug === "pasture-fence" ? "Cerca salva com sucesso." : "Elemento salvo com sucesso.");
+          if (wasPaddock) {
+            void propertyQuery.refetch();
+            void elementsQuery.refetch();
+          }
+        } }
     );
   };
 
@@ -224,7 +244,7 @@ export default function ElementCategoryPage() {
     return element.category === category.slug;
   });
   const sourceElements = elementsQuery.elements.filter((element) =>
-    ["pasture-fence", "paddock"].includes(element.category) && element.geometry.type === "Polygon"
+    ["pasture-fence", "paddock"].includes(element.category)
   );
   const busy = createElement.isPending || updateElement.isPending || deleteElement.isPending || splitBusy;
 
@@ -233,7 +253,13 @@ export default function ElementCategoryPage() {
       <div className="stack">
         <MapCanvas
           properties={[property]}
-          elements={category.slug === "paddock" ? [...sourceElements, ...filteredElements.filter((e) => e.category === "paddock")] : filteredElements}
+          elements={category.slug === "paddock"
+            ? [
+                ...sourceElements.filter((e) => e.category === "pasture-fence"),
+                ...derivedAreas.map((area) => ({ id: area.id, property_id: property.id, source_id: null, category: "paddock", name: area.name, geometry: area.geometry, attributes: {}, confidence: null, detection_method: "derived", observed_at: null, validation_status: "validated", created_at: property.created_at })),
+                ...filteredElements.filter((e) => e.category === "paddock")
+              ]
+            : filteredElements}
           selectionMode={
             category.slug === "paddock"
               ? (paddockMode === "split" ? "line" : "polygon")
@@ -244,11 +270,23 @@ export default function ElementCategoryPage() {
                   : category.selectionMode
           }
           selectedGeometry={geometry}
-          selectedElementId={(category.slug === "paddock" || category.slug === "pasture-fence") && splitSourceId !== "property" ? splitSourceId : null}
-          pickableElementIds={category.slug === "paddock" || category.slug === "pasture-fence" ? sourceElements.map((e) => e.id) : null}
-          onElementPick={category.slug === "paddock" || category.slug === "pasture-fence" ? (element) => {
+          selectedElementId={category.slug === "paddock" ? (selectedAreaId ?? (splitSourceId !== "property" ? splitSourceId : null)) : (category.slug === "pasture-fence" && splitSourceId !== "property" ? splitSourceId : null)}
+          pickableElementIds={category.slug === "paddock" ? [...derivedAreas.map((a) => a.id), ...sourceElements.map((e) => e.id)] : category.slug === "pasture-fence" ? sourceElements.map((e) => e.id) : null}
+          onElementPick={(category.slug === "paddock" || category.slug === "pasture-fence") ? (element) => {
+            if (category.slug === "paddock") {
+              const derived = derivedAreas.find((a) => a.id === element.id);
+              if (derived) {
+                setSelectedAreaId(derived.id);
+                setSplitSourceId("property");
+                setGeometry(derived.geometry);
+                setName((current) => current.trim() && selectedAreaId === derived.id ? current : derived.name);
+                setSuccessMessage("Área clicada. Dê o nome do piquete e salve.");
+                return;
+              }
+            }
             setSplitSourceId(element.id);
             if (category.slug === "paddock" && paddockMode === "area" && element.geometry.type === "Polygon") {
+              setSelectedAreaId(element.id);
               setGeometry(element.geometry);
               setName((current) => current.trim() ? current : (element.name ? `${element.name} - piquete` : "Piquete 1"));
               setSuccessMessage("Área selecionada no mapa. Confira o nome e salve como piquete.");
@@ -364,41 +402,29 @@ export default function ElementCategoryPage() {
         {category.slug === "paddock" ? (
           <section className="card stack">
             <h2>Piquete</h2>
-            <p className="muted">Você pode salvar a área do piquete usando uma cerca já feita, ou dividir uma área cercada com uma linha de corte.</p>
+            <p className="muted">O mapa mostra as cercas e as áreas formadas. Clique em uma área para colori-la, dê um nome e salve o piquete.</p>
             <div className="element-form-actions">
-              <button className={`button ${paddockMode === "area" ? "primary" : ""}`} type="button" onClick={() => { setPaddockMode("area"); setGeometry(null); }}>Usar área de cerca</button>
-              <button className={`button ${paddockMode === "split" ? "primary" : ""}`} type="button" onClick={() => { setPaddockMode("split"); setGeometry(null); }}>Dividir com linha</button>
+              <button className={`button ${paddockMode === "area" ? "primary" : ""}`} type="button" onClick={() => { setPaddockMode("area"); setGeometry(null); setSelectedAreaId(null); }}>Nomear áreas</button>
+              <button className={`button ${paddockMode === "split" ? "primary" : ""}`} type="button" onClick={() => { setPaddockMode("split"); setGeometry(null); setSelectedAreaId(null); }}>Dividir com linha</button>
             </div>
-            <label className="stack">
-              <span>Área de origem</span>
-              <select value={splitSourceId} onChange={(event) => setSplitSourceId(event.target.value)}>
-                <option value="property">Perímetro da propriedade</option>
-                {sourceElements.map((element) => (
-                  <option key={element.id} value={element.id}>
-                    {(element.name || "Área sem nome") + " · " + (element.category === "pasture-fence" ? "cerca" : "piquete")}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <p className="muted">Dica: clique em uma cerca/piquete no mapa para selecioná-la como origem.</p>
             {paddockMode === "area" ? (
               <>
-                <p className="muted">Clique em uma área cercada no mapa para colori-la e usar como piquete. Depois nomeie e salve.</p>
-                <div className="element-form-actions">
-                  <button className="button" type="button" onClick={() => {
-                    const source = splitSourceId === "property" ? property : sourceElements.find((e) => e.id === splitSourceId);
-                    const geom = source?.geometry;
-                    if (!geom || geom.type !== "Polygon") { setFormError("Selecione uma área cercada válida."); return; }
-                    setFormError(null);
-                    setGeometry(geom);
-                    if (!name.trim()) setName(source && "name" in source && source.name ? `${source.name} - piquete` : "Piquete 1");
-                    setSuccessMessage("Área copiada da cerca selecionada. Ajuste o nome e salve como piquete.");
-                  }}>Usar área selecionada</button>
-                  <button className="button" type="button" onClick={() => { setGeometry(null); setSuccessMessage(null); }} disabled={!geometry}>Limpar</button>
-                </div>
+                <p className="muted">{derivedAreas.length > 0 ? "Clique em uma das áreas no mapa." : "Sem áreas calculadas ainda. Desenhe cercas em linha para separar o pasto."}</p>
+                <p className="geometry-status mono">{selectedAreaId ? `Área selecionada: ${name || "sem nome"}` : "Nenhuma área selecionada."}</p>
               </>
             ) : (
               <>
+                <label className="stack">
+                  <span>Área de origem</span>
+                  <select value={splitSourceId} onChange={(event) => setSplitSourceId(event.target.value)}>
+                    <option value="property">Perímetro da propriedade</option>
+                    {sourceElements.map((element) => (
+                      <option key={element.id} value={element.id}>
+                        {(element.name || "Área sem nome") + " · " + (element.category === "pasture-fence" ? "cerca" : "piquete")}
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 <label className="stack">
                   <span>Nomes dos piquetes (separados por vírgula)</span>
                   <input value={splitNames} onChange={(event) => setSplitNames(event.target.value)} placeholder="Piquete 1, Piquete 2" />

@@ -210,6 +210,54 @@ def update_element(
 
 
 
+@router.get("/paddock-areas")
+def derive_paddock_areas(
+    property_id: UUID,
+    session: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    property_ = get_owned_property(property_id, session, current_user)
+    base = to_shape(cast(WKBElement, property_.geometry))
+    fences = session.scalars(
+        select(TerritoryElement).where(
+            TerritoryElement.property_id == property_.id,
+            TerritoryElement.category == "pasture-fence",
+        )
+    ).all()
+    lines = [base.boundary]
+    for fence in fences:
+        geom = to_shape(cast(WKBElement, fence.geometry))
+        if geom.geom_type == "LineString":
+            lines.append(geom)
+        elif geom.geom_type == "MultiLineString":
+            lines.extend(list(geom.geoms))
+        elif geom.geom_type == "Polygon":
+            lines.append(geom.exterior)
+        elif geom.geom_type == "MultiPolygon":
+            lines.extend([p.exterior for p in geom.geoms])
+    from shapely.ops import polygonize, unary_union
+
+    merged = unary_union(lines)
+    pieces = []
+    for poly in polygonize(merged):
+        clipped = poly.intersection(base)
+        if clipped.is_empty:
+            continue
+        if clipped.geom_type == "Polygon":
+            pieces.append(clipped)
+        elif clipped.geom_type == "MultiPolygon":
+            pieces.extend([g for g in clipped.geoms if not g.is_empty and g.geom_type == "Polygon"])
+    pieces = [p for p in pieces if p.area > 0.000000001]
+    features = []
+    for index, piece in enumerate(pieces, start=1):
+        features.append({
+            "id": f"area-{index}",
+            "name": f"Piquete {index}",
+            "geometry": mapping(piece),
+        })
+    return {"type": "FeatureCollection", "features": features}
+
+
 @router.post("/split-paddock", response_model=TerritoryElementList, status_code=status.HTTP_201_CREATED)
 def split_paddock(
     property_id: UUID,
