@@ -246,7 +246,14 @@ export default function ElementCategoryPage() {
           selectedGeometry={geometry}
           selectedElementId={(category.slug === "paddock" || category.slug === "pasture-fence") && splitSourceId !== "property" ? splitSourceId : null}
           pickableElementIds={category.slug === "paddock" || category.slug === "pasture-fence" ? sourceElements.map((e) => e.id) : null}
-          onElementPick={category.slug === "paddock" || category.slug === "pasture-fence" ? (element) => setSplitSourceId(element.id) : undefined}
+          onElementPick={category.slug === "paddock" || category.slug === "pasture-fence" ? (element) => {
+            setSplitSourceId(element.id);
+            if (category.slug === "paddock" && paddockMode === "area" && element.geometry.type === "Polygon") {
+              setGeometry(element.geometry);
+              setName((current) => current.trim() ? current : (element.name ? `${element.name} - piquete` : "Piquete 1"));
+              setSuccessMessage("Área selecionada no mapa. Confira o nome e salve como piquete.");
+            }
+          } : undefined}
           onGeometryChange={setGeometry}
         />
         <ElementList
@@ -376,6 +383,7 @@ export default function ElementCategoryPage() {
             <p className="muted">Dica: clique em uma cerca/piquete no mapa para selecioná-la como origem.</p>
             {paddockMode === "area" ? (
               <>
+                <p className="muted">Clique em uma área cercada no mapa para colori-la e usar como piquete. Depois nomeie e salve.</p>
                 <div className="element-form-actions">
                   <button className="button" type="button" onClick={() => {
                     const source = splitSourceId === "property" ? property : sourceElements.find((e) => e.id === splitSourceId);
@@ -383,8 +391,9 @@ export default function ElementCategoryPage() {
                     if (!geom || geom.type !== "Polygon") { setFormError("Selecione uma área cercada válida."); return; }
                     setFormError(null);
                     setGeometry(geom);
+                    if (!name.trim()) setName(source && "name" in source && source.name ? `${source.name} - piquete` : "Piquete 1");
                     setSuccessMessage("Área copiada da cerca selecionada. Ajuste o nome e salve como piquete.");
-                  }}>Copiar área da cerca</button>
+                  }}>Usar área selecionada</button>
                   <button className="button" type="button" onClick={() => { setGeometry(null); setSuccessMessage(null); }} disabled={!geometry}>Limpar</button>
                 </div>
               </>

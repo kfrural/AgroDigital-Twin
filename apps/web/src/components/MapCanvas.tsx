@@ -546,6 +546,22 @@ export default function MapCanvas(props: MapCanvasProps & { terrain?: TerrainSna
         }
       });
 
+      map.addSource("selected-element", { type: "geojson", data: EMPTY_FEATURE_COLLECTION });
+      map.addLayer({
+        id: "selected-element-fill",
+        type: "fill",
+        source: "selected-element",
+        filter: ["==", ["geometry-type"], "Polygon"],
+        paint: { "fill-color": "#f59e0b", "fill-opacity": 0.28 }
+      });
+      map.addLayer({
+        id: "selected-element-line",
+        type: "line",
+        source: "selected-element",
+        filter: ["any", ["==", ["geometry-type"], "Polygon"], ["==", ["geometry-type"], "LineString"]],
+        paint: { "line-color": "#d97706", "line-width": 3 }
+      });
+
       mapLoadedRef.current = true;
       setMapReady(true);
       applyBaseLayerVisibility(map, baseLayerModeRef.current, baseLayersRef.current);
@@ -807,6 +823,19 @@ export default function MapCanvas(props: MapCanvasProps & { terrain?: TerrainSna
       );
     }
   }, [selectedGeometry, selectionPoints, selectionMode]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const source = map.getSource("selected-element") as GeoJSONSource | undefined;
+    if (!source) return;
+    const selected = props.selectedElementId ? elements.find((e) => e.id === props.selectedElementId) : null;
+    source.setData(
+      selected
+        ? { type: "FeatureCollection", features: [{ type: "Feature", id: selected.id, properties: {}, geometry: selected.geometry as GeoJSON.Geometry }] }
+        : EMPTY_FEATURE_COLLECTION
+    );
+  }, [props.selectedElementId, elements]);
 
   useEffect(() => {
     const map = mapRef.current;
