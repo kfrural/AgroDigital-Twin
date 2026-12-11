@@ -120,7 +120,8 @@ def _relation_geometry(element: dict[str, Any]) -> dict[str, Any] | None:
             "coordinates": [float(center["lon"]), float(center["lat"])],
         }
     bounds = element.get("bounds")
-    if isinstance(bounds, dict) and {"minlon", "minlat", "maxlon", "maxlat"} <= set(bounds):
+    required_keys = {"minlon", "minlat", "maxlon", "maxlat"}
+    if isinstance(bounds, dict) and required_keys <= set(bounds):
         minlon = float(bounds["minlon"])
         minlat = float(bounds["minlat"])
         maxlon = float(bounds["maxlon"])
@@ -229,7 +230,9 @@ def _distance_sq(a: dict[str, Any], b: dict[str, Any]) -> float:
     ) ** 2
 
 
-def _select_important_points(samples: list[dict[str, Any]], limit: int = 10) -> list[dict[str, Any]]:
+def _select_important_points(
+    samples: list[dict[str, Any]], limit: int = 10
+) -> list[dict[str, Any]]:
     if not samples:
         return []
     if len(samples) <= limit:
@@ -283,7 +286,9 @@ def _select_important_points(samples: list[dict[str, Any]], limit: int = 10) -> 
 def _summarize_elevation(samples: list[dict[str, Any]]) -> dict[str, Any] | None:
     if not samples:
         return None
-    elevations = [float(sample["elevation_m"]) for sample in samples if "elevation_m" in sample]
+    elevations = [
+        float(sample["elevation_m"]) for sample in samples if "elevation_m" in sample
+    ]
     if not elevations:
         return None
     minimum = min(elevations)
@@ -420,7 +425,7 @@ def fetch_elevation(
             **point,
             "elevation_m": round(elevation, 2),
         }
-        for point, elevation in zip(points, elevations)
+        for point, elevation in zip(points, elevations, strict=False)
     ]
     summary = _summarize_elevation(samples)
     if summary is None:
@@ -503,22 +508,6 @@ def fetch_osm_layers(
 
 def _osm_unavailable(limitations: list[str]) -> bool:
     return any("OpenStreetMap indisponível" in item for item in limitations)
-
-
-def _source(
-    name: str,
-    url: str,
-    license_name: str,
-    method: str,
-    fetched_at: datetime,
-) -> dict[str, Any]:
-    return {
-        "name": name,
-        "url": url,
-        "license": license_name,
-        "fetched_at": fetched_at.isoformat(),
-        "method": method,
-    }
 
 
 def _latest_indicator_summary(session: Session, property_id) -> dict[str, Any] | None:

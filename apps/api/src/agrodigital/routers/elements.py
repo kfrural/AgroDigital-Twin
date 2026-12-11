@@ -370,7 +370,9 @@ def split_paddock(
         minx, miny, maxx, maxy = base_geom.bounds
         diag = ((maxx - minx) ** 2 + (maxy - miny) ** 2) ** 0.5 or 1.0
 
-        def _extend(a: tuple[float, float], b: tuple[float, float]) -> tuple[float, float]:
+        def _extend(
+            a: tuple[float, float], b: tuple[float, float]
+        ) -> tuple[float, float]:
             ax, ay = a
             bx, by = b
             dx, dy = bx - ax, by - ay
@@ -391,7 +393,8 @@ def split_paddock(
         )
 
     polygons = list(shapely_split(base_geom, line).geoms)
-    polygons = [p for p in polygons if p.geom_type in {"Polygon", "MultiPolygon"} and not p.is_empty]
+    allowed_types = {"Polygon", "MultiPolygon"}
+    polygons = [p for p in polygons if p.geom_type in allowed_types and not p.is_empty]
 
     if len(polygons) < 2:
         raise HTTPException(
@@ -400,7 +403,8 @@ def split_paddock(
         )
 
     names = [name.strip() for name in payload.names if name and name.strip()]
-    category = payload.category if payload.category in {"paddock", "pasture-fence"} else "paddock"
+    is_valid_category = payload.category in {"paddock", "pasture-fence"}
+    category = payload.category if is_valid_category else "paddock"
     default_prefix = "Piquete" if category == "paddock" else "Área cercada"
     created: list[TerritoryElement] = []
     for index, piece in enumerate(polygons):
