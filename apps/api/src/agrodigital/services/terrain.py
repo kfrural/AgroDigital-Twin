@@ -484,7 +484,9 @@ def fetch_osm_layers(
             ["OpenStreetMap indisponível para a área consultada."],
         )
 
-    vegetation = osm_to_geojson([element for element in elements if _is_vegetation(element)])
+    vegetation = osm_to_geojson(
+        [element for element in elements if _is_vegetation(element)]
+    )
     water = osm_to_geojson([element for element in elements if _is_water(element)])
     limitations = [
         "OpenStreetMap pode não cobrir toda a propriedade rural; "
