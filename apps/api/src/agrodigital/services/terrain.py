@@ -492,8 +492,9 @@ def fetch_osm_layers(
     ]
     if not vegetation.get("features") and not water.get("features"):
         limitations.append(
-            "Nenhuma feição de vegetação/água encontrada no OpenStreetMap para esta área. "
-            "Em áreas rurais, isso pode indicar falta de mapeamento OSM."
+            "Nenhuma feição de vegetação/água encontrada no OpenStreetMap "
+            "para esta área. Em áreas rurais, isso pode indicar falta de "
+            "mapeamento OSM."
         )
     return vegetation, water, limitations
 
@@ -502,7 +503,13 @@ def _osm_unavailable(limitations: list[str]) -> bool:
     return any("OpenStreetMap indisponível" in item for item in limitations)
 
 
-def _source(name: str, url: str, license_name: str, method: str, fetched_at: datetime) -> dict[str, Any]:
+def _source(
+    name: str,
+    url: str,
+    license_name: str,
+    method: str,
+    fetched_at: datetime,
+) -> dict[str, Any]:
     return {
         "name": name,
         "url": url,
@@ -518,7 +525,10 @@ def _latest_indicator_summary(session: Session, property_id) -> dict[str, Any] |
         return None
     rows = scalars(
         select(Indicator)
-        .where(Indicator.property_id == property_id, Indicator.code.in_(["NDVI", "NDWI"]))
+        .where(
+            Indicator.property_id == property_id,
+            Indicator.code.in_(["NDVI", "NDWI"]),
+        )
         .order_by(Indicator.computed_at.desc())
     ).all()
     if not rows:
