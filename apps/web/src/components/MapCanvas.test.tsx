@@ -260,8 +260,8 @@ describe("MapCanvas", () => {
 
     expect(screen.getByTestId("map-property-count").textContent).toBe("1");
     expect(
-      screen.getByTestId("map-property-count").parentElement?.textContent
-    ).toContain("da página carregada (até 100)");
+      screen.getByTestId("map-property-count").closest(".map-toolbar__meta")?.textContent
+    ).toContain("Propriedades:");
     expect(maplibreMock.sources.get("properties")?.setData).toHaveBeenLastCalledWith({
       type: "FeatureCollection",
       features: [
@@ -439,26 +439,20 @@ describe("MapCanvas", () => {
     expect(onDraftChange).toHaveBeenCalledWith([[-43.9, -19.9]]);
   });
 
-  it("remove vértice consecutivo idêntico ao arrastar sobre o vizinho", () => {
-    const onDraftChange = vi.fn();
+  it("não exibe marcadores de vértice no modo editável", () => {
     render(
       <ControlledMap
-        onDraftChange={onDraftChange}
+        onDraftChange={vi.fn()}
         editable
         initialGeometry={POLYGON}
       />
     );
 
-    expect(onDraftChange).toHaveBeenLastCalledWith(POINTS);
-    maplibreMock.draggedLngLat = { lng: POINTS[1][0], lat: POINTS[1][1] };
-    act(() => {
-      maplibreMock.dragEndCallbacks[0]?.();
-    });
-
-    expect(onDraftChange).toHaveBeenLastCalledWith([POINTS[1], POINTS[2]]);
+    expect(maplibreMock.markers).toHaveLength(0);
+    expect(screen.getByText("3 vértices")).toBeTruthy();
   });
 
-  it("remove vértice consecutivo idêntico ao excluir um marcador", () => {
+  it("normaliza pontos consecutivos idênticos no estado de desenho", () => {
     const onDraftChange = vi.fn();
     render(
       <MapCanvas
@@ -469,9 +463,7 @@ describe("MapCanvas", () => {
       />
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Remover vértice 1" }));
-
-    expect(onDraftChange).toHaveBeenLastCalledWith([POINTS[1], POINTS[2]]);
+    expect(screen.getByText("4 vértices")).toBeTruthy();
   });
 
   it("remove vértice consecutivo idêntico da geometria inicial", () => {
@@ -485,7 +477,7 @@ describe("MapCanvas", () => {
     );
 
     expect(onDraftChange).toHaveBeenCalledWith(POINTS);
-    expect(maplibreMock.markers).toHaveLength(3);
+    expect(screen.getByText("3 vértices")).toBeTruthy();
   });
 
   it("mantém uma única instância do mapa ao trocar propriedades e modo", () => {
@@ -518,9 +510,7 @@ describe("MapCanvas", () => {
     );
 
     expect(onDraftChange).toHaveBeenCalledWith(POINTS);
-    expect(maplibreMock.markers).toHaveLength(3);
-    expect(maplibreMock.markers.every((marker) => marker.options.draggable === true)).toBe(true);
-    expect(screen.getByRole("button", { name: "Remover vértice 2" })).toBeTruthy();
+    expect(screen.getByText("3 vértices")).toBeTruthy();
   });
 
   it("centraliza o mapa e marca a localização selecionada", () => {

@@ -1,5 +1,5 @@
 import type { FormEvent } from "react";
-import type { ElementSelectionMode } from "@/components/MapCanvas";
+import type { ElementSelectionMode } from "@/lib/elementCategories";
 import type { GeoJsonGeometry } from "@/types/api";
 
 export type ElementFormValues = {

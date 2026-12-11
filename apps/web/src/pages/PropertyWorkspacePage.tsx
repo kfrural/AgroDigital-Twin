@@ -1,25 +1,31 @@
 import { useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import type { MapOverlay } from "@/components/MapCanvas";
+import PropertyAnalysisPanel from "@/components/PropertyAnalysisPanel";
 import TerrainPanel from "@/components/TerrainPanel";
+import { useElements } from "@/hooks/useElements";
 import { useProperty } from "@/hooks/useProperty";
+import { useAlerts, useIndicators } from "@/hooks/useSignals";
 import { useTerrain } from "@/hooks/useTerrain";
 import PropertyDrawingView from "@/pages/PropertyDrawingView";
 import PropertyPage from "@/pages/PropertyPage";
 
-type WorkspaceView = "mapa" | "desenho";
+type WorkspaceView = "painel" | "analise";
 
 export default function PropertyWorkspacePage() {
   const { id } = useParams<{ id: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const { data: property, isLoading, error } = useProperty(id);
   const { data: terrain } = useTerrain(id);
+  const elementsQuery = useElements(id);
+  const { indicators } = useIndicators(id);
+  const { alerts } = useAlerts(id);
   const [activeLayers, setActiveLayers] = useState({
     vegetation: true,
     water: true
   });
-  const view: WorkspaceView =
-    searchParams.get("view") === "desenho" ? "desenho" : "mapa";
+  const requested = searchParams.get("view");
+  const view: WorkspaceView = requested === "analise" ? "analise" : "painel";
 
   const overlays = useMemo<MapOverlay[]>(() => {
     if (!terrain) {
@@ -66,39 +72,31 @@ export default function PropertyWorkspacePage() {
 
   return (
     <div className="workspace stack">
-      <header className="page-header workspace-header">
-        <div>
-          <h1>{property.name}</h1>
-          <p className="muted">
-            {property.municipality ?? "Município não informado"}
-            {property.state ? ` · ${property.state}` : ""} ·{" "}
-            {property.activities.join(", ") || "Sem atividades"}
-          </p>
-        </div>
+      <header className="workspace-topbar">
         <div
           className="workspace-tabs"
           role="tablist"
           aria-label="Visão da propriedade"
         >
           <button
-            id="workspace-tab-mapa"
+            id="workspace-tab-painel"
             type="button"
             role="tab"
-            aria-selected={view === "mapa"}
-            aria-controls="workspace-panel-mapa"
-            onClick={() => selectView("mapa")}
+            aria-selected={view === "painel"}
+            aria-controls="workspace-panel-painel"
+            onClick={() => selectView("painel")}
           >
-            Mapa
+            Mapa e desenho
           </button>
           <button
-            id="workspace-tab-desenho"
+            id="workspace-tab-analise"
             type="button"
             role="tab"
-            aria-selected={view === "desenho"}
-            aria-controls="workspace-panel-desenho"
-            onClick={() => selectView("desenho")}
+            aria-selected={view === "analise"}
+            aria-controls="workspace-panel-analise"
+            onClick={() => selectView("analise")}
           >
-            Desenho
+            Análise e relatório
           </button>
         </div>
       </header>
@@ -130,10 +128,23 @@ export default function PropertyWorkspacePage() {
         aria-labelledby={`workspace-tab-${view}`}
         className="workspace-panel"
       >
-        {view === "mapa" ? (
-          <PropertyPage overlays={overlays} />
+        {view === "painel" ? (
+          <div className="workspace-split">
+            <div className="workspace-split__map">
+              <PropertyPage overlays={overlays} />
+            </div>
+            <div className="workspace-split__drawing">
+              <PropertyDrawingView />
+            </div>
+          </div>
         ) : (
-          <PropertyDrawingView />
+          <PropertyAnalysisPanel
+            property={property}
+            elements={elementsQuery.elements}
+            terrain={terrain}
+            indicators={indicators}
+            alerts={alerts}
+          />
         )}
       </section>
 
