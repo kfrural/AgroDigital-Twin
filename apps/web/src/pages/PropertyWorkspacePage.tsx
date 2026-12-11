@@ -24,6 +24,7 @@ export default function PropertyWorkspacePage() {
     vegetation: true,
     water: true
   });
+  const [selectedElementId, setSelectedElementId] = useState<string | null>(null);
   const requested = searchParams.get("view");
   const view: WorkspaceView = requested === "analise" ? "analise" : "painel";
 
@@ -131,7 +132,11 @@ export default function PropertyWorkspacePage() {
         {view === "painel" ? (
           <div className="workspace-split">
             <div className="workspace-split__map">
-              <PropertyPage overlays={overlays} />
+              <PropertyPage
+                overlays={overlays}
+                selectedElementId={selectedElementId}
+                onSelectedElementIdChange={setSelectedElementId}
+              />
             </div>
             <div className="workspace-split__drawing">
               <PropertyDrawingView />
@@ -144,6 +149,8 @@ export default function PropertyWorkspacePage() {
             terrain={terrain}
             indicators={indicators}
             alerts={alerts}
+            selectedElementId={selectedElementId}
+            onSelectElement={setSelectedElementId}
           />
         )}
       </section>
