@@ -77,9 +77,21 @@ def _clip_to_property(geometry: Any, property_geom: Any) -> Any:
             detail="Element geometry must be inside the property",
         )
     if clipped.geom_type == "GeometryCollection":
-        polygons = [g for g in clipped.geoms if g.geom_type in {"Polygon", "MultiPolygon"} and not g.is_empty]
-        lines = [g for g in clipped.geoms if g.geom_type in {"LineString", "MultiLineString"} and not g.is_empty]
-        points = [g for g in clipped.geoms if g.geom_type in {"Point", "MultiPoint"} and not g.is_empty]
+        polygons = [
+            g
+            for g in clipped.geoms
+            if g.geom_type in {"Polygon", "MultiPolygon"} and not g.is_empty
+        ]
+        lines = [
+            g
+            for g in clipped.geoms
+            if g.geom_type in {"LineString", "MultiLineString"} and not g.is_empty
+        ]
+        points = [
+            g
+            for g in clipped.geoms
+            if g.geom_type in {"Point", "MultiPoint"} and not g.is_empty
+        ]
         if polygons:
             clipped = max(polygons, key=lambda g: g.area)
         elif lines:
