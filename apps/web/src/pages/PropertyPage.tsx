@@ -4,22 +4,22 @@ import MapCanvas, { type MapOverlay } from "@/components/MapCanvas";
 import PropertyForm, { type PropertyFormValues } from "@/components/PropertyForm";
 import { useAuth } from "@/hooks/useAuth";
 import { useElements } from "@/hooks/useElements";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   useDeleteProperty,
   useProperty,
   useUpdateProperty,
   useUpdatePropertyGeometry
 } from "@/hooks/useProperty";
+import SuggestionReview from "@/components/SuggestionReview";
 import { ApiError } from "@/lib/api";
 import { downloadPropertyGeojson } from "@/lib/downloadGeojson";
 import { elementCategories } from "@/lib/elementCategories";
 import {
-  formatConfidence,
   formatNumber,
   slugifyFilename,
   validationLabel
 } from "@/lib/formatters";
-import type { Property } from "@/types/api";
 
 const MIN_POLYGON_POINTS = 3;
 
@@ -33,9 +33,16 @@ function hasConsecutiveDuplicate(points: [number, number][]): boolean {
   });
 }
 
-export default function PropertyPage({ overlays }: { overlays?: MapOverlay[] } = {}) {
+type Props = {
+  overlays?: MapOverlay[];
+  selectedElementId?: string | null;
+  onSelectedElementIdChange?: (id: string | null) => void;
+};
+
+export default function PropertyPage({ overlays, selectedElementId, onSelectedElementIdChange }: Props = {}) {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { isAuthenticated } = useAuth();
   const { data: property, isLoading, error } = useProperty(id);
   const elementsQuery = useElements(id);
@@ -150,54 +157,6 @@ export default function PropertyPage({ overlays }: { overlays?: MapOverlay[] } =
     updateProperty.error ?? updateGeometry.error ?? deleteProperty.error;
   const alertMessage = formError ?? downloadError ?? mutationError?.message ?? null;
 
-  const renderInferences = (inferences: Property["inferences"]) => (
-    <section className="card stack" aria-labelledby="inferences-title">
-      <h3 id="inferences-title">Inferências registradas pela API</h3>
-      <p className="muted">
-        Observações com origem e validação informadas pela API.
-      </p>
-      <ul className="stack">
-        {inferences.map((inference) => (
-          <li className="card" key={inference.id}>
-            <h4>{inference.name ?? inference.category}</h4>
-            <dl className="stack">
-              <div>
-                <dt>Categoria</dt>
-                <dd>{inference.category}</dd>
-              </div>
-              <div>
-                <dt>Origem</dt>
-                <dd className="mono">{inference.source_id ?? "Não informada"}</dd>
-              </div>
-              <div>
-                <dt>Data da observação</dt>
-                <dd className="mono">
-                  {inference.observed_at ?? "Não informada"}
-                </dd>
-              </div>
-              <div>
-                <dt>Método</dt>
-                <dd>{inference.detection_method ?? "Não informado"}</dd>
-              </div>
-              <div>
-                <dt>Confiança</dt>
-                <dd className="mono">
-                  {inference.confidence === null
-                    ? "Não informada"
-                    : formatConfidence(inference.confidence)}
-                </dd>
-              </div>
-              <div>
-                <dt>Validação</dt>
-                <dd>{validationLabel(inference.validation_status)}</dd>
-              </div>
-            </dl>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-
   return (
     <div className="page-grid">
       <div className="stack">
@@ -208,8 +167,16 @@ export default function PropertyPage({ overlays }: { overlays?: MapOverlay[] } =
           initialGeometry={initialGeometry}
           editable
           onPolygonChange={setDraftPoints}
+          selectedElementId={selectedElementId ?? null}
+          onSelectedElementIdChange={onSelectedElementIdChange}
         />
-        {property.inferences.length > 0 ? renderInferences(property.inferences) : null}
+        {property.inferences.length > 0 ? (
+          <SuggestionReview
+            propertyId={property.id}
+            inferences={property.inferences}
+            onChange={() => queryClient.invalidateQueries({ queryKey: ["property", property.id] })}
+          />
+        ) : null}
       </div>
       <div className="stack" aria-label="Ficha da propriedade">
         <section className="card stack">

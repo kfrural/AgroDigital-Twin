@@ -1,4 +1,4 @@
-import type { ElementSelectionMode } from "@/components/MapCanvas";
+export type ElementSelectionMode = "point" | "polygon" | "line";
 
 export type ElementCategory = {
   slug: string;

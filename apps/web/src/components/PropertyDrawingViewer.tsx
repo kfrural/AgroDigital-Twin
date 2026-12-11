@@ -14,12 +14,19 @@ import {
   findElementCategory
 } from "@/lib/elementCategories";
 import { formatNumber, validationLabel } from "@/lib/formatters";
-import type { GeoJsonGeometry, Property, TerritoryElement } from "@/types/api";
+import type {
+  GeoJsonFeature,
+  GeoJsonGeometry,
+  Property,
+  TerrainSnapshot,
+  TerritoryElement
+} from "@/types/api";
 
 export type PropertyDrawingViewerProps = {
   property: Property;
   elements: TerritoryElement[];
-  areaType?: 'pasture-fence' | 'paddock' | 'water-point';
+  terrain?: TerrainSnapshot | null;
+  areaType?: "pasture-fence" | "paddock" | "water-point";
   selectedElementId?: string | null;
   onSelectElement?: (element: TerritoryElement | null) => void;
   focusRequest?: { elementId: string; nonce: number } | null;
@@ -38,11 +45,40 @@ const LABEL_FONT_PX = 12;
 const POINT_RADIUS_PX = 6;
 const VERTEX_RADIUS_PX = 3.5;
 const DEFAULT_VIEWPORT = { width: 600, height: 420 };
-const AREA_COLORS = {
-  pasture_fence: '#4f7d4a',
-  paddock: '#f57f17',
-  water_point: '#3d6f9e'
-};
+const VEGETATION_COLOR = "#4f7d4a";
+const WATER_COLOR = "#3d6f9e";
+const ELEVATION_RAMP = ["#2c7bb6", "#abd9e9", "#ffffbf", "#fdae61", "#d7191c"];
+function elevationColor(value: number, min: number, max: number): string {
+  const span = max - min;
+  const ratio = span > 0 ? (value - min) / span : 0.5;
+  const index = Math.min(
+    ELEVATION_RAMP.length - 1,
+    Math.max(0, Math.floor(ratio * ELEVATION_RAMP.length))
+  );
+  return ELEVATION_RAMP[index];
+}
+
+function terrainFeatureName(feature: GeoJsonFeature): string | null {
+  const name = feature.properties.name;
+  if (typeof name === "string" && name.trim()) {
+    return name;
+  }
+  const tags = feature.properties.tags;
+  if (tags && typeof tags === "object") {
+    const tagValues = tags as Record<string, unknown>;
+    const tagName = tagValues.name;
+    if (typeof tagName === "string" && tagName.trim()) {
+      return tagName;
+    }
+    for (const key of ["natural", "landuse", "waterway", "water"]) {
+      const value = tagValues[key];
+      if (typeof value === "string" && value.trim()) {
+        return value;
+      }
+    }
+  }
+  return null;
+}
 
 function prefersReducedMotion(): boolean {
   return (
@@ -233,6 +269,7 @@ function formatZoomFactor(zoom: number): string {
 export default function PropertyDrawingViewer({
   property,
   elements,
+  terrain,
   areaType,
   selectedElementId,
   onSelectElement,
@@ -254,8 +291,14 @@ export default function PropertyDrawingViewer({
   const [viewport, setViewport] = useState(DEFAULT_VIEWPORT);
   const [isPanning, setIsPanning] = useState(false);
   const [showLabels, setShowLabels] = useState(true);
+  const [showVertices, setShowVertices] = useState(false);
   const [activeCategory, setActiveCategory] = useState<string>("all");
-  const [currentAreaType, setCurrentAreaType] = useState<'pasture-fence' | 'paddock' | 'water-point' | undefined>();
+  void areaType;
+  const [visibleTerrainLayers, setVisibleTerrainLayers] = useState({
+    vegetation: true,
+    water: true,
+    topography: true
+  });
 
   const projector = useMemo(() => {
     const points = geometryPoints(property.geometry);
@@ -277,23 +320,60 @@ export default function PropertyDrawingViewer({
 
   const projected = useMemo(() => {
     const project = (point: Point): Point => projector(point);
+    const projectCollection = (
+      collection: TerrainSnapshot["vegetation"] | undefined
+    ) =>
+      (collection?.features ?? []).flatMap((feature) => {
+        if (!feature.geometry) {
+          return [];
+        }
+        return [
+          {
+            feature,
+            points: geometryPoints(feature.geometry).map(project),
+            rings: geometryRings(feature.geometry, project)
+          }
+        ];
+      });
     const propertyRings = geometryRings(property.geometry, project);
-    const propertyPoints = propertyRings.flat();
+    const propertyPoints = propertyRings.flatMap((ring) => {
+      const first = ring[0];
+      const last = ring[ring.length - 1];
+      if (
+        ring.length > 1 &&
+        first &&
+        last &&
+        first[0] === last[0] &&
+        first[1] === last[1]
+      ) {
+        return ring.slice(0, -1);
+      }
+      return ring;
+    });
     const elementGeometries = elements.map((element) => ({
       element,
       points: geometryPoints(element.geometry).map(project),
       rings: geometryRings(element.geometry, project)
     }));
+    const topographySamples = (terrain?.topography?.samples ?? []).map(
+      (sample) => ({
+        ...sample,
+        point: project([sample.longitude, sample.latitude])
+      })
+    );
     return {
       propertyRings,
       propertyPoints,
       elementGeometries,
+      vegetation: projectCollection(terrain?.vegetation),
+      water: projectCollection(terrain?.water),
+      topographySamples,
       allPoints: [
         ...propertyPoints,
         ...elementGeometries.flatMap(({ points }) => points)
       ]
     };
-  }, [property.geometry, elements, projector]);
+  }, [property.geometry, elements, projector, terrain]);
 
   const propertyBox = useMemo(
     () => envelopeBox(projected.propertyPoints),
@@ -310,11 +390,21 @@ export default function PropertyDrawingViewer({
     viewBoxRef.current = viewBox;
   }, [viewBox]);
 
+  const toggleTerrainLayer = (layer: "vegetation" | "water" | "topography") => {
+    setVisibleTerrainLayers((current) => ({ ...current, [layer]: !current[layer] }));
+  };
+
   useEffect(() => {
     if (lastPropertyIdRef.current !== property.id) {
       lastPropertyIdRef.current = property.id;
       hasInteractedRef.current = false;
       setActiveCategory("all");
+      setShowVertices(false);
+      setVisibleTerrainLayers({
+        vegetation: true,
+        water: true,
+        topography: true
+      });
       setViewBox(initialBox);
       return;
     }
@@ -450,16 +540,6 @@ export default function PropertyDrawingViewer({
   }, [focusRequest, projected.elementGeometries, propertyBox.w, animateToBox]);
 
   useEffect(() => stopAnimation, [stopAnimation]);
-
-  useEffect(() => {
-    setCurrentAreaType(areaType);
-  }, [areaType]);
-
-  useEffect(() => {
-    // Área de tipo definida - pode ser usada para estilização condicional
-    const tipoAtual = currentAreaType ?? 'padrão';
-    console.log('Tipo de área atual:', tipoAtual, AREA_COLORS[tipoAtual as keyof typeof AREA_COLORS]);
-  }, [currentAreaType]);
 
   useEffect(() => {
     const svg = svgRef.current;
@@ -641,74 +721,96 @@ export default function PropertyDrawingViewer({
         );
 
   const perimeterPath = ringsToPath(projected.propertyRings);
+  const topography = terrain?.topography ?? null;
+  void (terrain ? terrain.vegetation.features.length + terrain.water.features.length : 0);
+
+  const renderTerrainFeature = (
+    feature: GeoJsonFeature,
+    points: Point[],
+    rings: Point[][],
+    color: string,
+    fallbackLabel: string,
+    index: number
+  ) => {
+    const geometry = feature.geometry;
+    if (!geometry) {
+      return null;
+    }
+    const name = terrainFeatureName(feature);
+    const title = `${name ?? fallbackLabel} · ${fallbackLabel}`;
+    if (geometry.type === "Point") {
+      const [cx, cy] = points[0] ?? [0, 0];
+      return (
+        <g key={`${color}-${feature.id ?? index}`}>
+          <circle
+            cx={cx}
+            cy={cy}
+            r={pointRadius * 0.9}
+            fill={color}
+            stroke="#F7F7F0"
+            strokeWidth={1.5}
+            vectorEffect="non-scaling-stroke"
+          >
+            <title>{title}</title>
+          </circle>
+        </g>
+      );
+    }
+
+    const path =
+      geometry.type === "LineString" ? lineToPath(points) : ringsToPath(rings);
+    const labelAnchor = points.length
+      ? (points.reduce(
+          (acc, [x, y]) => [
+            acc[0] + x / points.length,
+            acc[1] + y / points.length
+          ],
+          [0, 0] as Point
+        ) as Point)
+      : null;
+
+    return (
+      <g key={`${color}-${feature.id ?? index}`}>
+        <path
+          d={path}
+          fill={geometry.type === "LineString" ? "none" : color}
+          fillOpacity={0.24}
+          fillRule="evenodd"
+          stroke={color}
+          strokeWidth={1.5}
+          vectorEffect="non-scaling-stroke"
+        >
+          <title>{title}</title>
+        </path>
+        {showLabels && name && labelAnchor ? (
+          <text
+            x={labelAnchor[0]}
+            y={labelAnchor[1]}
+            fontSize={labelFontSize}
+            fontWeight={600}
+            textAnchor="middle"
+            fill="#1D2A22"
+            stroke="#F7F7F0"
+            strokeWidth={labelHaloWidth}
+            paintOrder="stroke"
+            style={{ pointerEvents: "none" }}
+          >
+            {name}
+          </text>
+        ) : null}
+      </g>
+    );
+  };
 
   return (
     <div className="drawing-viewer stack" ref={containerRef}>
       <div className="drawing-viewer-toolbar" role="toolbar" aria-label="Controles do desenho">
-        <div className="drawing-viewer-controls">
-          <button
-            className="button"
-            type="button"
-            aria-label="Aumentar zoom"
-            onClick={() => zoomBy(1 / 1.5)}
-          >
-            +
-          </button>
-          <button
-            className="button"
-            type="button"
-            aria-label="Diminuir zoom"
-            onClick={() => zoomBy(1.5)}
-          >
-            −
-          </button>
-          <button
-            className="button"
-            type="button"
-            aria-label="Enquadrar desenho"
-            onClick={fit}
-          >
-            Enquadrar
-          </button>
-          <button
-            className="button"
-            type="button"
-            aria-pressed={currentAreaType === 'pasture-fence'}
-            onClick={() => setCurrentAreaType('pasture-fence')}
-          >
-            <span
-              className="map-legend__swatch"
-              style={{ backgroundColor: '#4f7d4a' }}
-              aria-hidden="true"
-            />
-            Desenhar cerca
-          </button>
-          <button
-            className="button"
-            type="button"
-            aria-pressed={currentAreaType === 'paddock'}
-            onClick={() => setCurrentAreaType('paddock')}
-          >
-            <span
-              className="map-legend__swatch"
-              style={{ backgroundColor: '#f57f17' }}
-              aria-hidden="true"
-            />
-            Dividir piquete
-          </button>
-          <button
-            className="button"
-            type="button"
-            aria-pressed={currentAreaType === 'water-point'}
-            onClick={() => setCurrentAreaType('water-point')}
-          >
-            <span
-              className="map-legend__swatch"
-              style={{ backgroundColor: '#3d6f9e' }}
-              aria-hidden="true"
-            />
-            Marcar ponto de água
-          </button>
+        <div className="drawing-viewer-controls action-row">
+          <button className="button secondary" type="button" aria-label="Aumentar zoom" onClick={() => zoomBy(1 / 1.5)}>+</button>
+          <button className="button secondary" type="button" aria-label="Diminuir zoom" onClick={() => zoomBy(1.5)}>−</button>
+          <button className="button secondary" type="button" aria-label="Enquadrar desenho" onClick={fit}>Enquadrar</button>
+          <button className={`button ${showLabels ? "primary" : "secondary"}`} type="button" aria-pressed={showLabels} onClick={() => setShowLabels((prev) => !prev)}>{showLabels ? "Ocultar rótulos" : "Mostrar rótulos"}</button>
+          <button className={`button ${showVertices ? "primary" : "secondary"}`} type="button" aria-pressed={showVertices} onClick={() => setShowVertices((prev) => !prev)}>{showVertices ? "Ocultar vértices" : "Mostrar vértices"}</button>
         </div>
         <div className="drawing-viewer-meta">
           <span className="drawing-zoom-badge mono" aria-label="Nível de ampliação">
@@ -720,41 +822,7 @@ export default function PropertyDrawingViewer({
         </div>
       </div>
 
-      {categorySummary.length > 0 ? (
-        <div className="drawing-viewer-filters" role="group" aria-label="Filtrar elementos no desenho">
-          <button
-            type="button"
-            className="drawing-filter-chip"
-            aria-pressed={activeCategory === "all"}
-            onClick={() => setActiveCategory("all")}
-          >
-            Todos ({elements.length})
-          </button>
-          {categorySummary.map((category) => (
-            <button
-              key={category.slug}
-              type="button"
-              className="drawing-filter-chip"
-              aria-pressed={activeCategory === category.slug}
-              onClick={() =>
-                setActiveCategory((current) =>
-                  current === category.slug ? "all" : category.slug
-                )
-              }
-            >
-              <span
-                className="map-legend__swatch"
-                style={{ backgroundColor: category.color }}
-                aria-hidden="true"
-              />
-              {category.label} ({category.count})
-            </button>
-          ))}
-        </div>
-      ) : null}
-
-      <div className="drawing-viewer-stage">
-        <svg
+      <svg
           ref={svgRef}
           className="drawing-viewer-svg"
           role="img"
@@ -802,6 +870,32 @@ export default function PropertyDrawingViewer({
             ))}
           </g>
 
+          {terrain && visibleTerrainLayers.vegetation
+            ? projected.vegetation.map(({ feature, points, rings }, index) =>
+                renderTerrainFeature(
+                  feature,
+                  points,
+                  rings,
+                  VEGETATION_COLOR,
+                  "Vegetação",
+                  index
+                )
+              )
+            : null}
+
+          {terrain && visibleTerrainLayers.water
+            ? projected.water.map(({ feature, points, rings }, index) =>
+                renderTerrainFeature(
+                  feature,
+                  points,
+                  rings,
+                  WATER_COLOR,
+                  "Água",
+                  index
+                )
+              )
+            : null}
+
           <path
             d={perimeterPath}
             fill="var(--moss)"
@@ -812,20 +906,65 @@ export default function PropertyDrawingViewer({
             vectorEffect="non-scaling-stroke"
           />
 
-          <g aria-hidden="true">
-            {projected.propertyPoints.map(([vx, vy], index) => (
-              <circle
-                key={`v-${index}`}
-                cx={vx}
-                cy={vy}
-                r={vertexRadius}
-                fill="var(--paper)"
-                stroke="var(--field)"
-                strokeWidth={1.5}
-                vectorEffect="non-scaling-stroke"
-              />
-            ))}
-          </g>
+          {showVertices ? (
+            <g aria-hidden="true">
+              {projected.propertyPoints.map(([vx, vy], index) => (
+                <circle
+                  key={`v-${index}`}
+                  data-testid="property-vertex"
+                  cx={vx}
+                  cy={vy}
+                  r={vertexRadius}
+                  fill="var(--paper)"
+                  stroke="var(--field)"
+                  strokeWidth={1.5}
+                  vectorEffect="non-scaling-stroke"
+                >
+                  <title>{`Vértice ${index + 1}`}</title>
+                </circle>
+              ))}
+            </g>
+          ) : null}
+
+          {terrain && visibleTerrainLayers.topography && topography
+            ? projected.topographySamples.map((sample) => (
+                <g key={`${sample.longitude}-${sample.latitude}`}>
+                  <circle
+                    cx={sample.point[0]}
+                    cy={sample.point[1]}
+                    r={pointRadius * 0.72}
+                    fill={elevationColor(
+                      sample.elevation_m,
+                      topography.min_elevation_m,
+                      topography.max_elevation_m
+                    )}
+                    stroke="#1D2A22"
+                    strokeWidth={1.2}
+                    vectorEffect="non-scaling-stroke"
+                  >
+                    <title>
+                      {`Elevação ${formatNumber(sample.elevation_m)} m · ${sample.latitude.toFixed(5)}, ${sample.longitude.toFixed(5)}`}
+                    </title>
+                  </circle>
+                  {showLabels ? (
+                    <text
+                      x={sample.point[0]}
+                      y={sample.point[1] - pointRadius - 5 * unit}
+                      fontSize={labelFontSize}
+                      fontWeight={700}
+                      textAnchor="middle"
+                      fill="#1D2A22"
+                      stroke="#F7F7F0"
+                      strokeWidth={labelHaloWidth}
+                      paintOrder="stroke"
+                      style={{ pointerEvents: "none" }}
+                    >
+                      {`${formatNumber(sample.elevation_m)} m`}
+                    </text>
+                  ) : null}
+                </g>
+              ))
+            : null}
 
           {visibleElements.map(({ element, points, rings }) => {
             const color = elementCategoryColors[element.category] ?? "#1D2A22";
@@ -951,11 +1090,81 @@ export default function PropertyDrawingViewer({
           />
           <span>{formatDistanceMeters(scaleBarMeters)}</span>
         </div>
-      </div>
+
+
+      <details className="drawing-filters-panel">
+        <summary>Filtros e camadas do desenho</summary>
+        <div className="stack">
+          {categorySummary.length > 0 ? (
+            <div className="drawing-viewer-filters" role="group" aria-label="Filtrar elementos no desenho">
+              <button type="button" className={`map-legend__item ${activeCategory === "all" ? "is-active" : ""}`} aria-pressed={activeCategory === "all"} onClick={() => setActiveCategory("all")}>Todos ({elements.length})</button>
+              {categorySummary.map((category) => (
+                <button key={category.slug} type="button" className={`map-legend__item ${activeCategory === category.slug ? "is-active" : ""}`} aria-pressed={activeCategory === category.slug} onClick={() => setActiveCategory((current) => current === category.slug ? "all" : category.slug)}>
+                  <span className="map-legend__swatch" style={{ backgroundColor: category.color }} aria-hidden="true" />
+                  {category.label} ({category.count})
+                </button>
+              ))}
+            </div>
+          ) : <p className="muted">Sem elementos cadastrados para filtrar.</p>}
+
+          {terrain ? (
+            <div className="drawing-viewer-filters" role="group" aria-label="Camadas de terreno no desenho">
+              <button type="button" className={`map-legend__item ${visibleTerrainLayers.vegetation ? "is-active" : ""}`} aria-pressed={visibleTerrainLayers.vegetation} onClick={() => toggleTerrainLayer("vegetation")}>
+                <span className="map-legend__swatch" style={{ backgroundColor: VEGETATION_COLOR }} aria-hidden="true" />
+                Vegetação ({terrain.vegetation.features.length})
+              </button>
+              <button type="button" className={`map-legend__item ${visibleTerrainLayers.water ? "is-active" : ""}`} aria-pressed={visibleTerrainLayers.water} onClick={() => toggleTerrainLayer("water")}>
+                <span className="map-legend__swatch" style={{ backgroundColor: WATER_COLOR }} aria-hidden="true" />
+                Água ({terrain.water.features.length})
+              </button>
+              <button type="button" className={`map-legend__item ${visibleTerrainLayers.topography ? "is-active" : ""}`} aria-pressed={visibleTerrainLayers.topography} disabled={!topography || topography.samples.length === 0} onClick={() => toggleTerrainLayer("topography")}>
+                <span className="map-legend__swatch map-legend__swatch--elevation" aria-hidden="true" />
+                Topografia ({topography?.samples.length ?? 0})
+              </button>
+            </div>
+          ) : null}
+
+          {visibleTerrainLayers.topography && topography && topography.samples.length > 0 ? (
+            <div className="drawing-terrain-legend drawing-terrain-elevation" aria-label="Legenda de altitude">
+              <span className="muted">Altitude</span>
+              <span className="mono">{formatNumber(topography.min_elevation_m)} m</span>
+              <span className="drawing-terrain-ramp" aria-hidden="true" />
+              <span className="mono">{formatNumber(topography.max_elevation_m)} m</span>
+            </div>
+          ) : null}
+          {visibleTerrainLayers.topography && terrain && !topography ? (
+            <p className="muted">Topografia indisponível. Nenhuma elevação foi estimada.</p>
+          ) : null}
+
+          <div className="drawing-legend" aria-label="Legenda de elementos">
+            <span className="drawing-legend-item">
+              <span className="drawing-swatch drawing-swatch--property" aria-hidden="true" />
+              Perímetro da propriedade
+            </span>
+            <span className="drawing-legend-item">
+              <span className="drawing-swatch" style={{ backgroundColor: VEGETATION_COLOR }} aria-hidden="true" />
+              Vegetação (OSM)
+            </span>
+            <span className="drawing-legend-item">
+              <span className="drawing-swatch" style={{ backgroundColor: WATER_COLOR }} aria-hidden="true" />
+              Água (OSM)
+            </span>
+            {categorySummary.map((category) => (
+              <span className="drawing-legend-item" key={category.slug}>
+                <span className="drawing-swatch" style={{ backgroundColor: category.color }} aria-hidden="true" />
+                {category.label} ({category.count})
+              </span>
+            ))}
+          </div>
+        </div>
+      </details>
 
       <p className="muted drawing-viewer-hint">
         Arraste para mover, use a roda do mouse ou clique duas vezes para ampliar. Teclas: +/−, setas e 0 para enquadrar.
       </p>
+      {terrain && terrain.limitations.length > 0 ? (
+        <p className="muted">Limitações: {terrain.limitations.join(" ")}</p>
+      ) : null}
     </div>
   );
 }

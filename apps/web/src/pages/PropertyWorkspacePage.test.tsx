@@ -133,23 +133,26 @@ afterEach(() => {
 });
 
 describe("PropertyWorkspacePage", () => {
-  it("abre na visão de mapa por padrão e alterna para desenho", async () => {
+  it("abre no painel mapa e desenho por padrão e alterna para análise", async () => {
     renderWorkspace("/propriedades/p1");
 
     expect(
-      await screen.findByRole("tab", { name: "Mapa", selected: true })
+      await screen.findByRole("tab", { name: "Mapa e desenho", selected: true })
     ).toBeTruthy();
-    fireEvent.click(screen.getByRole("tab", { name: "Desenho" }));
     expect(
       await screen.findByLabelText("Visor de desenho técnico")
     ).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Análise e relatório" }));
+    expect(
+      await screen.findByText("Análise completa da propriedade")
+    ).toBeTruthy();
   });
 
-  it("respeita ?view=desenho na URL", async () => {
-    renderWorkspace("/propriedades/p1?view=desenho");
+  it("respeita ?view=analise na URL", async () => {
+    renderWorkspace("/propriedades/p1?view=analise");
 
     expect(
-      await screen.findByRole("tab", { name: "Desenho", selected: true })
+      await screen.findByRole("tab", { name: "Análise e relatório", selected: true })
     ).toBeTruthy();
   });
 });
