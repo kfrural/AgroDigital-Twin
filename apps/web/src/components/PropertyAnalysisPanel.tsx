@@ -45,6 +45,7 @@ export default function PropertyAnalysisPanel({
   alerts
 }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [compareId, setCompareId] = useState<string>("");
 
   const byCategory = useMemo(() => {
     const counts = new Map<string, number>();
@@ -57,11 +58,25 @@ export default function PropertyAnalysisPanel({
   }, [elements]);
 
   const selected = elements.find((e) => e.id === selectedId) ?? null;
+  const compare = elements.find((e) => e.id === compareId) ?? null;
   const vegCount = terrain?.vegetation?.features?.length ?? 0;
   const waterCount = terrain?.water?.features?.length ?? 0;
-  const latestIndicators = [...indicators]
-    .sort((a, b) => (b.computed_at ?? "").localeCompare(a.computed_at ?? ""))
-    .slice(0, 8);
+  const sortedIndicators = [...indicators].sort((a, b) =>
+    (b.computed_at ?? "").localeCompare(a.computed_at ?? "")
+  );
+  const latestIndicators = sortedIndicators.slice(0, 8);
+  const indicatorSeries = Array.from(
+    sortedIndicators.reduce((map, ind) => {
+      const list = map.get(ind.code) ?? [];
+      list.push(ind);
+      map.set(ind.code, list);
+      return map;
+    }, new Map<string, Indicator[]>())
+  ).map(([code, items]) => {
+    const [latest, previous] = items;
+    const delta = previous ? latest.value - previous.value : null;
+    return { code, latest, previous, delta, count: items.length };
+  });
   const pendingElements = elements.filter((el) => el.validation_status !== "validated").length;
   const simulatedElements = elements.filter((el) => el.attributes?.simulated === true).length;
   const evidenceRows = [
@@ -208,28 +223,87 @@ export default function PropertyAnalysisPanel({
         </section>
       </div>
 
+      <section className="card stack" aria-labelledby="compare-title">
+        <h3 id="compare-title">Comparação entre áreas</h3>
+        <p className="muted">Compare registros cadastrados. A comparação usa apenas metadados disponíveis; não estima produção nem diagnóstico.</p>
+        {elements.length < 2 ? (
+          <p className="muted">Cadastre ao menos duas áreas para comparar.</p>
+        ) : (
+          <div className="stack">
+            <label className="field">
+              <span>Comparar com</span>
+              <select value={compareId} onChange={(e) => setCompareId(e.target.value)}>
+                <option value="">Selecione uma área</option>
+                {elements.filter((el) => el.id !== selectedId).map((el) => (
+                  <option key={el.id} value={el.id}>{el.name ?? categoryLabel(el.category)} ({categoryLabel(el.category)})</option>
+                ))}
+              </select>
+            </label>
+            {selected && compare ? (
+              <div className="table-wrap">
+                <table className="data-table">
+                  <thead><tr><th>Campo</th><th>{selected.name ?? "Área A"}</th><th>{compare.name ?? "Área B"}</th></tr></thead>
+                  <tbody>
+                    <tr><td>Categoria</td><td>{categoryLabel(selected.category)}</td><td>{categoryLabel(compare.category)}</td></tr>
+                    <tr><td>Validação</td><td>{validationLabel(selected.validation_status)}</td><td>{validationLabel(compare.validation_status)}</td></tr>
+                    <tr><td>Confiança</td><td className="mono">{confidenceLabel(selected.confidence)}</td><td className="mono">{confidenceLabel(compare.confidence)}</td></tr>
+                    <tr><td>Método</td><td>{selected.detection_method ?? "Não informado"}</td><td>{compare.detection_method ?? "Não informado"}</td></tr>
+                    <tr><td>Observado em</td><td className="mono">{selected.observed_at ? formatDateTime(selected.observed_at) : "Não informado"}</td><td className="mono">{compare.observed_at ? formatDateTime(compare.observed_at) : "Não informado"}</td></tr>
+                    <tr><td>Origem</td><td className="mono">{selected.source_id ?? "Não informada"}</td><td className="mono">{compare.source_id ?? "Não informada"}</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="muted">Selecione uma área na lista e outra no comparador.</p>
+            )}
+          </div>
+        )}
+      </section>
+
       <section className="card stack" aria-labelledby="signals-title">
         <h3 id="signals-title">Observações e indicadores</h3>
         {latestIndicators.length === 0 && alerts.length === 0 ? (
           <p className="muted">Nenhum indicador ou alerta processado para esta propriedade ainda. Quando houver observações, elas aparecerão com fonte, data e método.</p>
         ) : null}
-        {latestIndicators.length > 0 ? (
+        {indicatorSeries.length > 0 ? (
           <div className="table-wrap">
             <table className="data-table">
-              <thead><tr><th>Indicador</th><th>Valor</th><th>Método</th><th>Calculado em</th><th>Validação</th></tr></thead>
+              <thead><tr><th>Indicador</th><th>Último valor</th><th>Anterior</th><th>Variação</th><th>Leituras</th><th>Validação</th></tr></thead>
               <tbody>
-                {latestIndicators.map((ind) => (
-                  <tr key={ind.id}>
-                    <td>{ind.code}</td>
-                    <td className="mono">{formatNumber(ind.value)} {ind.unit}</td>
-                    <td>{ind.method ?? "Não informado"}</td>
-                    <td className="mono">{formatDateTime(ind.computed_at)}</td>
-                    <td>{validationLabel(ind.validation_status)}</td>
+                {indicatorSeries.map((series) => (
+                  <tr key={series.code}>
+                    <td>{series.code}</td>
+                    <td className="mono">{formatNumber(series.latest.value)} {series.latest.unit}</td>
+                    <td className="mono">{series.previous ? `${formatNumber(series.previous.value)} ${series.previous.unit}` : "Sem histórico"}</td>
+                    <td className="mono">{series.delta === null ? "—" : `${series.delta > 0 ? "+" : ""}${formatNumber(series.delta)} ${series.latest.unit}`}</td>
+                    <td className="mono">{series.count}</td>
+                    <td>{validationLabel(series.latest.validation_status)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+        ) : null}
+        {latestIndicators.length > 0 ? (
+          <details className="drawing-filters-panel">
+            <summary>Ver leituras recentes</summary>
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead><tr><th>Indicador</th><th>Valor</th><th>Método</th><th>Calculado em</th><th>Validação</th></tr></thead>
+                <tbody>
+                  {latestIndicators.map((ind) => (
+                    <tr key={ind.id}>
+                      <td>{ind.code}</td>
+                      <td className="mono">{formatNumber(ind.value)} {ind.unit}</td>
+                      <td>{ind.method ?? "Não informado"}</td>
+                      <td className="mono">{formatDateTime(ind.computed_at)}</td>
+                      <td>{validationLabel(ind.validation_status)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
         ) : null}
         {alerts.length > 0 ? (
           <ul className="stack">

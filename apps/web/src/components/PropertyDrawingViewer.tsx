@@ -48,12 +48,6 @@ const DEFAULT_VIEWPORT = { width: 600, height: 420 };
 const VEGETATION_COLOR = "#4f7d4a";
 const WATER_COLOR = "#3d6f9e";
 const ELEVATION_RAMP = ["#2c7bb6", "#abd9e9", "#ffffbf", "#fdae61", "#d7191c"];
-const terrainStatusLabels: Record<TerrainSnapshot["status"], string> = {
-  ok: "Completo",
-  partial: "Parcial",
-  unavailable: "Indisponível"
-};
-
 function elevationColor(value: number, min: number, max: number): string {
   const span = max - min;
   const ratio = span > 0 ? (value - min) / span : 0.5;
@@ -1097,99 +1091,6 @@ export default function PropertyDrawingViewer({
           <span>{formatDistanceMeters(scaleBarMeters)}</span>
         </div>
 
-      {terrain ? (
-        <section className="drawing-terrain-legend stack" aria-label="Legenda do terreno">
-          <div className="drawing-terrain-legend__header">
-            <div>
-              <strong>Legenda geográfica</strong>
-              <p className="muted">
-                Área {formatNumber(property.area_ha)} ha · Perímetro{" "}
-                {formatNumber(property.perimeter_m)} m
-              </p>
-            </div>
-            <span className={`terrain-status terrain-status--${terrain.status}`}>
-              {terrainStatusLabels[terrain.status]}
-            </span>
-          </div>
-
-          <div className="drawing-terrain-legend__layers">
-            <span>
-              <span
-                className="drawing-terrain-swatch"
-                style={{ backgroundColor: VEGETATION_COLOR }}
-                aria-hidden="true"
-              />
-              Vegetação: {terrain.vegetation.features.length}
-            </span>
-            <span>
-              <span
-                className="drawing-terrain-swatch"
-                style={{ backgroundColor: WATER_COLOR }}
-                aria-hidden="true"
-              />
-              Água: {terrain.water.features.length}
-            </span>
-            <span>
-              <span
-                className="drawing-terrain-swatch"
-                style={{ background: ELEVATION_RAMP[3] }}
-                aria-hidden="true"
-              />
-              Topografia: {topography?.samples.length ?? 0} amostras
-            </span>
-          </div>
-
-          {topography ? (
-            <div className="drawing-terrain-elevation">
-              <div
-                className="drawing-terrain-elevation__ramp"
-                style={{
-                  background: `linear-gradient(90deg, ${ELEVATION_RAMP.join(", ")})`
-                }}
-                aria-hidden="true"
-              />
-              <div className="drawing-terrain-elevation__labels">
-                <span className="mono">
-                  {formatNumber(topography.min_elevation_m)} m
-                </span>
-                <span>Média {formatNumber(topography.mean_elevation_m)} m</span>
-                <span className="mono">
-                  {formatNumber(topography.max_elevation_m)} m
-                </span>
-              </div>
-              <p className="muted">
-                Relevo de {formatNumber(topography.relief_m)} m ·{" "}
-                {topography.method}
-              </p>
-            </div>
-          ) : (
-            <p className="muted">
-              Topografia indisponível. Nenhuma elevação foi estimada.
-            </p>
-          )}
-
-          {terrain.stale ? (
-            <p className="muted">
-              Dados podem estar desatualizados. A fonte externa não respondeu na
-              última atualização.
-            </p>
-          ) : null}
-
-          {terrain.sources.length > 0 ? (
-            <p className="muted">
-              Fontes: {terrain.sources.map((source) => source.name).join(", ")}
-            </p>
-          ) : null}
-
-          {terrain.limitations.length > 0 ? (
-            <ul className="drawing-terrain-limitations">
-              {terrain.limitations.map((limitation) => (
-                <li key={limitation}>{limitation}</li>
-              ))}
-            </ul>
-          ) : null}
-        </section>
-      ) : null}
 
       <details className="drawing-filters-panel">
         <summary>Filtros e camadas do desenho</summary>
@@ -1224,12 +1125,15 @@ export default function PropertyDrawingViewer({
           ) : null}
 
           {visibleTerrainLayers.topography && topography && topography.samples.length > 0 ? (
-            <div className="drawing-terrain-legend" aria-label="Legenda de altitude">
+            <div className="drawing-terrain-legend drawing-terrain-elevation" aria-label="Legenda de altitude">
               <span className="muted">Altitude</span>
               <span className="mono">{formatNumber(topography.min_elevation_m)} m</span>
               <span className="drawing-terrain-ramp" aria-hidden="true" />
               <span className="mono">{formatNumber(topography.max_elevation_m)} m</span>
             </div>
+          ) : null}
+          {visibleTerrainLayers.topography && terrain && !topography ? (
+            <p className="muted">Topografia indisponível. Nenhuma elevação foi estimada.</p>
           ) : null}
 
           <div className="drawing-legend" aria-label="Legenda de elementos">
@@ -1258,6 +1162,9 @@ export default function PropertyDrawingViewer({
       <p className="muted drawing-viewer-hint">
         Arraste para mover, use a roda do mouse ou clique duas vezes para ampliar. Teclas: +/−, setas e 0 para enquadrar.
       </p>
+      {terrain && terrain.limitations.length > 0 ? (
+        <p className="muted">Limitações: {terrain.limitations.join(" ")}</p>
+      ) : null}
     </div>
   );
 }

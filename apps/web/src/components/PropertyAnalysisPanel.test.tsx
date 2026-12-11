@@ -30,6 +30,6 @@ describe("PropertyAnalysisPanel", () => {
       </MemoryRouter>
     );
     expect(screen.getByText("Leitura do território")).toBeTruthy();
-    expect(screen.getByText(/Nenhum elemento cadastrado/)).toBeTruthy();
+    expect(screen.getAllByText(/Nenhum elemento cadastrado/).length).toBeGreaterThan(0);
   });
 });
