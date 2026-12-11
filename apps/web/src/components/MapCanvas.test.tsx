@@ -422,7 +422,7 @@ describe("MapCanvas", () => {
     expect(draftFeatures.features).toContainEqual({
       type: "Feature",
       id: "draft-polygon",
-      properties: {},
+      properties: { valid: true },
       geometry: { type: "Polygon", coordinates: [[...POINTS, POINTS[0]]] }
     });
   });

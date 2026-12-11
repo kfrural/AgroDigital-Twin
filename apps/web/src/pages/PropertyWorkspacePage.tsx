@@ -151,6 +151,7 @@ export default function PropertyWorkspacePage() {
             alerts={alerts}
             selectedElementId={selectedElementId}
             onSelectElement={setSelectedElementId}
+            propertyId={id as string}
           />
         )}
       </section>

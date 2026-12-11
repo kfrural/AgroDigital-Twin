@@ -214,6 +214,20 @@ function areSamePoints(
   );
 }
 
+function hasConsecutiveDuplicate(points: [number, number][]): boolean {
+  return points.some((point, index) => {
+    if (index === 0) return false;
+    const previous = points[index - 1];
+    return previous[0] === point[0] && previous[1] === point[1];
+  });
+}
+
+function isPolygonValid(points: [number, number][]): boolean {
+  if (points.length < 3) return false;
+  if (hasConsecutiveDuplicate(points)) return false;
+  return true;
+}
+
 function draftToFeatureCollection(points: [number, number][]): GeoJSON.FeatureCollection {
   const features: GeoJSON.Feature[] = points.map((point, index) => ({
     type: "Feature",
@@ -232,10 +246,11 @@ function draftToFeatureCollection(points: [number, number][]): GeoJSON.FeatureCo
   }
 
   if (points.length > 2) {
+    const valid = isPolygonValid(points);
     features.push({
       type: "Feature",
       id: "draft-polygon",
-      properties: {},
+      properties: { valid },
       geometry: { type: "Polygon", coordinates: [[...points, points[0]]] }
     });
   }
@@ -499,14 +514,30 @@ export default function MapCanvas(props: MapCanvasProps & { terrain?: TerrainSna
         type: "fill",
         source: "draft",
         filter: ["==", ["geometry-type"], "Polygon"],
-        paint: { "fill-color": "#d88c2b", "fill-opacity": 0.2 }
+        paint: {
+          "fill-color": [
+            "case",
+            ["==", ["get", "valid"], true],
+            "#2e7d32",
+            "#c62828"
+          ],
+          "fill-opacity": 0.2
+        }
       });
       map.addLayer({
         id: "draft-line",
         type: "line",
         source: "draft",
         filter: ["==", ["geometry-type"], "LineString"],
-        paint: { "line-color": "#d88c2b", "line-width": 2 }
+        paint: {
+          "line-color": [
+            "case",
+            ["==", ["get", "valid"], true],
+            "#2e7d32",
+            "#c62828"
+          ],
+          "line-width": 2
+        }
       });
       map.addLayer({
         id: "draft-points",

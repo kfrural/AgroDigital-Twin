@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { elementCategoryColors, findElementCategory } from "@/lib/elementCategories";
 import { formatDateTime, formatNumber, validationLabel } from "@/lib/formatters";
+import { downloadPropertyGeojson } from "@/lib/downloadGeojson";
+import { slugifyFilename } from "@/lib/formatters";
 import type { Alert, Indicator, Property, TerrainSnapshot, TerritoryElement } from "@/types/api";
 
 type Props = {
@@ -12,6 +14,7 @@ type Props = {
   alerts: Alert[];
   selectedElementId?: string | null;
   onSelectElement?: (id: string | null) => void;
+  propertyId: string;
 };
 
 function categoryLabel(category: string): string {
@@ -46,7 +49,8 @@ export default function PropertyAnalysisPanel({
   indicators,
   alerts,
   selectedElementId,
-  onSelectElement
+  onSelectElement,
+  propertyId
 }: Props) {
   const [internalSelectedId, setInternalSelectedId] = useState<string | null>(null);
   const [compareId, setCompareId] = useState<string>("");
@@ -130,11 +134,15 @@ export default function PropertyAnalysisPanel({
   return (
     <div className="analysis-panel stack">
       <section className="card stack">
-        <p className="eyebrow">Análise geográfica</p>
-        <h2>Leitura do território</h2>
-        <p className="muted">
-          Resumo baseado em geometria cadastrada, camadas de terreno e observações registradas. Os sinais apoiam a decisão e não substituem vistoria técnica.
-        </p>
+        <div className="page-header compact-header">
+          <div>
+            <p className="eyebrow">Análise geográfica</p>
+            <h2>Leitura do território</h2>
+            <p className="muted">
+              Resumo baseado em geometria cadastrada, camadas de terreno e observações registradas. Os sinais apoiam a decisão e não substituem vistoria técnica.
+            </p>
+          </div>
+        </div>
         <dl className="detail-stats">
           <div><dt>Área</dt><dd className="mono">{formatNumber(property.area_ha)} ha</dd></div>
           <div><dt>Perímetro</dt><dd className="mono">{formatNumber(property.perimeter_m)} m</dd></div>
@@ -357,7 +365,16 @@ export default function PropertyAnalysisPanel({
             <h3 id="report-title">Análise completa da propriedade</h3>
             <p className="muted">Texto consolidado para leitura de campo, planejamento e acompanhamento. Gerado a partir dos dados cadastrados e das fontes disponíveis no sistema.</p>
           </div>
-          <button className="button primary" type="button" onClick={() => window.print()}>Imprimir / salvar PDF</button>
+          <div className="action-row">
+            <button className="button primary" type="button" onClick={() => window.print()}>Imprimir / salvar PDF</button>
+            <button
+              className="button"
+              type="button"
+              onClick={() => downloadPropertyGeojson(propertyId, `propriedade-${slugifyFilename(property.name)}.geojson`)}
+            >
+              Baixar GeoJSON
+            </button>
+          </div>
         </div>
 
         <div className="report-prose">
