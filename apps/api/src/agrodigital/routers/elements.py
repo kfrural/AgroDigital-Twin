@@ -77,18 +77,36 @@ def _clip_to_property(geometry: Any, property_geom: Any) -> Any:
             detail="Element geometry must be inside the property",
         )
     if clipped.geom_type == "GeometryCollection":
-        polygons = [g for g in clipped.geoms if g.geom_type in {"Polygon", "MultiPolygon"} and not g.is_empty]
-        lines = [g for g in clipped.geoms if g.geom_type in {"LineString", "MultiLineString"} and not g.is_empty]
-        points = [g for g in clipped.geoms if g.geom_type in {"Point", "MultiPoint"} and not g.is_empty]
+        polygons = [
+            g
+            for g in clipped.geoms
+            if g.geom_type in {"Polygon", "MultiPolygon"} and not g.is_empty
+        ]
+        lines = [
+            g
+            for g in clipped.geoms
+            if g.geom_type in {"LineString", "MultiLineString"} and not g.is_empty
+        ]
+        points = [
+            g
+            for g in clipped.geoms
+            if g.geom_type in {"Point", "MultiPoint"} and not g.is_empty
+        ]
         if polygons:
             clipped = max(polygons, key=lambda g: g.area)
         elif lines:
             clipped = max(lines, key=lambda g: g.length)
         elif points:
             clipped = points[0]
-    if geometry.geom_type == "Polygon" and clipped.geom_type in {"Polygon", "MultiPolygon"}:
+    if geometry.geom_type == "Polygon" and clipped.geom_type in {
+        "Polygon",
+        "MultiPolygon",
+    }:
         return clipped
-    if geometry.geom_type == "LineString" and clipped.geom_type in {"LineString", "MultiLineString"}:
+    if geometry.geom_type == "LineString" and clipped.geom_type in {
+        "LineString",
+        "MultiLineString",
+    }:
         return clipped
     if geometry.geom_type == "Point" and clipped.geom_type == "Point":
         return clipped
@@ -250,10 +268,12 @@ def derive_paddock_areas(
             minx, miny, maxx, maxy = base.bounds
             diag = ((maxx - minx) ** 2 + (maxy - miny) ** 2) ** 0.5 or 1.0
             ext = max(diag * 2.0, 0.01)
-            def _ext(a, b):
-                dx, dy = b[0]-a[0], b[1]-a[1]
-                ln = ((dx*dx)+(dy*dy))**0.5 or 1.0
-                return (a[0]-dx/ln*ext, a[1]-dy/ln*ext)
+
+            def _ext(a, b, ext=ext):
+                dx, dy = b[0] - a[0], b[1] - a[1]
+                ln = ((dx * dx) + (dy * dy)) ** 0.5 or 1.0
+                return (a[0] - dx / ln * ext, a[1] - dy / ln * ext)
+
             coords[0] = _ext(coords[0], coords[1])
             coords[-1] = _ext(coords[-1], coords[-2])
             lines.append(LineString(coords))
@@ -268,7 +288,13 @@ def derive_paddock_areas(
         if clipped.geom_type == "Polygon":
             pieces.append(clipped)
         elif clipped.geom_type == "MultiPolygon":
-            pieces.extend([g for g in clipped.geoms if not g.is_empty and g.geom_type == "Polygon"])
+            pieces.extend(
+                [
+                    g
+                    for g in clipped.geoms
+                    if not g.is_empty and g.geom_type == "Polygon"
+                ]
+            )
     pieces = [p.buffer(0) for p in pieces if not p.is_empty]
     pieces = [p for p in pieces if p.area > 0.000000001]
     features = []
@@ -278,10 +304,18 @@ def derive_paddock_areas(
             "name": f"Piquete {index}",
             "geometry": mapping(piece),
         })
-    return {"type": "FeatureCollection", "features": features, "fence_count": len(fences)}
+    return {
+        "type": "FeatureCollection",
+        "features": features,
+        "fence_count": len(fences),
+    }
 
 
-@router.post("/split-paddock", response_model=TerritoryElementList, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/split-paddock",
+    response_model=TerritoryElementList,
+    status_code=status.HTTP_201_CREATED,
+)
 def split_paddock(
     property_id: UUID,
     payload: PaddockSplitCreate,
@@ -304,7 +338,10 @@ def split_paddock(
             )
         )
         if source is None:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Element not found")
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Element not found",
+            )
         base_geom = to_shape(cast(WKBElement, source.geometry))
     else:
         source = None
@@ -333,7 +370,9 @@ def split_paddock(
         minx, miny, maxx, maxy = base_geom.bounds
         diag = ((maxx - minx) ** 2 + (maxy - miny) ** 2) ** 0.5 or 1.0
 
-        def _extend(a: tuple[float, float], b: tuple[float, float]) -> tuple[float, float]:
+        def _extend(
+            a: tuple[float, float], b: tuple[float, float]
+        ) -> tuple[float, float]:
             ax, ay = a
             bx, by = b
             dx, dy = bx - ax, by - ay
@@ -354,7 +393,8 @@ def split_paddock(
         )
 
     polygons = list(shapely_split(base_geom, line).geoms)
-    polygons = [p for p in polygons if p.geom_type in {"Polygon", "MultiPolygon"} and not p.is_empty]
+    allowed_types = {"Polygon", "MultiPolygon"}
+    polygons = [p for p in polygons if p.geom_type in allowed_types and not p.is_empty]
 
     if len(polygons) < 2:
         raise HTTPException(
@@ -363,7 +403,8 @@ def split_paddock(
         )
 
     names = [name.strip() for name in payload.names if name and name.strip()]
-    category = payload.category if payload.category in {"paddock", "pasture-fence"} else "paddock"
+    is_valid_category = payload.category in {"paddock", "pasture-fence"}
+    category = payload.category if is_valid_category else "paddock"
     default_prefix = "Piquete" if category == "paddock" else "Área cercada"
     created: list[TerritoryElement] = []
     for index, piece in enumerate(polygons):
@@ -373,7 +414,10 @@ def split_paddock(
             category=category,
             name=name,
             geometry=from_shape(piece, srid=4326),
-            attributes={"generated_by": "split_paddock", "source_element_id": str(source.id) if source else None},
+            attributes={
+                "generated_by": "split_paddock",
+                "source_element_id": str(source.id) if source else None,
+            },
             detection_method="manual_split",
             validation_status="validated",
         )

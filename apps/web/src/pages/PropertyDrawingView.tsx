@@ -104,20 +104,9 @@ export default function PropertyDrawingView() {
   return (
     <div className="property-detail-page stack">
       <header className="page-header detail-header">
-        <div className="stack">
-          <div className="detail-breadcrumbs">
-            <Link to={`/propriedades/${property.id}`}>Voltar à propriedade</Link>
-            <Link to={`/propriedades/${property.id}/recomendacoes`}>Recomendações</Link>
-          </div>
-          <h1>{property.name}</h1>
-          <p className="muted">
-            {property.municipality ?? "Município não informado"}
-            {property.state ? ` · ${property.state}` : ""}
-            {property.activities.length > 0
-              ? ` · ${property.activities.join(", ")}`
-              : ""}
-            {property.size_class ? ` · Porte: ${property.size_class}` : ""}
-          </p>
+        <div className="detail-breadcrumbs">
+          <Link to={`/propriedades/${property.id}`}>Voltar à propriedade</Link>
+          <Link to={`/propriedades/${property.id}/recomendacoes`}>Recomendações</Link>
         </div>
         <div className="detail-header-actions">
           <button
@@ -136,25 +125,6 @@ export default function PropertyDrawingView() {
           {downloadError}
         </div>
       ) : null}
-
-      <dl className="card detail-summary-grid" aria-label="Medidas e situação da propriedade">
-        <div>
-          <dt>Área</dt>
-          <dd className="mono">{formatNumber(property.area_ha)} ha</dd>
-        </div>
-        <div>
-          <dt>Perímetro</dt>
-          <dd className="mono">{formatNumber(property.perimeter_m)} m</dd>
-        </div>
-        <div>
-          <dt>Origem do perímetro</dt>
-          <dd>{property.geometry_source}</dd>
-        </div>
-        <div>
-          <dt>Validação</dt>
-          <dd>{validationLabel(property.validation_status)}</dd>
-        </div>
-      </dl>
 
       <section className="card drawing-shell stack" aria-label="Visor de desenho técnico">
         <PropertyDrawingViewer
@@ -192,6 +162,25 @@ export default function PropertyDrawingView() {
           </div>
         ) : null}
       </section>
+
+      <dl className="card detail-summary-grid" aria-label="Medidas e situação da propriedade">
+        <div>
+          <dt>Área</dt>
+          <dd className="mono">{formatNumber(property.area_ha)} ha</dd>
+        </div>
+        <div>
+          <dt>Perímetro</dt>
+          <dd className="mono">{formatNumber(property.perimeter_m)} m</dd>
+        </div>
+        <div>
+          <dt>Origem do perímetro</dt>
+          <dd>{property.geometry_source}</dd>
+        </div>
+        <div>
+          <dt>Validação</dt>
+          <dd>{validationLabel(property.validation_status)}</dd>
+        </div>
+      </dl>
 
       <section className="card stack" aria-labelledby="detail-elements-title">
         <div className="detail-section-header">
