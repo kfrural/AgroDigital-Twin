@@ -101,7 +101,7 @@ export default function PropertyWorkspacePage() {
         </div>
       </header>
 
-      {terrain ? (
+      {terrain && view === "painel" ? (
         <div className="terrain-layer-chips" aria-label="Camadas de terreno">
           <button
             type="button"
@@ -148,7 +148,7 @@ export default function PropertyWorkspacePage() {
         )}
       </section>
 
-      {id ? <TerrainPanel propertyId={id} /> : null}
+      {id && view === "analise" ? <TerrainPanel propertyId={id} /> : null}
     </div>
   );
 }
