@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import PropertyCard from "@/components/PropertyCard";
 import { useProperties, type PropertyFilters } from "@/hooks/useProperties";
+import { useCreateProperty } from "@/hooks/useProperty";
 import { ApiError } from "@/lib/api";
 import { clearToken } from "@/lib/auth";
 
@@ -13,6 +14,38 @@ export default function PropertyGalleryPage() {
   const [filters, setFilters] = useState<PropertyFilters>({});
   const { properties, isLoading, error, refetch } = useProperties(filters);
   const unauthorized = error instanceof ApiError && error.status === 401;
+  const navigate = useNavigate();
+  const createProperty = useCreateProperty();
+  const [demoLoading, setDemoLoading] = useState(false);
+
+      const handleLoadDemo = async () => {
+    setDemoLoading(true);
+    try {
+      const demoGeometry: { type: "Polygon"; coordinates: number[][][] } = {
+        type: "Polygon",
+        coordinates: [[
+          [-43.95, -19.95],
+          [-43.93, -19.95],
+          [-43.93, -19.93],
+          [-43.95, -19.93],
+          [-43.95, -19.95]
+        ]]
+      };
+      await createProperty.mutateAsync({
+        name: "Fazenda Exemplo (Simulada)",
+        geometry: demoGeometry,
+        municipality: "Santa Bárbara",
+        state: "MG",
+        activities: ["agricultura", "pecuaria"],
+        geometry_source: "simulado"
+      });
+      navigate("/propriedades/nova?demo=true");
+    } catch {
+      alert("Erro ao carregar exemplo. Tente novamente.");
+    } finally {
+      setDemoLoading(false);
+    }
+  };
 
   useEffect(() => {
     if (unauthorized) {
@@ -39,13 +72,23 @@ export default function PropertyGalleryPage() {
             Escolha uma propriedade para abrir o mapa ou continuar o desenho.
           </p>
         </div>
-        <div className="gallery-summary">
-          <span>
-            <strong>{properties.length}</strong> propriedades
-          </span>
-          <span>
-            <strong>{areaFormatter.format(totalAreaHa)}</strong> ha
-          </span>
+        <div className="action-row">
+          <button
+            className="button secondary"
+            type="button"
+            onClick={handleLoadDemo}
+            disabled={demoLoading || createProperty.isPending}
+          >
+            {demoLoading || createProperty.isPending ? "Carregando exemplo..." : "Carregar exemplo simulado"}
+          </button>
+          <div className="gallery-summary">
+            <span>
+              <strong>{properties.length}</strong> propriedades
+            </span>
+            <span>
+              <strong>{areaFormatter.format(totalAreaHa)}</strong> ha
+            </span>
+          </div>
         </div>
       </header>
 

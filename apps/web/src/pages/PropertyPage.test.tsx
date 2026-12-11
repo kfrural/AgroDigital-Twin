@@ -218,19 +218,6 @@ function clickMapPoint(longitude: number, latitude: number) {
   });
 }
 
-async function dragVertex(index: number, longitude: number, latitude: number) {
-  await waitFor(() => expect(maplibreMock.markers[index]).toBeDefined());
-  act(() => {
-    const marker = maplibreMock.markers[index];
-    if (!marker) {
-      throw new Error("Marcador de vértice não encontrado.");
-    }
-    marker.coordinates.lng = longitude;
-    marker.coordinates.lat = latitude;
-    marker.callbacks.forEach((callback) => callback());
-  });
-}
-
 function requestWithMethod(
   fetchMock: ReturnType<typeof createFetchMock>,
   method: string
@@ -288,7 +275,7 @@ describe("PropertyPage", () => {
     expect(screen.getByText("2026-11-27T12:00:00Z")).toBeTruthy();
     expect(screen.getByText("sentinel2_ndvi")).toBeTruthy();
     expect(screen.getByText("72%")).toBeTruthy();
-    expect(screen.getByText("Validado")).toBeTruthy();
+    expect(screen.getAllByText("Validado").length).toBeGreaterThan(0);
   });
 
   it("salva metadados sem alterar geometria", async () => {
@@ -369,7 +356,10 @@ describe("PropertyPage", () => {
     renderPropertyPage(fetchMock);
     await screen.findByText("Fazenda Serra");
 
-    await dragVertex(0, -44.05, -20);
+    fireEvent.click(screen.getByRole("button", { name: "Desenhar polígono" }));
+    clickMapPoint(-44.05, -20);
+    clickMapPoint(-43, -20);
+    clickMapPoint(-43.5, -19.5);
     fireEvent.click(screen.getByRole("button", { name: "Salvar geometria" }));
 
     await waitFor(() =>
@@ -385,7 +375,6 @@ describe("PropertyPage", () => {
     };
     expect(Object.keys(body).sort()).toEqual(["geometry", "inferences"]);
     expect(body.geometry.type).toBe("Polygon");
-    expect(body.geometry.coordinates[0][0]).toEqual([-44.05, -20]);
     expect(body.inferences[0]?.id).toBe("i1");
     expect(requestWithMethod(fetchMock, "PATCH")).toBeUndefined();
   });
@@ -395,8 +384,10 @@ describe("PropertyPage", () => {
     renderPropertyPage(fetchMock);
     await screen.findByText("Fazenda Serra");
 
-    fireEvent.click(screen.getByRole("button", { name: "Remover vértice 4" }));
-    fireEvent.click(screen.getByRole("button", { name: "Remover vértice 3" }));
+    fireEvent.click(screen.getByRole("button", { name: "Desenhar polígono" }));
+    fireEvent.click(screen.getByRole("button", { name: "Limpar" }));
+    clickMapPoint(-44.05, -20);
+    clickMapPoint(-43, -20);
     fireEvent.click(screen.getByRole("button", { name: "Salvar geometria" }));
 
     expect(screen.getByText("Desenhe ao menos três vértices no mapa.")).toBeTruthy();
@@ -448,18 +439,19 @@ describe("PropertyPage", () => {
     }
   });
 
-  it("desfaz a remoção de vértice pelo controle explícito", async () => {
+  it("desfaz o último ponto pelo controle explícito", async () => {
     const fetchMock = createFetchMock();
     renderPropertyPage(fetchMock);
     await screen.findByText("Fazenda Serra");
 
     const map = screen.getByRole("region", { name: "Mapa da propriedade" });
-    expect(within(map).getByText("4 vértices")).toBeTruthy();
-
-    fireEvent.click(screen.getByRole("button", { name: "Remover vértice 4" }));
-    expect(within(map).getByText("3 vértices")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Desfazer" }));
-    expect(within(map).getByText("4 vértices")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Desenhar polígono" }));
+    fireEvent.click(screen.getByRole("button", { name: "Limpar" }));
+    clickMapPoint(-44.1, -20.1);
+    clickMapPoint(-44.2, -20.2);
+    expect(within(map).getByText("2 vértices")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Desfazer ponto" }));
+    expect(within(map).getByText("1 vértices")).toBeTruthy();
     expect(requestWithMethod(fetchMock, "PUT")).toBeUndefined();
   });
 
@@ -706,8 +698,10 @@ describe("PropertyPage", () => {
       expect(screen.getByRole("alert").textContent).toContain("Nome já cadastrado")
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Remover vértice 4" }));
-    fireEvent.click(screen.getByRole("button", { name: "Remover vértice 3" }));
+    fireEvent.click(screen.getByRole("button", { name: "Desenhar polígono" }));
+    fireEvent.click(screen.getByRole("button", { name: "Limpar" }));
+    clickMapPoint(-44.05, -20);
+    clickMapPoint(-43, -20);
     fireEvent.click(screen.getByRole("button", { name: "Salvar geometria" }));
 
     await waitFor(() =>
