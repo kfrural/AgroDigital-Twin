@@ -10,6 +10,8 @@ type Props = {
   terrain?: TerrainSnapshot | null;
   indicators: Indicator[];
   alerts: Alert[];
+  selectedElementId?: string | null;
+  onSelectElement?: (id: string | null) => void;
 };
 
 function categoryLabel(category: string): string {
@@ -42,10 +44,17 @@ export default function PropertyAnalysisPanel({
   elements,
   terrain,
   indicators,
-  alerts
+  alerts,
+  selectedElementId,
+  onSelectElement
 }: Props) {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [internalSelectedId, setInternalSelectedId] = useState<string | null>(null);
   const [compareId, setCompareId] = useState<string>("");
+  const selectedId = selectedElementId ?? internalSelectedId;
+  const setSelectedId = (id: string | null) => {
+    setInternalSelectedId(id);
+    onSelectElement?.(id);
+  };
 
   const byCategory = useMemo(() => {
     const counts = new Map<string, number>();

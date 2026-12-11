@@ -33,7 +33,13 @@ function hasConsecutiveDuplicate(points: [number, number][]): boolean {
   });
 }
 
-export default function PropertyPage({ overlays }: { overlays?: MapOverlay[] } = {}) {
+type Props = {
+  overlays?: MapOverlay[];
+  selectedElementId?: string | null;
+  onSelectedElementIdChange?: (id: string | null) => void;
+};
+
+export default function PropertyPage({ overlays, selectedElementId, onSelectedElementIdChange }: Props = {}) {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
@@ -208,6 +214,8 @@ export default function PropertyPage({ overlays }: { overlays?: MapOverlay[] } =
           initialGeometry={initialGeometry}
           editable
           onPolygonChange={setDraftPoints}
+          selectedElementId={selectedElementId ?? null}
+          onSelectedElementIdChange={onSelectedElementIdChange}
         />
         {property.inferences.length > 0 ? renderInferences(property.inferences) : null}
       </div>
