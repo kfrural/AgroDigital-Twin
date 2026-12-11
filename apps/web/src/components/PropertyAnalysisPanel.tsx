@@ -21,6 +21,22 @@ function sourceSummary(terrain?: TerrainSnapshot | null): string {
   return terrain.sources.map((s) => s.name).join(", ");
 }
 
+function confidenceLabel(value: number | null | undefined): string {
+  if (value === null || value === undefined) return "Não informada";
+  return `${formatNumber(value * 100)}%`;
+}
+
+function sourceKindLabel(kind: string): string {
+  const labels: Record<string, string> = {
+    property: "Propriedade",
+    element: "Elemento",
+    indicator: "Indicador",
+    alert: "Alerta",
+    terrain: "Terreno"
+  };
+  return labels[kind] ?? kind;
+}
+
 export default function PropertyAnalysisPanel({
   property,
   elements,
@@ -46,6 +62,46 @@ export default function PropertyAnalysisPanel({
   const latestIndicators = [...indicators]
     .sort((a, b) => (b.computed_at ?? "").localeCompare(a.computed_at ?? ""))
     .slice(0, 8);
+  const pendingElements = elements.filter((el) => el.validation_status !== "validated").length;
+  const simulatedElements = elements.filter((el) => el.attributes?.simulated === true).length;
+  const evidenceRows = [
+    {
+      kind: "property",
+      name: property.name,
+      source: property.geometry_source || "Não informada",
+      date: property.created_at,
+      method: "Cadastro de perímetro",
+      confidence: null,
+      validation: property.validation_status
+    },
+    ...elements.map((el) => ({
+      kind: "element",
+      name: el.name ?? categoryLabel(el.category),
+      source: el.source_id ?? "Não informada",
+      date: el.observed_at ?? el.created_at,
+      method: el.detection_method ?? "Não informado",
+      confidence: el.confidence,
+      validation: el.validation_status
+    })),
+    ...latestIndicators.map((ind) => ({
+      kind: "indicator",
+      name: `${ind.code} (${ind.unit})`,
+      source: ind.source_id ?? "Não informada",
+      date: ind.computed_at,
+      method: ind.method ?? "Não informado",
+      confidence: null,
+      validation: ind.validation_status
+    })),
+    ...alerts.map((alert) => ({
+      kind: "alert",
+      name: alert.title,
+      source: "Regra interna",
+      date: alert.created_at,
+      method: "Regra de alerta",
+      confidence: alert.confidence ?? null,
+      validation: alert.validation_status
+    }))
+  ].slice(0, 18);
 
   return (
     <div className="analysis-panel stack">
@@ -60,6 +116,8 @@ export default function PropertyAnalysisPanel({
           <div><dt>Perímetro</dt><dd className="mono">{formatNumber(property.perimeter_m)} m</dd></div>
           <div><dt>Elementos</dt><dd className="mono">{elements.length}</dd></div>
           <div><dt>Validação</dt><dd>{validationLabel(property.validation_status)}</dd></div>
+          <div><dt>Pendentes</dt><dd className="mono">{pendingElements}</dd></div>
+          <div><dt>Dados simulados</dt><dd className="mono">{simulatedElements}</dd></div>
         </dl>
       </section>
 
@@ -186,6 +244,29 @@ export default function PropertyAnalysisPanel({
         ) : null}
       </section>
 
+      <section className="card stack" aria-labelledby="evidence-title">
+        <h3 id="evidence-title">Evidências e confiança</h3>
+        <p className="muted">Rastreabilidade dos dados usados na análise. Itens sem confiança numérica aparecem como “Não informada”.</p>
+        <div className="table-wrap">
+          <table className="data-table">
+            <thead><tr><th>Tipo</th><th>Nome</th><th>Fonte</th><th>Data</th><th>Método</th><th>Confiança</th><th>Validação</th></tr></thead>
+            <tbody>
+              {evidenceRows.map((row, index) => (
+                <tr key={`${row.kind}-${row.name}-${index}`}>
+                  <td>{sourceKindLabel(row.kind)}</td>
+                  <td>{row.name}</td>
+                  <td className="mono">{row.source}</td>
+                  <td className="mono">{row.date ? formatDateTime(row.date) : "Não informada"}</td>
+                  <td>{row.method}</td>
+                  <td className="mono">{confidenceLabel(row.confidence)}</td>
+                  <td>{validationLabel(row.validation)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
       <section className="card stack report-document" aria-labelledby="report-title">
         <div className="page-header compact-header">
           <div>
@@ -225,7 +306,8 @@ export default function PropertyAnalysisPanel({
 
           <p>
             Síntese técnica: {elements.length === 0 ? "o próximo passo prioritário é cadastrar os elementos internos (lavouras, piquetes, cercas, água e benfeitorias) para permitir análise operacional por área." : "a propriedade já possui base geográfica útil para planejamento, mas a qualidade da decisão depende da validação dos elementos pendentes e da atualização das observações de campo."}
-            {" "}Recomenda-se confirmar limites, nomes e categorias das áreas; revisar elementos com validação pendente; registrar fontes de água e acessos; e usar os sinais ambientais apenas como apoio à vistoria.
+            {" "}Atualmente existem <strong className="mono">{pendingElements}</strong> elemento(s) pendentes de validação e <strong className="mono">{simulatedElements}</strong> registro(s) marcado(s) como simulados.
+            Recomenda-se confirmar limites, nomes e categorias das áreas; revisar elementos com validação pendente; registrar fontes de água e acessos; e usar os sinais ambientais apenas como apoio à vistoria.
           </p>
         </div>
 
