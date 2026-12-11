@@ -1,4 +1,4 @@
-import type { PropsWithChildren } from "react";
+import { useEffect, useState, type PropsWithChildren } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -14,20 +14,55 @@ const categories = [
   { slug: "quintal", label: "Quintal" }
 ];
 
+const NAV_KEY = "agrodigital_nav_collapsed";
+
 export default function AppShell({ children }: PropsWithChildren) {
   const { pathname } = useLocation();
   const { logout } = useAuth();
+  const [collapsed, setCollapsed] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return window.localStorage.getItem(NAV_KEY) === "1";
+  });
+
+  useEffect(() => {
+    window.localStorage.setItem(NAV_KEY, collapsed ? "1" : "0");
+  }, [collapsed]);
+
   const activePropertyId = pathname.match(/^\/propriedades\/([^/]+)/)?.[1] ?? null;
   const propertyContext = activePropertyId && activePropertyId !== "nova";
 
   return (
-    <div className="app-shell">
-      <aside className="sidebar">
+    <div className={`app-shell${collapsed ? " nav-collapsed" : ""}`}>
+      {collapsed ? (
+        <button
+          type="button"
+          className="nav-show-button"
+          onClick={() => setCollapsed(false)}
+          aria-label="Mostrar menu"
+          title="Mostrar menu"
+        >
+          ☰
+        </button>
+      ) : null}
+      <aside className="sidebar" aria-label="Menu lateral" hidden={collapsed}>
         <div className="sidebar-brand">
-          <Link to="/" className="brand">AgroDigital Twin</Link>
+          <div className="sidebar-brand__row">
+            <Link to="/" className="brand">AgroDigital Twin</Link>
+            <button
+              type="button"
+              className="button ghost sidebar-toggle"
+              onClick={() => setCollapsed(true)}
+              aria-label="Esconder menu"
+              aria-expanded={!collapsed}
+              aria-controls="sidebar-nav"
+              title="Esconder menu"
+            >
+              «
+            </button>
+          </div>
           <p className="sidebar-kicker">Gestão territorial da propriedade rural</p>
         </div>
-        <nav className="nav" aria-label="Principal">
+        <nav id="sidebar-nav" className="nav" aria-label="Principal">
           <NavLink to="/" end className={({ isActive }) => (isActive ? "active" : "")}>
             Propriedades
           </NavLink>
@@ -42,6 +77,13 @@ export default function AppShell({ children }: PropsWithChildren) {
             </NavLink>
           ) : (
             <span className="nav-disabled" aria-disabled="true">Mapa e desenho</span>
+          )}
+          {propertyContext ? (
+            <NavLink to={`/propriedades/${activePropertyId}?view=analise`} className={({ isActive }) => (isActive ? "active" : "")}>
+              Análise e relatório
+            </NavLink>
+          ) : (
+            <span className="nav-disabled" aria-disabled="true">Análise e relatório</span>
           )}
           {propertyContext ? (
             <NavLink to={`/propriedades/${activePropertyId}/detalhe`} className={({ isActive }) => (isActive ? "active" : "")}>

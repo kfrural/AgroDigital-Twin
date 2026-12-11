@@ -26,6 +26,7 @@ export type PropertyDrawingViewerProps = {
   property: Property;
   elements: TerritoryElement[];
   terrain?: TerrainSnapshot | null;
+  areaType?: "pasture-fence" | "paddock" | "water-point";
   selectedElementId?: string | null;
   onSelectElement?: (element: TerritoryElement | null) => void;
   focusRequest?: { elementId: string; nonce: number } | null;
@@ -275,6 +276,7 @@ export default function PropertyDrawingViewer({
   property,
   elements,
   terrain,
+  areaType,
   selectedElementId,
   onSelectElement,
   focusRequest
@@ -297,6 +299,7 @@ export default function PropertyDrawingViewer({
   const [showLabels, setShowLabels] = useState(true);
   const [showVertices, setShowVertices] = useState(false);
   const [activeCategory, setActiveCategory] = useState<string>("all");
+  void areaType;
   const [visibleTerrainLayers, setVisibleTerrainLayers] = useState({
     vegetation: true,
     water: true,
@@ -392,6 +395,10 @@ export default function PropertyDrawingViewer({
   useEffect(() => {
     viewBoxRef.current = viewBox;
   }, [viewBox]);
+
+  const toggleTerrainLayer = (layer: "vegetation" | "water" | "topography") => {
+    setVisibleTerrainLayers((current) => ({ ...current, [layer]: !current[layer] }));
+  };
 
   useEffect(() => {
     if (lastPropertyIdRef.current !== property.id) {
@@ -721,9 +728,7 @@ export default function PropertyDrawingViewer({
 
   const perimeterPath = ringsToPath(projected.propertyRings);
   const topography = terrain?.topography ?? null;
-  const coverCount = terrain
-    ? terrain.vegetation.features.length + terrain.water.features.length
-    : 0;
+  void (terrain ? terrain.vegetation.features.length + terrain.water.features.length : 0);
 
   const renderTerrainFeature = (
     feature: GeoJsonFeature,
@@ -806,47 +811,12 @@ export default function PropertyDrawingViewer({
   return (
     <div className="drawing-viewer stack" ref={containerRef}>
       <div className="drawing-viewer-toolbar" role="toolbar" aria-label="Controles do desenho">
-        <div className="drawing-viewer-controls">
-          <button
-            className="button"
-            type="button"
-            aria-label="Aumentar zoom"
-            onClick={() => zoomBy(1 / 1.5)}
-          >
-            +
-          </button>
-          <button
-            className="button"
-            type="button"
-            aria-label="Diminuir zoom"
-            onClick={() => zoomBy(1.5)}
-          >
-            −
-          </button>
-          <button
-            className="button"
-            type="button"
-            aria-label="Enquadrar desenho"
-            onClick={fit}
-          >
-            Enquadrar
-          </button>
-          <button
-            className="button"
-            type="button"
-            aria-pressed={showLabels}
-            onClick={() => setShowLabels((prev) => !prev)}
-          >
-            {showLabels ? "Ocultar rótulos" : "Mostrar rótulos"}
-          </button>
-          <button
-            className="button"
-            type="button"
-            aria-pressed={showVertices}
-            onClick={() => setShowVertices((prev) => !prev)}
-          >
-            {showVertices ? "Ocultar vértices" : "Mostrar vértices"}
-          </button>
+        <div className="drawing-viewer-controls action-row">
+          <button className="button secondary" type="button" aria-label="Aumentar zoom" onClick={() => zoomBy(1 / 1.5)}>+</button>
+          <button className="button secondary" type="button" aria-label="Diminuir zoom" onClick={() => zoomBy(1.5)}>−</button>
+          <button className="button secondary" type="button" aria-label="Enquadrar desenho" onClick={fit}>Enquadrar</button>
+          <button className={`button ${showLabels ? "primary" : "secondary"}`} type="button" aria-pressed={showLabels} onClick={() => setShowLabels((prev) => !prev)}>{showLabels ? "Ocultar rótulos" : "Mostrar rótulos"}</button>
+          <button className={`button ${showVertices ? "primary" : "secondary"}`} type="button" aria-pressed={showVertices} onClick={() => setShowVertices((prev) => !prev)}>{showVertices ? "Ocultar vértices" : "Mostrar vértices"}</button>
         </div>
         <div className="drawing-viewer-meta">
           <span className="drawing-zoom-badge mono" aria-label="Nível de ampliação">
@@ -858,107 +828,7 @@ export default function PropertyDrawingViewer({
         </div>
       </div>
 
-      {categorySummary.length > 0 ? (
-        <div className="drawing-viewer-filters" role="group" aria-label="Filtrar elementos no desenho">
-          <button
-            type="button"
-            className="drawing-filter-chip"
-            aria-pressed={activeCategory === "all"}
-            onClick={() => setActiveCategory("all")}
-          >
-            Todos ({elements.length})
-          </button>
-          {categorySummary.map((category) => (
-            <button
-              key={category.slug}
-              type="button"
-              className="drawing-filter-chip"
-              aria-pressed={activeCategory === category.slug}
-              onClick={() =>
-                setActiveCategory((current) =>
-                  current === category.slug ? "all" : category.slug
-                )
-              }
-            >
-              <span
-                className="map-legend__swatch"
-                style={{ backgroundColor: category.color }}
-                aria-hidden="true"
-              />
-              {category.label} ({category.count})
-            </button>
-          ))}
-        </div>
-      ) : null}
-
-      {terrain ? (
-        <div
-          className="drawing-viewer-filters"
-          role="group"
-          aria-label="Camadas geográficas no desenho"
-        >
-          <button
-            type="button"
-            className="drawing-filter-chip"
-            aria-pressed={visibleTerrainLayers.vegetation}
-            onClick={() =>
-              setVisibleTerrainLayers((current) => ({
-                ...current,
-                vegetation: !current.vegetation
-              }))
-            }
-          >
-            <span
-              className="map-legend__swatch"
-              style={{ backgroundColor: VEGETATION_COLOR }}
-              aria-hidden="true"
-            />
-            Vegetação ({terrain.vegetation.features.length})
-          </button>
-          <button
-            type="button"
-            className="drawing-filter-chip"
-            aria-pressed={visibleTerrainLayers.water}
-            onClick={() =>
-              setVisibleTerrainLayers((current) => ({
-                ...current,
-                water: !current.water
-              }))
-            }
-          >
-            <span
-              className="map-legend__swatch"
-              style={{ backgroundColor: WATER_COLOR }}
-              aria-hidden="true"
-            />
-            Água ({terrain.water.features.length})
-          </button>
-          <button
-            type="button"
-            className="drawing-filter-chip"
-            aria-pressed={visibleTerrainLayers.topography}
-            onClick={() =>
-              setVisibleTerrainLayers((current) => ({
-                ...current,
-                topography: !current.topography
-              }))
-            }
-          >
-            <span
-              className="map-legend__swatch"
-              style={{ backgroundColor: ELEVATION_RAMP[3] }}
-              aria-hidden="true"
-            />
-            Topografia ({topography?.samples.length ?? 0})
-          </button>
-          <span className="muted drawing-viewer-terrain-count">
-            {coverCount} {coverCount === 1 ? "feição mapeada" : "feições mapeadas"}
-          </span>
-        </div>
-      ) : null}
-
-      <div className="drawing-viewer-stage">
-        <svg
+      <svg
           ref={svgRef}
           className="drawing-viewer-svg"
           role="img"
@@ -1226,7 +1096,6 @@ export default function PropertyDrawingViewer({
           />
           <span>{formatDistanceMeters(scaleBarMeters)}</span>
         </div>
-      </div>
 
       {terrain ? (
         <section className="drawing-terrain-legend stack" aria-label="Legenda do terreno">
@@ -1321,6 +1190,70 @@ export default function PropertyDrawingViewer({
           ) : null}
         </section>
       ) : null}
+
+      <details className="drawing-filters-panel">
+        <summary>Filtros e camadas do desenho</summary>
+        <div className="stack">
+          {categorySummary.length > 0 ? (
+            <div className="drawing-viewer-filters" role="group" aria-label="Filtrar elementos no desenho">
+              <button type="button" className={`map-legend__item ${activeCategory === "all" ? "is-active" : ""}`} aria-pressed={activeCategory === "all"} onClick={() => setActiveCategory("all")}>Todos ({elements.length})</button>
+              {categorySummary.map((category) => (
+                <button key={category.slug} type="button" className={`map-legend__item ${activeCategory === category.slug ? "is-active" : ""}`} aria-pressed={activeCategory === category.slug} onClick={() => setActiveCategory((current) => current === category.slug ? "all" : category.slug)}>
+                  <span className="map-legend__swatch" style={{ backgroundColor: category.color }} aria-hidden="true" />
+                  {category.label} ({category.count})
+                </button>
+              ))}
+            </div>
+          ) : <p className="muted">Sem elementos cadastrados para filtrar.</p>}
+
+          {terrain ? (
+            <div className="drawing-viewer-filters" role="group" aria-label="Camadas de terreno no desenho">
+              <button type="button" className={`map-legend__item ${visibleTerrainLayers.vegetation ? "is-active" : ""}`} aria-pressed={visibleTerrainLayers.vegetation} onClick={() => toggleTerrainLayer("vegetation")}>
+                <span className="map-legend__swatch" style={{ backgroundColor: VEGETATION_COLOR }} aria-hidden="true" />
+                Vegetação ({terrain.vegetation.features.length})
+              </button>
+              <button type="button" className={`map-legend__item ${visibleTerrainLayers.water ? "is-active" : ""}`} aria-pressed={visibleTerrainLayers.water} onClick={() => toggleTerrainLayer("water")}>
+                <span className="map-legend__swatch" style={{ backgroundColor: WATER_COLOR }} aria-hidden="true" />
+                Água ({terrain.water.features.length})
+              </button>
+              <button type="button" className={`map-legend__item ${visibleTerrainLayers.topography ? "is-active" : ""}`} aria-pressed={visibleTerrainLayers.topography} disabled={!topography || topography.samples.length === 0} onClick={() => toggleTerrainLayer("topography")}>
+                <span className="map-legend__swatch map-legend__swatch--elevation" aria-hidden="true" />
+                Topografia ({topography?.samples.length ?? 0})
+              </button>
+            </div>
+          ) : null}
+
+          {visibleTerrainLayers.topography && topography && topography.samples.length > 0 ? (
+            <div className="drawing-terrain-legend" aria-label="Legenda de altitude">
+              <span className="muted">Altitude</span>
+              <span className="mono">{formatNumber(topography.min_elevation_m)} m</span>
+              <span className="drawing-terrain-ramp" aria-hidden="true" />
+              <span className="mono">{formatNumber(topography.max_elevation_m)} m</span>
+            </div>
+          ) : null}
+
+          <div className="drawing-legend" aria-label="Legenda de elementos">
+            <span className="drawing-legend-item">
+              <span className="drawing-swatch drawing-swatch--property" aria-hidden="true" />
+              Perímetro da propriedade
+            </span>
+            <span className="drawing-legend-item">
+              <span className="drawing-swatch" style={{ backgroundColor: VEGETATION_COLOR }} aria-hidden="true" />
+              Vegetação (OSM)
+            </span>
+            <span className="drawing-legend-item">
+              <span className="drawing-swatch" style={{ backgroundColor: WATER_COLOR }} aria-hidden="true" />
+              Água (OSM)
+            </span>
+            {categorySummary.map((category) => (
+              <span className="drawing-legend-item" key={category.slug}>
+                <span className="drawing-swatch" style={{ backgroundColor: category.color }} aria-hidden="true" />
+                {category.label} ({category.count})
+              </span>
+            ))}
+          </div>
+        </div>
+      </details>
 
       <p className="muted drawing-viewer-hint">
         Arraste para mover, use a roda do mouse ou clique duas vezes para ampliar. Teclas: +/−, setas e 0 para enquadrar.

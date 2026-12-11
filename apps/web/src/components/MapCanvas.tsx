@@ -25,7 +25,8 @@ import {
 } from "@/lib/mapConfig";
 import type { GeoJsonGeometry, Property, TerritoryElement, TerrainSnapshot } from "@/types/api";
 
-export type ElementSelectionMode = "point" | "polygon" | "line";
+import type { ElementSelectionMode } from "@/lib/elementCategories";
+export type { ElementSelectionMode };
 
 export type MapOverlay = {
   id: string;
@@ -512,7 +513,7 @@ export default function MapCanvas(props: MapCanvasProps & { terrain?: TerrainSna
         type: "circle",
         source: "draft",
         filter: ["==", ["geometry-type"], "Point"],
-        paint: { "circle-radius": 5, "circle-color": "#b86507" }
+        paint: { "circle-radius": 0, "circle-color": "transparent", "circle-opacity": 0 }
       });
 
       map.addSource("element-selection", {
@@ -859,27 +860,13 @@ export default function MapCanvas(props: MapCanvasProps & { terrain?: TerrainSna
       return;
     }
 
-    const markers = currentPoints.map((point, index) => {
-      const marker = new maplibregl.Marker({ draggable: true }).setLngLat(point).addTo(map);
-      marker.on("dragend", () => {
-        const lngLat = marker.getLngLat();
-        commitDraft(
-          draftPointsRef.current.map<[number, number]>((current, currentIndex) =>
-            currentIndex === index ? [lngLat.lng, lngLat.lat] : current
-          )
-        );
-      });
-      return marker;
-    });
+    const markers: Marker[] = [];
+    // Perímetro exibido como polígono preenchido; sem marcadores de vértice para leitura limpa.
 
     return () => {
       markers.forEach((marker) => marker.remove());
     };
   }, [currentPoints, editable, commitDraft]);
-
-  const removeVertex = (index: number) => {
-    commitDraft(currentPoints.filter((_, currentIndex) => currentIndex !== index));
-  };
 
   const undo = () => {
     const previous = historyRef.current.pop();
@@ -972,94 +959,34 @@ export default function MapCanvas(props: MapCanvasProps & { terrain?: TerrainSna
         </p>
       </div>
       <div className="map-toolbar">
-        <div className="basemap-control" role="group" aria-label="Base do mapa">
-          <button
-            type="button"
-            aria-pressed={baseLayer === "streets"}
-            onClick={() => setBaseLayer("streets")}
-          >
-            Ruas
-          </button>
-          <button
-            type="button"
-            aria-pressed={baseLayer === "satellite"}
-            onClick={() => setBaseLayer("satellite")}
-          >
-            Satélite
-          </button>
+        <div className="map-toolbar__group">
+          <span className="map-toolbar__label">Base</span>
+          <div className="segmented" role="group" aria-label="Base do mapa">
+            <button type="button" className={baseLayer === "streets" ? "active" : ""} aria-pressed={baseLayer === "streets"} onClick={() => setBaseLayer("streets")}>Ruas</button>
+            <button type="button" className={baseLayer === "satellite" ? "active" : ""} aria-pressed={baseLayer === "satellite"} onClick={() => setBaseLayer("satellite")}>Satélite</button>
+          </div>
         </div>
-        <div className="basemap-control" role="group" aria-label="Nível de zoom">
-          <button type="button" aria-label="Aproximar mapa" onClick={() => mapRef.current?.zoomIn()}>
-            +
-          </button>
-          <button type="button" aria-label="Afastar mapa" onClick={() => mapRef.current?.zoomOut()}>
-            −
-          </button>
+        <div className="map-toolbar__group">
+          <span className="map-toolbar__label">Zoom</span>
+          <div className="segmented" role="group" aria-label="Nível de zoom">
+            <button type="button" aria-label="Aproximar mapa" onClick={() => mapRef.current?.zoomIn()}>+</button>
+            <button type="button" aria-label="Afastar mapa" onClick={() => mapRef.current?.zoomOut()}>−</button>
+          </div>
         </div>
-        {!pickMode ? (
-          <button
-            className="button primary"
-            type="button"
-            onClick={() => setDrawingEnabled((value) => !value)}
-          >
-            {drawingActionLabel}
-          </button>
-        ) : null}
-        {!pickMode ? (
-          <button className="button" type="button" onClick={selectionMode ? undoSelectionPoint : undo} disabled={selectionMode ? selectionPoints.length === 0 : historyRef.current.length === 0 && currentPoints.length === 0}>
-            Desfazer ponto
-          </button>
-        ) : null}
-        {!pickMode ? (
-          <button className="button" type="button" onClick={clearDraft}>
-            Limpar
-          </button>
-        ) : null}
-        {!pickMode ? (
-          <span className="muted">
-            {selectionMode
-              ? `${selectionPoints.length} pontos selecionados`
-              : `${currentPoints.length} vértices`}
-          </span>
-        ) : (
-          <span className="muted">Seleção por clique ativa</span>
-        )}
-        <span className="muted">
-          Propriedades no mapa:{" "}
-          <span data-testid="map-property-count">{properties.length}</span>{" "}
-          da página carregada (até 100)
-        </span>
-        <span className="status map-status">
-          {selectionMode
-            ? "Seleção de elemento ativa"
-            : pickMode
-              ? "Clique em uma área"
-              : editable
-                ? "Edição de vértices ativa"
-                : "Desenho de perímetro"}
-        </span>
+        <div className="map-toolbar__actions action-row">
+          {!pickMode ? <button className="button primary" type="button" onClick={() => setDrawingEnabled((value) => !value)}>{drawingActionLabel}</button> : null}
+          {!pickMode ? <button className="button secondary" type="button" onClick={selectionMode ? undoSelectionPoint : undo} disabled={selectionMode ? selectionPoints.length === 0 : historyRef.current.length === 0 && currentPoints.length === 0}>Desfazer ponto</button> : null}
+          {!pickMode ? <button className="button ghost" type="button" onClick={clearDraft}>Limpar</button> : null}
+        </div>
+        <div className="map-toolbar__meta">
+          <span className="status-pill">{selectionMode ? "Seleção de elemento ativa" : pickMode ? "Clique em uma área" : editable ? "Edição de vértices ativa" : "Desenho de perímetro"}</span>
+          <span className="muted">{selectionMode ? `${selectionPoints.length} pontos selecionados` : pickMode ? "Seleção por clique ativa" : `${currentPoints.length} vértices`}</span>
+          <span className="muted">Propriedades: <strong data-testid="map-property-count">{properties.length}</strong></span>
+        </div>
       </div>
       {editable ? (
         <div className="map-vertex-controls" aria-label="Controles de vértices">
-          <span className="muted">Perímetro</span>
-          {currentPoints.map((_, index) => (
-            <button
-              className="button danger"
-              type="button"
-              key={index}
-              onClick={() => removeVertex(index)}
-            >
-              {`Remover vértice ${index + 1}`}
-            </button>
-          ))}
-          <button
-            className="button"
-            type="button"
-            onClick={undo}
-            disabled={historyRef.current.length === 0}
-          >
-            Desfazer
-          </button>
+          <span className="muted">Perímetro definido por área. Use "Desfazer ponto" ou "Limpar" para ajustar.</span>
         </div>
       ) : null}
       <div ref={containerRef} className="map-canvas" role="application" aria-label="Mapa interativo" />
