@@ -14,7 +14,8 @@ type Props = {
   alerts: Alert[];
   selectedElementId?: string | null;
   onSelectElement?: (id: string | null) => void;
-  propertyId: string;
+  onLoadDemo?: () => void;
+  demoLoading?: boolean;
 };
 
 function categoryLabel(category: string): string {
@@ -50,8 +51,7 @@ export default function PropertyAnalysisPanel({
   alerts,
   selectedElementId,
   onSelectElement,
-  propertyId
-}: Props) {
+  }: Props) {
   const [internalSelectedId, setInternalSelectedId] = useState<string | null>(null);
   const [compareId, setCompareId] = useState<string>("");
   const selectedId = selectedElementId ?? internalSelectedId;
@@ -370,7 +370,7 @@ export default function PropertyAnalysisPanel({
             <button
               className="button"
               type="button"
-              onClick={() => downloadPropertyGeojson(propertyId, `propriedade-${slugifyFilename(property.name)}.geojson`)}
+              onClick={() => downloadPropertyGeojson(property.id, `propriedade-${slugifyFilename(property.name)}.geojson`)}
             >
               Baixar GeoJSON
             </button>

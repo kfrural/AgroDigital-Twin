@@ -954,3 +954,43 @@ th { font-size: 12px; color: var(--ink-muted); font-weight: 600; }
 .drawing-details summary { cursor:pointer; font-weight:600; color:var(--brand-strong); }
 
 .workspace-topbar { display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-bottom: 8px; }
+
+/* Drawing Viewer - additional styles */
+.drawing-filters-panel { border: 1px solid var(--line); border-radius: var(--radius-lg); background: #fbfcfa; padding: 16px; margin-top: 12px; }
+.drawing-filters-panel summary { cursor: pointer; font-weight: 600; color: var(--brand-strong); margin-bottom: 12px; }
+.drawing-filters-panel summary:hover { text-decoration: underline; }
+
+.drawing-terrain-legend { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; font-size: 13px; }
+.drawing-terrain-legend .muted { margin-right: 4px; }
+.drawing-terrain-ramp { flex: 1; max-width: 180px; height: 10px; border-radius: 4px; border: 1px solid var(--line); }
+.drawing-terrain-elevation { margin-top: 8px; }
+.drawing-terrain-elevation__ramp { flex: 1; max-width: 200px; height: 12px; border-radius: 4px; border: 1px solid var(--line); }
+.drawing-terrain-elevation__labels { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11px; }
+.drawing-terrain-elevation__labels .mono { font-size: 12px; }
+
+.drawing-legend { display: flex; flex-wrap: wrap; gap: 12px 20px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; }
+.drawing-legend-item { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.drawing-swatch { width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--line); flex-shrink: 0; }
+.drawing-swatch--property { background: var(--moss); opacity: 0.3; border-color: var(--field); }
+.drawing-swatch--elevation { background: linear-gradient(90deg, #2c7bb6, #abd9e9, #ffffbf, #fdae61, #d7191c); }
+
+.drawing-viewer-overlay { position: absolute; z-index: 10; }
+.drawing-viewer-north { top: 12px; right: 12px; padding: 6px 10px; border-radius: 999px; background: rgba(255,255,255,0.9); border: 1px solid var(--line); font-size: 12px; font-weight: 600; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+.drawing-viewer-scale { bottom: 12px; left: 12px; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 999px; background: rgba(255,255,255,0.9); border: 1px solid var(--line); font-size: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+.drawing-viewer-scale__bar { height: 2px; background: var(--ink); border-radius: 1px; }
+.drawing-viewer-hint { text-align: center; font-size: 12px; margin-top: 12px; }
+
+.drawing-viewer-svg { position: relative; }
+
+/* Property metrics in toolbar */
+.drawing-viewer-metrics { display: flex; gap: 16px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--line); margin-top: 8px; }
+.drawing-viewer-metric { display: flex; flex-direction: column; gap: 2px; }
+.drawing-viewer-metric__label { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-muted); }
+.drawing-viewer-metric__value { font-size: 14px; font-weight: 600; color: var(--ink); font-family: var(--font-mono); }
+
+/* Print styles for drawing viewer */
+@media print {
+  .drawing-viewer-toolbar, .drawing-filters-panel, .drawing-viewer-overlay, .drawing-viewer-hint { display: none !important; }
+  .drawing-viewer-svg { page-break-inside: avoid; }
+  .drawing-shell { border: none !important; box-shadow: none !important; }
+}

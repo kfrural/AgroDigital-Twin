@@ -114,7 +114,7 @@ describe("PropertyDrawingView", () => {
       await screen.findByLabelText("Desenho da propriedade Fazenda Serra")
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Baixar GeoJSON" })).toBeTruthy();
-    expect(screen.getByText("12,3 ha")).toBeTruthy();
+    expect(screen.getAllByText("12,3 ha").length).toBeGreaterThan(0);
   });
 
   it("lista elementos com metadados de validação", async () => {

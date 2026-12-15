@@ -300,6 +300,18 @@ export default function PropertyDrawingViewer({
     topography: true
   });
 
+  const propertyMetrics = useMemo(() => {
+    if (!property) return { area: 0, perimeter: 0, vertices: 0 };
+    const coords = property.geometry.type === 'Polygon' ? property.geometry.coordinates[0] : 
+                   property.geometry.type === 'MultiPolygon' ? property.geometry.coordinates[0]?.[0] : [];
+    const vertices = coords.length;
+    return {
+      area: property.area_ha,
+      perimeter: property.perimeter_m,
+      vertices
+    };
+  }, [property]);
+
   const projector = useMemo(() => {
     const points = geometryPoints(property.geometry);
     if (points.length === 0) {
@@ -517,6 +529,11 @@ export default function PropertyDrawingViewer({
     },
     [clampBox, propertyBox.w, stopAnimation]
   );
+
+  const fitToProperty = useCallback(() => {
+    hasInteractedRef.current = false;
+    animateToBox(propertyBox);
+  }, [animateToBox, propertyBox]);
 
   const fit = useCallback(() => {
     hasInteractedRef.current = false;
@@ -808,7 +825,8 @@ export default function PropertyDrawingViewer({
         <div className="drawing-viewer-controls action-row">
           <button className="button secondary" type="button" aria-label="Aumentar zoom" onClick={() => zoomBy(1 / 1.5)}>+</button>
           <button className="button secondary" type="button" aria-label="Diminuir zoom" onClick={() => zoomBy(1.5)}>−</button>
-          <button className="button secondary" type="button" aria-label="Enquadrar desenho" onClick={fit}>Enquadrar</button>
+          <button className="button secondary" type="button" aria-label="Enquadrar tudo" onClick={fit}>Enquadrar tudo</button>
+          <button className="button secondary" type="button" aria-label="Enquadrar propriedade" onClick={fitToProperty} title="Enquadrar apenas o perímetro da propriedade">Enquadrar propriedade</button>
           <button className={`button ${showLabels ? "primary" : "secondary"}`} type="button" aria-pressed={showLabels} onClick={() => setShowLabels((prev) => !prev)}>{showLabels ? "Ocultar rótulos" : "Mostrar rótulos"}</button>
           <button className={`button ${showVertices ? "primary" : "secondary"}`} type="button" aria-pressed={showVertices} onClick={() => setShowVertices((prev) => !prev)}>{showVertices ? "Ocultar vértices" : "Mostrar vértices"}</button>
         </div>
@@ -819,6 +837,26 @@ export default function PropertyDrawingViewer({
           <span className="muted">
             Grade: <span className="mono">{formatDistanceMeters(gridStep)}</span>
           </span>
+        </div>
+        <div className="drawing-viewer-metrics">
+          <div className="drawing-viewer-metric">
+            <span className="drawing-viewer-metric__label">Área</span>
+            <span className="drawing-viewer-metric__value mono">{formatNumber(propertyMetrics.area)} ha</span>
+          </div>
+          <div className="drawing-viewer-metric">
+            <span className="drawing-viewer-metric__label">Perímetro</span>
+            <span className="drawing-viewer-metric__value mono">{formatNumber(propertyMetrics.perimeter)} m</span>
+          </div>
+          <div className="drawing-viewer-metric">
+            <span className="drawing-viewer-metric__label">Vértices</span>
+            <span className="drawing-viewer-metric__value mono">{propertyMetrics.vertices}</span>
+          </div>
+          {terrain && (
+            <div className="drawing-viewer-metric">
+              <span className="drawing-viewer-metric__label">Estado terreno</span>
+              <span className="drawing-viewer-metric__value">{terrain.status === "ok" ? "Completo" : terrain.status === "partial" ? "Parcial" : "Indisponível"}</span>
+            </div>
+          )}
         </div>
       </div>
 
