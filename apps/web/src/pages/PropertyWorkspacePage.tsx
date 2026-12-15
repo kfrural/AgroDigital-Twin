@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import type { MapOverlay } from "@/components/MapCanvas";
 import PropertyAnalysisPanel from "@/components/PropertyAnalysisPanel";
@@ -51,6 +51,7 @@ export default function PropertyWorkspacePage() {
   });
   const [selectedElementId, setSelectedElementId] = useState<string | null>(null);
   const [demoLoading, setDemoLoading] = useState(false);
+  const [demoProgress, setDemoProgress] = useState<string>("");
   const requested = searchParams.get("view");
   const view: WorkspaceView = requested === "analise" ? "analise" : "painel";
 
@@ -85,9 +86,23 @@ export default function PropertyWorkspacePage() {
     setSearchParams({ view: nextView });
   };
 
+  // Keyboard shortcuts: 1 = Mapa e desenho, 2 = Análise e relatório
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) {
+        return;
+      }
+      if (e.key === "1") selectView("painel");
+      if (e.key === "2") selectView("analise");
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [selectView]);
+
   const loadDemo = async () => {
     if (!property || !id) return;
     setDemoLoading(true);
+    setDemoProgress("Calculando geometrias...");
     try {
       const centroid = polygonCentroid(property.geometry);
       const baseLat = centroid ? centroid[1] : -20.0;
@@ -179,11 +194,17 @@ export default function PropertyWorkspacePage() {
           attributes: { simulated: true, material: "Arame liso", length_m: 1100 }
         }
       ];
-      for (const el of demoElements) {
+      for (let i = 0; i < demoElements.length; i++) {
+        const el = demoElements[i];
+        setDemoProgress(`Criando ${el.name}... (${i + 1}/${demoElements.length})`);
         await createElement.mutateAsync({ propertyId: id, payload: el });
       }
+      setDemoProgress("Exemplo carregado com sucesso!");
+      setTimeout(() => setDemoProgress(""), 2000);
     } catch (e) {
       console.error("Erro ao carregar demo:", e);
+      setDemoProgress("Erro ao carregar exemplo");
+      setTimeout(() => setDemoProgress(""), 3000);
     } finally {
       setDemoLoading(false);
     }
@@ -228,6 +249,21 @@ export default function PropertyWorkspacePage() {
             onClick={() => selectView("analise")}
           >
             Análise e relatório
+          </button>
+        </div>
+        <div className="action-row">
+          <button
+            className="button secondary"
+            type="button"
+            onClick={() => {
+              const url = new URL(window.location.href);
+              url.searchParams.set("view", "analise");
+              navigator.clipboard.writeText(url.toString());
+            }}
+            aria-label="Copiar link da análise"
+            title="Copiar link da análise (view=analise)"
+          >
+            🔗 Copiar link da análise
           </button>
         </div>
       </header>
@@ -283,6 +319,7 @@ export default function PropertyWorkspacePage() {
             onSelectElement={setSelectedElementId}
             onLoadDemo={loadDemo}
             demoLoading={demoLoading}
+            demoProgress={demoProgress}
           />
         )}
       </section>
