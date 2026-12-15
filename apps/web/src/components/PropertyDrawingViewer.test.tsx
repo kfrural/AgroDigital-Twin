@@ -251,7 +251,7 @@ describe("PropertyDrawingViewer", () => {
     fireEvent.click(screen.getByRole("button", { name: "Diminuir zoom" }));
     expect(svg.getAttribute("viewBox")).not.toBe(zoomedViewBox);
 
-    fireEvent.click(screen.getByRole("button", { name: "Enquadrar desenho" }));
+    fireEvent.click(screen.getByRole("button", { name: "Enquadrar tudo" }));
     await waitFor(() => expect(svg.getAttribute("viewBox")).toBe(initialViewBox), {
       timeout: 5000
     });
@@ -262,11 +262,11 @@ describe("PropertyDrawingViewer", () => {
       <PropertyDrawingViewer property={propertyFixture()} elements={[pointElement()]} />
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Enquadrar desenho" }));
+    fireEvent.click(screen.getByRole("button", { name: "Enquadrar tudo" }));
 
     await waitFor(() =>
       expect(
-        screen.getByRole("button", { name: "Enquadrar desenho" })
+        screen.getByRole("button", { name: "Enquadrar tudo" })
       ).toBeTruthy()
     );
   });
@@ -277,11 +277,11 @@ describe("PropertyDrawingViewer", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Aumentar zoom" }));
-    fireEvent.click(screen.getByRole("button", { name: "Enquadrar desenho" }));
+    fireEvent.click(screen.getByRole("button", { name: "Enquadrar tudo" }));
 
     await waitFor(() =>
       expect(
-        screen.getByRole("button", { name: "Enquadrar desenho" })
+        screen.getByRole("button", { name: "Enquadrar tudo" })
       ).toBeTruthy()
     );
   });
