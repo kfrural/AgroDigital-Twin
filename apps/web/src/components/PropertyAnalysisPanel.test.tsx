@@ -26,7 +26,7 @@ describe("PropertyAnalysisPanel", () => {
   it("mostra resumo e estado vazio de elementos", () => {
     render(
       <MemoryRouter>
-        <PropertyAnalysisPanel property={property} elements={[]} terrain={null} indicators={[]} alerts={[]} propertyId={property.id} />
+        <PropertyAnalysisPanel property={property} elements={[]} terrain={null} indicators={[]} alerts={[]} />
       </MemoryRouter>
     );
     expect(screen.getByText("Leitura do território")).toBeTruthy();
