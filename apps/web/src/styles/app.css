@@ -914,44 +914,11 @@ th { font-size: 12px; color: var(--ink-muted); font-weight: 600; }
 
 @media (max-width: 900px) { .report-grid { grid-template-columns: 1fr; } }
 @media print {
-  .sidebar, .workspace-tabs, .terrain-layer-chips, .map-toolbar, .action-row .button:not(.print-visible), .public-header, .public-footer,
-  .workspace-topbar, .drawing-viewer-toolbar, .map-canvas, .maplibregl-map, .maplibregl-canvas { display: none !important; }
+  .sidebar, .workspace-tabs, .terrain-layer-chips, .map-toolbar, .action-row .button:not(.print-visible), .public-header, .public-footer { display: none !important; }
   .app-shell { grid-template-columns: 1fr; }
   .main-content { padding: 0; }
-  .card { box-shadow: none; border: 1px solid #ccc; page-break-inside: avoid; }
-  body { background: #fff; font-size: 11pt; line-height: 1.6; }
-  .analysis-panel { max-width: 100%; }
-  .detail-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
-  .detail-stats div { border: 1px solid #ddd; padding: 8px; border-radius: 4px; }
-  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  .analysis-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .analysis-elements { max-height: none; overflow: visible; }
-  .analysis-element { break-inside: avoid; border: 1px solid #ddd; margin-bottom: 4px; }
-  .data-table { width: 100%; border-collapse: collapse; font-size: 9pt; }
-  .data-table th, .data-table td { border: 1px solid #ccc; padding: 4px 6px; }
-  .data-table th { background: #f0f0f0; }
-  .table-wrap { overflow: visible; }
-  .drawing-filters-panel { display: none; }
-  .page-header.compact-header { flex-direction: column; gap: 8px; margin-bottom: 16px; }
-  .page-header.compact-header .button { display: none; }
-  .report-document { max-width: 100%; padding: 0; }
-  .report-block { padding: 12px 0; border-top: 1px solid #ccc; page-break-inside: avoid; }
-  .report-notes { margin: 8px 0; padding-left: 20px; }
-  .report-notes li { margin-bottom: 6px; font-size: 9pt; }
-  .detail-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-  .detail-list div { border: 1px solid #ddd; padding: 6px; border-radius: 4px; }
-  .action-row { display: none; }
-  .workspace-split { display: block; }
-  .workspace-panel { display: block !important; }
-}
-@keyframes spin { to { transform: rotate(360deg); } }
-.spinner { animation: spin 1s linear infinite; }
-
-@media print and (max-width: 100%) {
-  .detail-grid { grid-template-columns: 1fr; }
-  .detail-stats { grid-template-columns: 1fr 1fr; }
-  .analysis-list { grid-template-columns: 1fr 1fr; }
-  .detail-list { grid-template-columns: 1fr; }
+  .card { box-shadow: none; }
+  body { background: #fff; }
 }
 
 /* Map toolbar */
@@ -987,3 +954,43 @@ th { font-size: 12px; color: var(--ink-muted); font-weight: 600; }
 .drawing-details summary { cursor:pointer; font-weight:600; color:var(--brand-strong); }
 
 .workspace-topbar { display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-bottom: 8px; }
+
+/* Drawing Viewer - additional styles */
+.drawing-filters-panel { border: 1px solid var(--line); border-radius: var(--radius-lg); background: #fbfcfa; padding: 16px; margin-top: 12px; }
+.drawing-filters-panel summary { cursor: pointer; font-weight: 600; color: var(--brand-strong); margin-bottom: 12px; }
+.drawing-filters-panel summary:hover { text-decoration: underline; }
+
+.drawing-terrain-legend { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; font-size: 13px; }
+.drawing-terrain-legend .muted { margin-right: 4px; }
+.drawing-terrain-ramp { flex: 1; max-width: 180px; height: 10px; border-radius: 4px; border: 1px solid var(--line); }
+.drawing-terrain-elevation { margin-top: 8px; }
+.drawing-terrain-elevation__ramp { flex: 1; max-width: 200px; height: 12px; border-radius: 4px; border: 1px solid var(--line); }
+.drawing-terrain-elevation__labels { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11px; }
+.drawing-terrain-elevation__labels .mono { font-size: 12px; }
+
+.drawing-legend { display: flex; flex-wrap: wrap; gap: 12px 20px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; }
+.drawing-legend-item { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.drawing-swatch { width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--line); flex-shrink: 0; }
+.drawing-swatch--property { background: var(--moss); opacity: 0.3; border-color: var(--field); }
+.drawing-swatch--elevation { background: linear-gradient(90deg, #2c7bb6, #abd9e9, #ffffbf, #fdae61, #d7191c); }
+
+.drawing-viewer-overlay { position: absolute; z-index: 10; }
+.drawing-viewer-north { top: 12px; right: 12px; padding: 6px 10px; border-radius: 999px; background: rgba(255,255,255,0.9); border: 1px solid var(--line); font-size: 12px; font-weight: 600; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+.drawing-viewer-scale { bottom: 12px; left: 12px; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 999px; background: rgba(255,255,255,0.9); border: 1px solid var(--line); font-size: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+.drawing-viewer-scale__bar { height: 2px; background: var(--ink); border-radius: 1px; }
+.drawing-viewer-hint { text-align: center; font-size: 12px; margin-top: 12px; }
+
+.drawing-viewer-svg { position: relative; }
+
+/* Property metrics in toolbar */
+.drawing-viewer-metrics { display: flex; gap: 16px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--line); margin-top: 8px; }
+.drawing-viewer-metric { display: flex; flex-direction: column; gap: 2px; }
+.drawing-viewer-metric__label { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-muted); }
+.drawing-viewer-metric__value { font-size: 14px; font-weight: 600; color: var(--ink); font-family: var(--font-mono); }
+
+/* Print styles for drawing viewer */
+@media print {
+  .drawing-viewer-toolbar, .drawing-filters-panel, .drawing-viewer-overlay, .drawing-viewer-hint { display: none !important; }
+  .drawing-viewer-svg { page-break-inside: avoid; }
+  .drawing-shell { border: none !important; box-shadow: none !important; }
+}
