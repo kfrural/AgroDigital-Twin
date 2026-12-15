@@ -16,7 +16,6 @@ type Props = {
   onSelectElement?: (id: string | null) => void;
   onLoadDemo?: () => void;
   demoLoading?: boolean;
-  demoProgress?: string;
 };
 
 function categoryLabel(category: string): string {
@@ -52,10 +51,7 @@ export default function PropertyAnalysisPanel({
   alerts,
   selectedElementId,
   onSelectElement,
-  onLoadDemo,
-  demoLoading,
-  demoProgress
-}: Props) {
+  }: Props) {
   const [internalSelectedId, setInternalSelectedId] = useState<string | null>(null);
   const [compareId, setCompareId] = useState<string>("");
   const selectedId = selectedElementId ?? internalSelectedId;
@@ -135,115 +131,6 @@ export default function PropertyAnalysisPanel({
     }))
   ].slice(0, 18);
 
-  const exportHtmlReport = () => {
-    const now = new Date().toLocaleString("pt-BR");
-    const terrainStatus = terrain
-      ? terrain.status === "ok"
-        ? "Completa"
-        : terrain.status === "partial"
-          ? "Parcial"
-          : "Indisponível"
-      : "Não carregada";
-    const topographyText = terrain?.topography
-      ? `Altitude: ${formatNumber(terrain.topography.min_elevation_m)}–${formatNumber(terrain.topography.max_elevation_m)} m (média ${formatNumber(terrain.topography.mean_elevation_m)} m). Relevo: ${formatNumber(terrain.topography.relief_m)} m.`
-      : "Sem dados de topografia disponíveis.";
-
-    const html = `<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Relatório - ${property.name}</title>
-  <style>
-    body { font-family: system-ui, sans-serif; line-height: 1.6; max-width: 800px; margin: 0 auto; padding: 24px; color: #1a2a24; }
-    h1, h2, h3, h4 { color: #1f5c45; margin-top: 1.5em; }
-    h1 { border-bottom: 2px solid #1f5c45; padding-bottom: 8px; }
-    .meta { background: #f4f8f5; padding: 16px; border-radius: 8px; margin-bottom: 24px; font-size: 0.95em; }
-    .meta dt { font-weight: 600; float: left; width: 200px; }
-    .meta dd { margin-left: 200px; }
-    table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 0.9em; }
-    th, td { border: 1px solid #d3e1d9; padding: 8px 12px; text-align: left; }
-    th { background: #edf3ef; }
-    .mono { font-family: monospace; }
-    .warning { background: #fef3e2; border-left: 4px solid #e8a838; padding: 12px; margin: 16px 0; }
-    .footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid #d3e1d9; font-size: 0.85em; color: #5a6a62; }
-    @media print { body { padding: 0; } .no-print { display: none; } }
-  </style>
-</head>
-<body>
-  <h1>Relatório Técnico de Análise Geográfica</h1>
-  <p><strong>Propriedade:</strong> ${property.name}</p>
-  <p><strong>Gerado em:</strong> ${now}</p>
-
-  <dl class="meta">
-    <dt>Município/UF</dt><dd>${[property.municipality, property.state].filter(Boolean).join(" / ") || "Não informado"}</dd>
-    <dt>Área total</dt><dd>${formatNumber(property.area_ha)} ha</dd>
-    <dt>Perímetro</dt><dd>${formatNumber(property.perimeter_m)} m</dd>
-    <dt>Origem da geometria</dt><dd>${property.geometry_source || "Não informada"}</dd>
-    <dt>Validação do perímetro</dt><dd>${validationLabel(property.validation_status)}</dd>
-  </dl>
-
-  <h2>1. Inventário Territorial</h2>
-  <p>Elementos cadastrados: <strong>${elements.length}</strong> em <strong>${byCategory.length}</strong> classe(s) de uso.</p>
-  ${byCategory.length > 0 ? `
-  <table>
-    <thead><tr><th>Categoria</th><th>Quantidade</th></tr></thead>
-    <tbody>
-      ${byCategory.map(item => `<tr><td>${categoryLabel(item.category)}</td><td class="mono">${item.count}</td></tr>`).join("")}
-    </tbody>
-  </table>
-  ` : "<p>Nenhum elemento interno cadastrado.</p>"}
-
-  <h2>2. Leitura do Terreno</h2>
-  <p>Estado: <strong>${terrainStatus}</strong></p>
-  <p>Fonte(s): ${sourceSummary(terrain)}</p>
-  <p>${terrain?.generated_at ? `Gerado em: ${formatDateTime(terrain.generated_at)}` : ""}</p>
-  <p>Vegetação: ${vegCount} feição(ões) | Água: ${waterCount} feição(ões)</p>
-  <p>${topographyText}</p>
-  ${terrain?.limitations?.length ? `<div class="warning"><strong>Limitações:</strong> ${terrain.limitations.join(" ")}</div>` : ""}
-
-  <h2>3. Indicadores Recentes</h2>
-  ${latestIndicators.length > 0 ? `
-  <table>
-    <thead><tr><th>Indicador</th><th>Valor</th><th>Método</th><th>Calculado em</th><th>Validação</th></tr></thead>
-    <tbody>
-      ${latestIndicators.map(ind => `<tr><td>${ind.code}</td><td class="mono">${formatNumber(ind.value)} ${ind.unit}</td><td>${ind.method ?? "Não informado"}</td><td>${formatDateTime(ind.computed_at)}</td><td>${validationLabel(ind.validation_status)}</td></tr>`).join("")}
-    </tbody>
-  </table>
-  ` : "<p>Nenhum indicador recente.</p>"}
-
-  <h2>4. Alertas</h2>
-  ${alerts.length > 0 ? `
-  <ul>
-    ${alerts.slice(0, 6).map(a => `<li><strong>${a.title}</strong> — ${a.description} (Severidade: ${a.severity}, Estado: ${a.status})</li>`).join("")}
-  </ul>
-  ` : "<p>Nenhum alerta registrado.</p>"}
-
-  <h2>5. Evidências e Confiança</h2>
-  <table>
-    <thead><tr><th>Tipo</th><th>Nome</th><th>Fonte</th><th>Data</th><th>Método</th><th>Confiança</th><th>Validação</th></tr></thead>
-    <tbody>
-      ${evidenceRows.map(row => `<tr><td>${sourceKindLabel(row.kind)}</td><td>${row.name}</td><td class="mono">${row.source}</td><td class="mono">${row.date ? formatDateTime(row.date) : "Não informada"}</td><td>${row.method}</td><td class="mono">${confidenceLabel(row.confidence)}</td><td>${validationLabel(row.validation)}</td></tr>`).join("")}
-    </tbody>
-  </table>
-
-  <div class="footer">
-    <p><strong>Aviso legal:</strong> Este relatório é apoio ao planejamento rural e não substitui vistoria em campo, laudo técnico, CAR, certificação fundiária ou regularização ambiental.</p>
-    <p>Indicadores, alertas e inferências não representam diagnóstico agronômico, estimativa de produtividade ou prescrição automática.</p>
-    <p>Dados simulados são identificados explicitamente com <code>simulated: true</code> e fonte "simulado".</p>
-  </div>
-</body>
-</html>`;
-
-    const blob = new Blob([html], { type: "text/html;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `relatorio-${slugifyFilename(property.name)}-${Date.now()}.html`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
   return (
     <div className="analysis-panel stack">
       <section className="card stack">
@@ -255,27 +142,6 @@ export default function PropertyAnalysisPanel({
               Resumo baseado em geometria cadastrada, camadas de terreno e observações registradas. Os sinais apoiam a decisão e não substituem vistoria técnica.
             </p>
           </div>
-          {onLoadDemo ? (
-            <div className="stack" style={{ gap: 8, minWidth: 200 }}>
-              <button
-                className="button secondary"
-                type="button"
-                onClick={onLoadDemo}
-                disabled={demoLoading}
-                aria-busy={demoLoading}
-              >
-                {demoLoading ? (
-                  <>
-                    <span className="spinner" aria-hidden="true" style={{ display: "inline-block", width: 14, height: 14, border: "2px solid currentColor", borderRightColor: "transparent", borderRadius: "50%", animation: "spin 1s linear infinite", marginRight: 8 }} />
-                    Carregando exemplo...
-                  </>
-                ) : (
-                  "Carregar exemplo simulado"
-                )}
-              </button>
-              {demoProgress && <p className="muted" style={{ fontSize: "var(--text-12)", margin: 0 }}>{demoProgress}</p>}
-            </div>
-          ) : null}
         </div>
         <dl className="detail-stats">
           <div><dt>Área</dt><dd className="mono">{formatNumber(property.area_ha)} ha</dd></div>
@@ -291,15 +157,7 @@ export default function PropertyAnalysisPanel({
         <section className="card stack" aria-labelledby="composition-title">
           <h3 id="composition-title">Composição por área</h3>
           {byCategory.length === 0 ? (
-            <div className="stack" style={{ gap: 12 }}>
-              <p className="muted">Nenhum elemento cadastrado. Cadastre lavouras, piquetes, cercas ou pontos de água para comparar áreas.</p>
-              <div className="action-row">
-                <Link className="button" to={`/propriedades/${property.id}/elementos/lavoura`}>Cadastrar lavoura</Link>
-                <Link className="button" to={`/propriedades/${property.id}/elementos/paddock`}>Cadastrar piquete</Link>
-                <Link className="button secondary" to={`/propriedades/${property.id}/elementos/agua`}>Cadastrar ponto de água</Link>
-                <Link className="button secondary" to={`/propriedades/${property.id}/elementos/cerca`}>Cadastrar cerca</Link>
-              </div>
-            </div>
+            <p className="muted">Nenhum elemento cadastrado. Cadastre lavouras, piquetes, cercas ou pontos de água para comparar áreas.</p>
           ) : (
             <ul className="analysis-list">
               {byCategory.map((item) => (
@@ -320,10 +178,7 @@ export default function PropertyAnalysisPanel({
         <section className="card stack" aria-labelledby="terrain-title">
           <h3 id="terrain-title">Evidências do terreno</h3>
           {!terrain ? (
-            <div className="stack" style={{ gap: 12 }}>
-              <p className="muted">Sem leitura de terreno carregada. Os dados de vegetação, água e topografia são obtidos de fontes públicas (OpenStreetMap, SRTM) e processados em segundo plano.</p>
-              <p className="muted" style={{ fontSize: "var(--text-12)" }}>A leitura pode levar alguns minutos após o cadastro da propriedade. Recarregue a página mais tarde.</p>
-            </div>
+            <p className="muted">Sem leitura de terreno carregada.</p>
           ) : (
             <dl className="stack">
               <div><dt>Estado</dt><dd>{terrain.status === "ok" ? "Completo" : terrain.status === "partial" ? "Parcial" : "Indisponível"}</dd></div>
@@ -345,15 +200,7 @@ export default function PropertyAnalysisPanel({
         <section className="card stack" aria-labelledby="areas-title">
           <h3 id="areas-title">Áreas cadastradas</h3>
           {elements.length === 0 ? (
-            <div className="stack" style={{ gap: 12 }}>
-              <p className="muted">Sem áreas cadastradas. Use a aba "Mapa e desenho" para delimitar lavouras, piquetes, cercas e pontos de água.</p>
-              <div className="action-row">
-                <Link className="button" to={`/propriedades/${property.id}/elementos/lavoura`}>Cadastrar lavoura</Link>
-                <Link className="button" to={`/propriedades/${property.id}/elementos/paddock`}>Cadastrar piquete</Link>
-                <Link className="button secondary" to={`/propriedades/${property.id}/elementos/agua`}>Cadastrar ponto de água</Link>
-                <Link className="button secondary" to={`/propriedades/${property.id}/elementos/cerca`}>Cadastrar cerca</Link>
-              </div>
-            </div>
+            <p className="muted">Sem áreas cadastradas.</p>
           ) : (
             <ul className="analysis-elements">
               {elements.map((el) => (
@@ -527,7 +374,6 @@ export default function PropertyAnalysisPanel({
             >
               Baixar GeoJSON
             </button>
-            <button className="button secondary" type="button" onClick={exportHtmlReport}>Exportar HTML</button>
           </div>
         </div>
 
