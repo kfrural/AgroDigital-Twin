@@ -27,7 +27,7 @@ describe("LandingPage", () => {
     renderLandingPage();
 
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
-      "A propriedade rural, lida como território."
+      "A propriedade rural, lida como território inteligente."
     );
     expect(
       screen.getByRole("link", { name: "Criar minha conta" }).getAttribute("href")
@@ -48,9 +48,9 @@ describe("LandingPage", () => {
   it("mostra os recursos principais e o limite das observações", () => {
     renderLandingPage();
 
-    expect(screen.getByRole("heading", { name: "Do contorno ao acompanhamento" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Transparência sobre o que o mapa mostra" })).toBeTruthy();
-    for (const label of ["Perímetro e área", "Lavouras e piquetes", "Sinais para decisão"]) {
+    expect(screen.getByRole("heading", { name: "Do contorno à decisão técnica" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Dados combinados com rastreabilidade total" })).toBeTruthy();
+    for (const label of ["Perímetro e Área Precisos", "Gestão de Áreas Produtivas", "Sinais para Decisão Técnica"]) {
       expect(screen.getAllByText(label).length).toBeGreaterThan(0);
     }
     expect(screen.getByText(/não substitui levantamento topográfico/i)).toBeTruthy();

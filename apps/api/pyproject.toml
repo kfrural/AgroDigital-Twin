@@ -27,6 +27,7 @@ dependencies = [
     "httpx2>=2.0",
     "ruff>=0.4",
     "mypy>=1.10",
+    "requests>=2.34.2",
 ]
 
 [tool.setuptools.packages.find]
