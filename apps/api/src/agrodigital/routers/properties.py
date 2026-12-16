@@ -43,12 +43,12 @@ INFERENCE_CATEGORIES = (
 
 
 def reference_municipalities() -> Mapping[str, Any]:
-    path = Path(__file__).parents[1] / "data/municipalities_mg.geojson"
+    path = Path(__file__).parents[1] / "data/real/municipalities_mg.geojson"
     return json.loads(path.read_text(encoding="utf-8"))
 
 
 def reference_fiscal_modules() -> list[Mapping[str, Any]]:
-    path = Path(__file__).parents[1] / "data/fiscal_modules.json"
+    path = Path(__file__).parents[1] / "data/real/fiscal_modules.json"
     return json.loads(path.read_text(encoding="utf-8"))
 
 

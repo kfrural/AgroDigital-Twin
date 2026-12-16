@@ -14,8 +14,6 @@ type Props = {
   alerts: Alert[];
   selectedElementId?: string | null;
   onSelectElement?: (id: string | null) => void;
-  onLoadDemo?: () => void;
-  demoLoading?: boolean;
 };
 
 function categoryLabel(category: string): string {
@@ -50,8 +48,8 @@ export default function PropertyAnalysisPanel({
   indicators,
   alerts,
   selectedElementId,
-  onSelectElement,
-  }: Props) {
+  onSelectElement
+}: Props) {
   const [internalSelectedId, setInternalSelectedId] = useState<string | null>(null);
   const [compareId, setCompareId] = useState<string>("");
   const selectedId = selectedElementId ?? internalSelectedId;
@@ -91,7 +89,6 @@ export default function PropertyAnalysisPanel({
     return { code, latest, previous, delta, count: items.length };
   });
   const pendingElements = elements.filter((el) => el.validation_status !== "validated").length;
-  const simulatedElements = elements.filter((el) => el.attributes?.simulated === true).length;
   const evidenceRows = [
     {
       kind: "property",
@@ -149,7 +146,6 @@ export default function PropertyAnalysisPanel({
           <div><dt>Elementos</dt><dd className="mono">{elements.length}</dd></div>
           <div><dt>Validação</dt><dd>{validationLabel(property.validation_status)}</dd></div>
           <div><dt>Pendentes</dt><dd className="mono">{pendingElements}</dd></div>
-          <div><dt>Dados simulados</dt><dd className="mono">{simulatedElements}</dd></div>
         </dl>
       </section>
 
@@ -234,7 +230,7 @@ export default function PropertyAnalysisPanel({
               <div><dt>Método</dt><dd>{selected.detection_method ?? "Não informado"}</dd></div>
               <div><dt>Observado em</dt><dd className="mono">{selected.observed_at ? formatDateTime(selected.observed_at) : "Não informado"}</dd></div>
               <div><dt>Origem</dt><dd className="mono">{selected.source_id ?? "Não informada"}</dd></div>
-              {selected.attributes?.simulated === true ? <div><dt>Aviso</dt><dd>Dado simulado para demonstração.</dd></div> : null}
+
             </dl>
           )}
         </section>
@@ -404,9 +400,9 @@ export default function PropertyAnalysisPanel({
             {alerts.length > 0 ? <> Os alertas devem ser interpretados como observações de atenção, não como conclusão definitiva.</> : ""}
           </p>
 
-          <p>
+            <p>
             Síntese técnica: {elements.length === 0 ? "o próximo passo prioritário é cadastrar os elementos internos (lavouras, piquetes, cercas, água e benfeitorias) para permitir análise operacional por área." : "a propriedade já possui base geográfica útil para planejamento, mas a qualidade da decisão depende da validação dos elementos pendentes e da atualização das observações de campo."}
-            {" "}Atualmente existem <strong className="mono">{pendingElements}</strong> elemento(s) pendentes de validação e <strong className="mono">{simulatedElements}</strong> registro(s) marcado(s) como simulados.
+            {" "}Atualmente existem <strong className="mono">{pendingElements}</strong> elemento(s) pendentes de validação.
             Recomenda-se confirmar limites, nomes e categorias das áreas; revisar elementos com validação pendente; registrar fontes de água e acessos; e usar os sinais ambientais apenas como apoio à vistoria.
           </p>
         </div>
