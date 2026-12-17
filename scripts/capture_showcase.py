@@ -168,43 +168,37 @@ def main() -> None:
                     # Instead, let's use route handlers for the actual mocking
                     pass
             
-            def serve_api(route) -> None:
-                print(f"[serve_api] Intercepted: {route.request.url}")
-                parsed = urlparse(route.request.url)
-                payload = api_response(parsed.path)
-                if payload is None:
-                    route.fulfill(status=200, content_type="application/json", body="[]")
+            # Use a single catch-all handler that checks the URL and fulfills API requests
+            def handle_route(route) -> None:
+                url = route.request.url
+                parsed = urlparse(url)
+                
+                # Check if this is an API request for our property
+                if "/api/v1/properties/" in url and PROPERTY_ID in url:
+                    print(f"[serve_api] Intercepted: {url}")
+                    payload = api_response(parsed.path)
+                    if payload is None:
+                        route.fulfill(status=200, content_type="application/json", body="[]")
+                        return
+                    route.fulfill(status=200, content_type="application/json", body=json.dumps(payload, ensure_ascii=False))
                     return
-                route.fulfill(status=200, content_type="application/json", body=json.dumps(payload, ensure_ascii=False))
-            
-            def block_external(route) -> None:
-                parsed = urlparse(route.request.url)
+                
+                # Allow local dev server and data/blob schemes
                 if parsed.scheme in {"data", "blob"} or parsed.netloc == "127.0.0.1:4173":
                     route.continue_()
                     return
+                
+                # Block external requests
+                print(f"[block_external] Blocking: {url}")
                 aborted.append(f"{parsed.scheme}://{parsed.netloc}")
                 route.abort()
             
-            # Use multiple string patterns for API routes
-            page.route("**/api/v1/properties/**", serve_api)
-            page.route("**/api/**", serve_api)
-            print(f"[setup] Registered API string patterns")
+            # Single catch-all at context level
+            context.route("**/*", handle_route)
+            print(f"[setup] Registered unified route handler on context")
             
-            def block_external(route) -> None:
-                parsed = urlparse(route.request.url)
-                if parsed.scheme in {"data", "blob"} or parsed.netloc == "127.0.0.1:4173":
-                    route.continue_()
-                    return
-                aborted.append(f"{parsed.scheme}://{parsed.netloc}")
-                route.abort()
-            
-            page.route("**/*", block_external)
-            
-            # Add a catch-all to log ALL requests
-            def log_all(route) -> None:
-                print(f"[ROUTE] {route.request.method} {route.request.url}")
-                route.continue_()
-            page.route("**/*", log_all)
+            page = context.new_page()
+            print(f"[setup] Page created")
 
             for slug, route, selector in CAPTURES:
                 page.goto(f"{BASE_URL}{route}", wait_until="domcontentloaded")

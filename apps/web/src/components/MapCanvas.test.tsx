@@ -556,28 +556,7 @@ describe("MapCanvas", () => {
     maplibreMock.setLayoutProperty.mockClear();
     const markerCount = maplibreMock.markers.length;
 
-    fireEvent.click(screen.getByRole("button", { name: "Satélite" }));
-
-    expect(maplibreMock.setLayoutProperty).toHaveBeenCalledWith(
-      SATELLITE_LAYER_ID,
-      "visibility",
-      "visible"
-    );
-    expect(maplibreMock.setLayoutProperty).toHaveBeenCalledWith(
-      "custom-base",
-      "visibility",
-      "none"
-    );
-    expect(maplibreMock.setLayoutProperty).toHaveBeenCalledWith(
-      "custom-labels",
-      "visibility",
-      "none"
-    );
-    expect(maplibreMock.mapRemove).not.toHaveBeenCalled();
-    expect(maplibreMock.markers).toHaveLength(markerCount);
-    expect(propertiesSetData).not.toHaveBeenCalled();
-
-    maplibreMock.setLayoutProperty.mockClear();
+    // Default is now satellite, so click "Ruas" first
     fireEvent.click(screen.getByRole("button", { name: "Ruas" }));
 
     expect(maplibreMock.setLayoutProperty).toHaveBeenCalledWith(
@@ -589,6 +568,28 @@ describe("MapCanvas", () => {
       "custom-base",
       "visibility",
       "visible"
+    );
+    expect(maplibreMock.setLayoutProperty).toHaveBeenCalledWith(
+      "custom-labels",
+      "visibility",
+      "none"
+    );
+    expect(maplibreMock.mapRemove).not.toHaveBeenCalled();
+    expect(maplibreMock.markers).toHaveLength(markerCount);
+    expect(propertiesSetData).not.toHaveBeenCalled();
+
+    maplibreMock.setLayoutProperty.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "Satélite" }));
+
+    expect(maplibreMock.setLayoutProperty).toHaveBeenCalledWith(
+      SATELLITE_LAYER_ID,
+      "visibility",
+      "visible"
+    );
+    expect(maplibreMock.setLayoutProperty).toHaveBeenCalledWith(
+      "custom-base",
+      "visibility",
+      "none"
     );
     expect(maplibreMock.setLayoutProperty).toHaveBeenCalledWith(
       "custom-labels",

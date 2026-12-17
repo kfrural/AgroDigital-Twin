@@ -335,10 +335,10 @@ export default function MapCanvas(props: MapCanvasProps & { terrain?: TerrainSna
   const historyRef = useRef<[number, number][][]>([]);
   const initializedGeometryRef = useRef<GeoJsonGeometry | undefined>(undefined);
   const baseLayersRef = useRef<BaseLayerState[]>([]);
-  const baseLayerModeRef = useRef<BaseLayerMode>("streets");
+  const baseLayerModeRef = useRef<BaseLayerMode>("satellite");
   const mapLoadedRef = useRef(false);
   const lastFitKeyRef = useRef<string | null>(null);
-  const [baseLayer, setBaseLayer] = useState<BaseLayerMode>("streets");
+  const [baseLayer, setBaseLayer] = useState<BaseLayerMode>("satellite");
   const [mapReady, setMapReady] = useState(false);
   const [drawingEnabled, setDrawingEnabled] = useState(false);
   const [visibleCategories, setVisibleCategories] = useState<string[] | null>(null);
