@@ -60,6 +60,16 @@ describe("LandingPage", () => {
     ).toBeTruthy();
   });
 
+  it("mostra a identidade e os créditos no rodapé", () => {
+    renderLandingPage();
+
+    expect(screen.getAllByText(/representação digital de propriedades rurais/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/observações são apoio à decisão/i)).toBeTruthy();
+    expect(screen.getByText(/Tipografia IBM Plex/i)).toBeTruthy();
+    expect(screen.getByText(/© 2026 Karla Ferreira/i)).toBeTruthy();
+    expect(screen.getAllByRole("img", { name: "Marca AgroDigital Twin" }).length).toBeGreaterThan(0);
+  });
+
   it("rola até Como funciona quando a rota chega com a âncora", () => {
     const scrollIntoView = vi.fn();
     Element.prototype.scrollIntoView = scrollIntoView;

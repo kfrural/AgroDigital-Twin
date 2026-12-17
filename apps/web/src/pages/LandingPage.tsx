@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
+import BrandMark from "@/components/BrandMark";
 import TerritoryScene from "@/components/TerritoryScene";
 
 const capabilities = [
@@ -103,8 +104,11 @@ export default function LandingPage() {
       <header className="landing-header">
         <nav className="landing-nav" aria-label="Navegação principal">
           <Link className="landing-brand" to="/" aria-label="AgroDigital Twin, início">
-            <span className="landing-brand-mark" aria-hidden="true">▲</span>
-            <span className="landing-brand-name">AgroDigital Twin</span>
+            <BrandMark className="landing-brand-mark" />
+            <span className="landing-brand-text">
+              <span className="landing-brand-name">AgroDigital Twin</span>
+              <span className="landing-brand-tagline">Representação digital de propriedades rurais</span>
+            </span>
           </Link>
           <div className="landing-nav-actions">
             <Link className="button ghost" to="/login">Entrar</Link>
@@ -258,11 +262,14 @@ export default function LandingPage() {
 
       <footer className="landing-footer">
         <div className="footer-content">
-          <div className="footer-brand">AgroDigital Twin</div>
-          <p className="footer-disclaimer">
-            As informações exibidas têm finalidade de apoio ao planejamento. Dados públicos e
-            observações automáticas devem ser conferidos em campo antes de qualquer decisão técnica.
-          </p>
+          <div className="footer-brand">
+            <BrandMark size={28} />
+            <div>
+              <p>AgroDigital Twin — representação digital de propriedades rurais.</p>
+              <p>Observações são apoio à decisão e precisam de validação em campo.</p>
+              <p>Tipografia IBM Plex / Source Serif 4 (SIL OFL)</p>
+            </div>
+          </div>
           <p className="footer-copyright">
             © 2026 Karla Ferreira. Projeto em desenvolvimento com o SIPA — Sistema Integrado de
             Planejamento e Análise.
