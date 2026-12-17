@@ -128,7 +128,7 @@ describe("App", () => {
     renderApp("/");
 
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
-      "A propriedade rural, lida como território inteligente."
+      "O mapa da fazenda, com medida e memória."
     );
     expect(screen.queryByText("Buscar localização")).toBeNull();
   });
@@ -148,7 +148,7 @@ describe("App", () => {
     renderApp("/");
 
     expect(
-      await screen.findByRole("heading", { name: "A propriedade rural, lida como território inteligente." })
+      await screen.findByRole("heading", { name: "O mapa da fazenda, com medida e memória." })
     ).toBeTruthy();
     expect(getToken()).toBeNull();
     expect(screen.queryByRole("link", { name: "Sair" })).toBeNull();

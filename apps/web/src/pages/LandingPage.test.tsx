@@ -41,20 +41,22 @@ describe("LandingPage", () => {
 
     expect(screen.getByRole("heading", { name: "Quatro passos, sem pular o básico" })).toBeTruthy();
     expect(screen.getByText("Desenhar o perímetro")).toBeTruthy();
-    expect(screen.getByText("Conferir o enquadramento")).toBeTruthy();
-    expect(screen.getByText("Registrar o que existe dentro")).toBeTruthy();
-    expect(screen.getByText("Acompanhar com contexto")).toBeTruthy();
+    expect(screen.getByText("Confirmar contexto")).toBeTruthy();
+    expect(screen.getByText("Montar as camadas")).toBeTruthy();
+    expect(screen.getByText("Acompanhar e exportar")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "O que entra no mapa, e o que não entra" })).toBeTruthy();
     expect(screen.getByText("OpenStreetMap / Overpass")).toBeTruthy();
   });
 
-  it("deixa claro que observações não são diagnóstico", () => {
+  it("explica uso para engenheiros e deixa limites claros", () => {
     renderLandingPage();
 
+    expect(screen.getByText("Engenheiro agrônomo")).toBeTruthy();
+    expect(screen.getByText("Engenheiro cartógrafo / geoprocessamento")).toBeTruthy();
     expect(screen.getByText(/não substitui levantamento topográfico/i)).toBeTruthy();
-    expect(screen.getByText(/não explicam causa sozinhos/i)).toBeTruthy();
+    expect(screen.getByText(/não identificam causa sem verificação em campo/i)).toBeTruthy();
     expect(
-      screen.getByText(/Observação para apoiar campo, não diagnóstico automático/i)
+      screen.getByLabelText("Representação de mapa e modelo tridimensional de uma propriedade rural")
     ).toBeTruthy();
   });
 

@@ -1,85 +1,92 @@
 import { useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
-import SurveySheet from "@/components/SurveySheet";
+import TerritoryScene from "@/components/TerritoryScene";
 
 const capabilities = [
   {
-    title: "Perímetro com medida real",
+    title: "Cadastro geográfico",
     description:
-      "Você desenha o contorno no mapa e a plataforma calcula área em hectares e perímetro em metros. A geometria fica registrada em SRID 4326.",
+      "O perímetro é desenhado sobre mapa e guardado como geometria (SRID 4326). A plataforma calcula área em hectares e perímetro em metros, valores que podem ser usados no cadastro e no planejamento da propriedade.",
+    use: "Útil para: delimitar gleba, conferir área declarada e organizar a base cartográfica."
   },
   {
-    title: "Elementos da propriedade",
+    title: "Camadas de campo",
     description:
-      "Lavouras, pastagens, cercas, água e construções entram como camadas separadas. Cada registro pode carregar origem, data e observação.",
+      "Dentro do perímetro entram lavouras, pastagens, piquetes, cercas, açudes, nascentes, estradas e construções. Cada elemento fica separado por categoria, com atributos e histórico de edição.",
+    use: "Útil para: inventário rural, divisão de uso e localização de infraestrutura."
   },
   {
-    title: "Leitura do território",
+    title: "Leitura ambiental",
     description:
-      "Relevo, vegetação e água aparecem sobre a mesma base cartográfica quando há dado disponível. Quando não há, o sistema mostra a falta do dado.",
+      "Quando há dado disponível, o sistema mostra relevo, drenagem, vegetação e água na mesma base. NDVI e NDWI aparecem como observações com data e fonte, não como diagnóstico fechado.",
+    use: "Útil para: acompanhar mudança de cobertura, pontos de atenção e planejamento de visita."
   },
   {
-    title: "Observações para campo",
+    title: "Material para análise",
     description:
-      "NDVI, NDWI e clima entram como sinais de acompanhamento. Servem para apoiar a visita e o planejamento, não para fechar diagnóstico à distância.",
-  },
+      "A propriedade pode ser vista em mapa, desenho técnico e painel de análise. O GeoJSON exportado permite levar a geometria para outros fluxos de trabalho.",
+    use: "Útil para: relatório, conferência em campo e continuidade em SIG."
+  }
 ];
 
 const steps = [
   {
     number: "01",
     title: "Desenhar o perímetro",
-    text: "Marque os vértices da propriedade no mapa e confira área e perímetro.",
+    text: "Marque os vértices no mapa. O sistema fecha o polígono, valida a geometria e calcula medidas."
   },
   {
     number: "02",
-    title: "Conferir o enquadramento",
-    text: "O sistema cruza o contorno com a malha municipal para preencher município e referência fiscal.",
+    title: "Confirmar contexto",
+    text: "O cadastro recebe município e referência fiscal quando a base oficial está disponível para o ponto desenhado."
   },
   {
     number: "03",
-    title: "Registrar o que existe dentro",
-    text: "Cadastre talhões, piquetes, açudes, cercas, casa, curral e outros pontos de uso.",
+    title: "Montar as camadas",
+    text: "Registre usos e estruturas internas: lavoura, pasto, cerca, açude, sede, curral, estrada e outros."
   },
   {
     number: "04",
-    title: "Acompanhar com contexto",
-    text: "Veja indicadores e histórico com fonte e data, sabendo o que é medido e o que ainda depende de campo.",
-  },
+    title: "Acompanhar e exportar",
+    text: "Consulte observações por data, compare áreas e exporte o GeoJSON para usar no escritório ou no campo."
+  }
 ];
 
 const audiences = [
   {
-    title: "Quem toca a fazenda",
+    title: "Produtor rural",
     description:
-      "Para ter o perímetro, as áreas de uso e os registros num lugar só, sem depender de arquivo solto ou memória.",
+      "Serve para enxergar a propriedade por área de uso, e não só por conta ou talão. Ajuda a localizar piquetes, água, acessos e intervenções sem depender de desenho solto em papel ou mensagem.",
+    detail: "Uso típico: organizar a fazenda, planejar rodízio, registrar benfeitorias e acompanhar mudanças."
   },
   {
-    title: "Quem planeja a produção",
+    title: "Engenheiro agrônomo",
     description:
-      "Para comparar áreas, anotar intervenções e voltar no histórico quando precisar justificar uma decisão.",
+      "Serve como base territorial para planejar uso, manejo e visita técnica. O mapa reúne perímetro, áreas internas e observações de vegetação/água para apoiar a leitura agronômica, sempre confirmada em campo.",
+    detail: "Uso típico: recorte de talhões, priorização de vistoria, acompanhamento de vigor vegetativo e histórico de áreas."
   },
   {
-    title: "Quem presta assistência",
+    title: "Engenheiro cartógrafo / geoprocessamento",
     description:
-      "Para chegar na propriedade com o mapa, os elementos e as observações anteriores já organizados.",
-  },
+      "Serve para estruturar a geometria da propriedade em um formato consistente (GeoJSON/SRID 4326) e conectar desenho, atributos e camadas. Não substitui levantamento legal ou topografia certificada, mas organiza a base de trabalho.",
+    detail: "Uso típico: conferência geométrica, saneamento de camadas, exportação para QGIS/AutoCAD/GIS web e apoio a mapeamento temático."
+  }
 ];
 
 const sources = [
-  ["Desenho no mapa", "Perímetro e elementos informados por quem cadastra."],
+  ["Desenho no mapa", "Perímetro e elementos informados por quem cadastra a propriedade."],
   ["OpenStreetMap / Overpass", "Vias, água e referências de uso do solo quando existem na base pública."],
-  ["Elevação", "Amostras de altitude para leitura topográfica do entorno do perímetro."],
-  ["Sentinel-2", "NDVI e NDWI quando houver cena processada para a área e a data."],
-  ["Clima", "Registros de precipitação e temperatura tratados como observação, com fonte e período."],
-  ["IBGE / INCRA", "Município e módulo fiscal usados como referência cadastral."],
+  ["Elevação (modelo digital)", "Amostras de altitude para leitura topográfica e apoio ao desenho do terreno."],
+  ["Sentinel-2", "Índices NDVI e NDWI quando houver cena processada para a área e para a data."],
+  ["Clima", "Precipitação e temperatura registradas como observação, com fonte e período."],
+  ["IBGE / INCRA", "Município e módulo fiscal para contexto cadastral e territorial."]
 ];
 
 const limits = [
-  "Não substitui levantamento topográfico, CAR, memorial descritivo, laudo ou vistoria.",
-  "NDVI e NDWI mostram sinal de vegetação e água; não explicam causa sozinhos.",
-  "Alerta é um aviso para olhar com cuidado, não uma conclusão pronta.",
-  "Geometria desenhada na tela serve para organização e planejamento operacional.",
+  "Não substitui levantamento topográfico, georreferenciamento legal, CAR, memorial descritivo ou laudo.",
+  "NDVI e NDWI são sinais de observação; não identificam causa sem verificação em campo.",
+  "Alertas indicam atenção. A decisão técnica continua dependendo de contexto e vistoria.",
+  "A precisão final depende da qualidade do desenho, da fonte e da data de cada camada."
 ];
 
 export default function LandingPage() {
@@ -108,12 +115,12 @@ export default function LandingPage() {
 
       <section className="landing-hero" aria-labelledby="hero-title">
         <div className="hero-content">
-          <p className="landing-kicker">Cadastro territorial para propriedade rural</p>
+          <p className="landing-kicker">Base territorial para propriedade rural</p>
           <h1 id="hero-title">O mapa da fazenda, com medida e memória.</h1>
           <p className="hero-lead">
-            Desenhe o perímetro, registre lavouras, piquetes, água e construções,
-            e acompanhe observações do território em uma base só. Cada dado fica
-            ligado a uma fonte, uma data e um método.
+            O AgroDigital Twin organiza a propriedade em camadas: perímetro, áreas de uso,
+            água, construções e observações por data. O objetivo é simples: dar contexto
+            espacial para quem planeja, mede e acompanha o campo.
           </p>
           <div className="hero-actions">
             <Link className="button primary" to="/cadastro">Criar conta</Link>
@@ -122,26 +129,26 @@ export default function LandingPage() {
           <dl className="hero-notes" aria-label="Características do cadastro">
             <div>
               <dt>Geometria</dt>
-              <dd>SRID 4326, com área e perímetro calculados</dd>
+              <dd>SRID 4326, área em hectares e perímetro em metros.</dd>
             </div>
             <div>
-              <dt>Registro</dt>
-              <dd>Origem, data e método quando disponíveis</dd>
+              <dt>Rastreabilidade</dt>
+              <dd>Origem, data e método quando a fonte existe.</dd>
             </div>
             <div>
-              <dt>Leitura</dt>
-              <dd>Observação para apoiar campo, não diagnóstico automático</dd>
+              <dt>Uso responsável</dt>
+              <dd>Observação para apoiar campo, não diagnóstico automático.</dd>
             </div>
           </dl>
         </div>
 
         <figure className="hero-visual">
           <div className="hero-sheet-frame">
-            <SurveySheet />
+            <TerritoryScene />
           </div>
           <figcaption className="hero-caption">
-            Exemplo ilustrativo de perímetro e elementos internos. Os dados reais aparecem
-            depois que a propriedade é cadastrada.
+            Representação ilustrativa: mapa com imagem de base, perímetro desenhado e leitura 3D do terreno.
+            Na conta, os dados aparecem conforme cadastro e fontes disponíveis.
           </figcaption>
         </figure>
       </section>
@@ -151,8 +158,8 @@ export default function LandingPage() {
           <p className="eyebrow">O que dá para fazer</p>
           <h2 id="capabilities-title">Do contorno ao acompanhamento</h2>
           <p>
-            O ponto de partida é simples: onde a propriedade fica e até onde ela vai.
-            Depois disso, o restante ganha contexto.
+            O sistema começa pelo perímetro. A partir dele, as camadas internas e as observações
+            passam a ter referência espacial.
           </p>
         </div>
         <div className="capability-grid">
@@ -160,6 +167,7 @@ export default function LandingPage() {
             <article className="capability-card" key={item.title}>
               <h3>{item.title}</h3>
               <p>{item.description}</p>
+              <p className="capability-use">{item.use}</p>
             </article>
           ))}
         </div>
@@ -170,8 +178,8 @@ export default function LandingPage() {
           <p className="eyebrow">Como funciona</p>
           <h2 id="workflow-title">Quatro passos, sem pular o básico</h2>
           <p>
-            O cadastro não tenta adivinhar a propriedade. Ele organiza o que foi
-            informado e o que veio de fonte pública.
+            O cadastro não tenta adivinhar a propriedade. Ele organiza o que foi informado
+            e o que veio de fonte pública.
           </p>
         </div>
         <ol className="workflow-list">
@@ -190,13 +198,18 @@ export default function LandingPage() {
       <section className="landing-section" aria-labelledby="audience-title">
         <div className="section-head">
           <p className="eyebrow">Para quem</p>
-          <h2 id="audience-title">Quem usa no dia a dia</h2>
+          <h2 id="audience-title">Quem usa, e para quê</h2>
+          <p>
+            O mesmo mapa serve para funções diferentes. O valor está em deixar o território
+            legível para operação, planejamento e análise.
+          </p>
         </div>
         <div className="audience-grid">
           {audiences.map((item) => (
             <article className="audience-card" key={item.title}>
               <h3>{item.title}</h3>
               <p>{item.description}</p>
+              <p className="audience-detail">{item.detail}</p>
             </article>
           ))}
         </div>
@@ -207,8 +220,8 @@ export default function LandingPage() {
           <p className="eyebrow">Dados e limites</p>
           <h2 id="data-title">O que entra no mapa, e o que não entra</h2>
           <p>
-            A plataforma junta cadastro do usuário e bases públicas. A parte importante
-            é saber de onde cada camada veio.
+            A plataforma combina cadastro do usuário e bases públicas. A parte importante é
+            saber de onde cada camada veio e o que ela consegue afirmar.
           </p>
         </div>
         <div className="data-grid">
@@ -245,14 +258,14 @@ export default function LandingPage() {
 
       <footer className="landing-footer">
         <div className="footer-content">
-          <p className="footer-brand">AgroDigital Twin</p>
-          <p className="footer-copyright">
-            © 2026 Karla Ferreira. Projeto em desenvolvimento com o SIPA — Sistema Integrado de
-            Planejamento e Análise.
-          </p>
+          <div className="footer-brand">AgroDigital Twin</div>
           <p className="footer-disclaimer">
             As informações exibidas têm finalidade de apoio ao planejamento. Dados públicos e
             observações automáticas devem ser conferidos em campo antes de qualquer decisão técnica.
+          </p>
+          <p className="footer-copyright">
+            © 2026 Karla Ferreira. Projeto em desenvolvimento com o SIPA — Sistema Integrado de
+            Planejamento e Análise.
           </p>
         </div>
       </footer>
