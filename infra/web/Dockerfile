@@ -3,6 +3,7 @@ WORKDIR /app
 COPY apps/web/package.json apps/web/package-lock.json ./
 RUN npm ci
 COPY apps/web/index.html apps/web/vite.config.ts apps/web/tsconfig.json apps/web/tsconfig.node.json ./
+COPY apps/web/public ./public
 COPY apps/web/src ./src
 ARG VITE_API_BASE_URL=/api/v1
 ARG VITE_MAP_STYLE_URL=

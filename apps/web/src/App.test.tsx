@@ -128,7 +128,7 @@ describe("App", () => {
     renderApp("/");
 
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
-      "A propriedade rural, lida como território."
+      "O mapa da fazenda, com medida e memória."
     );
     expect(screen.queryByText("Buscar localização")).toBeNull();
   });
@@ -148,7 +148,7 @@ describe("App", () => {
     renderApp("/");
 
     expect(
-      await screen.findByRole("heading", { name: "A propriedade rural, lida como território." })
+      await screen.findByRole("heading", { name: "O mapa da fazenda, com medida e memória." })
     ).toBeTruthy();
     expect(getToken()).toBeNull();
     expect(screen.queryByRole("link", { name: "Sair" })).toBeNull();
@@ -158,8 +158,18 @@ describe("App", () => {
   it("oferece cadastro na casca pública", () => {
     renderApp("/cadastro");
 
-    expect(screen.getByRole("link", { name: "Criar conta" })).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Pré registro" }).getAttribute("href")
+    ).toBe("/pre-registro");
     expect(screen.getByRole("heading", { name: "Criar sua conta" })).toBeTruthy();
+  });
+
+  it("oferece pré-registro sem criar conta", () => {
+    renderApp("/pre-registro");
+
+    expect(screen.getByRole("heading", { name: "Deixe seu contato" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Enviar pré-registro" })).toBeTruthy();
+    expect(screen.queryByLabelText("Senha")).toBeNull();
   });
 
   it("leva à seção Como funciona a partir de página pública", () => {
@@ -168,5 +178,17 @@ describe("App", () => {
     expect(
       screen.getByRole("link", { name: "Como funciona" }).getAttribute("href")
     ).toBe("/#como-funciona");
+  });
+
+  it("mantém um único cabeçalho com identidade e crédito no rodapé", () => {
+    renderApp("/");
+
+    expect(screen.getAllByRole("banner")).toHaveLength(1);
+    expect(screen.getByText("AgroDigital Twin")).toBeTruthy();
+    expect(screen.getAllByText(/representação digital de propriedades rurais/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/observações são apoio à decisão/i)).toBeTruthy();
+    expect(screen.getByText(/Tipografia IBM Plex/i)).toBeTruthy();
+    expect(screen.getByText(/© 2026 Karla Ferreira/i)).toBeTruthy();
+    expect(screen.getAllByRole("img", { name: "Marca AgroDigital Twin" }).length).toBeGreaterThan(0);
   });
 });

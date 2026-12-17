@@ -103,23 +103,6 @@ export default function PropertyDrawingView() {
 
   return (
     <div className="property-detail-page stack">
-      <header className="page-header detail-header">
-        <div className="detail-breadcrumbs">
-          <Link to={`/propriedades/${property.id}`}>Voltar à propriedade</Link>
-          <Link to={`/propriedades/${property.id}/recomendacoes`}>Recomendações</Link>
-        </div>
-        <div className="detail-header-actions">
-          <button
-            className="button primary"
-            type="button"
-            onClick={handleDownload}
-            disabled={isDownloading}
-          >
-            {isDownloading ? "Baixando GeoJSON..." : "Baixar GeoJSON"}
-          </button>
-        </div>
-      </header>
-
       {downloadError ? (
         <div className="status error" role="alert">
           {downloadError}
@@ -162,6 +145,17 @@ export default function PropertyDrawingView() {
           </div>
         ) : null}
       </section>
+
+      <div className="drawing-actions action-row">
+        <button
+          className="button primary"
+          type="button"
+          onClick={handleDownload}
+          disabled={isDownloading}
+        >
+          {isDownloading ? "Baixando GeoJSON..." : "Baixar GeoJSON"}
+        </button>
+      </div>
 
       <dl className="card detail-summary-grid" aria-label="Medidas e situação da propriedade">
         <div>

@@ -76,6 +76,8 @@
 - [Plano do visor de desenho e exportação GeoJSON](../docs/superpowers/plans/2026-12-03-agd-058-visor-geojson.md)
 - [Design doc da propriedade orientada a dados](../docs/superpowers/specs/2026-12-04-propriedade-orientada-a-dados-design.md)
 - [Plano da propriedade orientada a dados](../docs/superpowers/plans/2026-12-04-agd-059-propriedade-orientada-a-dados.md)
+- [Design doc da vitrine do sistema e pré-registro](../docs/superpowers/specs/2026-12-17-vitrine-pre-registro-design.md)
+- [Plano da vitrine do sistema e pré-registro](../docs/superpowers/plans/2026-12-17-agd-072-vitrine-pre-registro.md)
 
 ## Projeto
 

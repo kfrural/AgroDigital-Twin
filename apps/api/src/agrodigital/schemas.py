@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from decimal import Decimal
 from typing import Any, Literal
@@ -64,6 +65,41 @@ class UserList(RootModel[list[UserRead]]):
 class Token(BaseModel):
     access_token: str
     token_type: Literal["bearer"] = "bearer"
+
+
+def normalize_phone(value: str) -> str:
+    return re.sub(r"\D", "", value)
+
+
+class ProspectCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    email: EmailStr
+    phone: str = Field(min_length=10, max_length=128)
+    consent: bool
+
+    @field_validator("phone")
+    @classmethod
+    def check_phone(cls, value: str) -> str:
+        digits = normalize_phone(value)
+        if not 10 <= len(digits) <= 13:
+            raise ValueError("Informe um telefone com DDD.")
+        return digits
+
+    @field_validator("consent")
+    @classmethod
+    def check_consent(cls, value: bool) -> bool:
+        if value is not True:
+            raise ValueError("Confirme que concorda em receber contato.")
+        return value
+
+
+class ProspectRead(ORMModel):
+    id: UUID
+    name: str
+    email: EmailStr
+    phone: str
+    consent_at: datetime
+    created_at: datetime
 
 
 class PropertyCreate(BaseModel):

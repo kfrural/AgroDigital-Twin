@@ -3,38 +3,14 @@ import { useParams, useSearchParams } from "react-router-dom";
 import type { MapOverlay } from "@/components/MapCanvas";
 import PropertyAnalysisPanel from "@/components/PropertyAnalysisPanel";
 import TerrainPanel from "@/components/TerrainPanel";
-import { useCreateElement, useElements } from "@/hooks/useElements";
+import { useElements } from "@/hooks/useElements";
 import { useProperty } from "@/hooks/useProperty";
 import { useAlerts, useIndicators } from "@/hooks/useSignals";
 import { useTerrain } from "@/hooks/useTerrain";
 import PropertyDrawingView from "@/pages/PropertyDrawingView";
 import PropertyPage from "@/pages/PropertyPage";
-import type { TerritoryElementCreatePayload } from "@/types/api";
-import type { Property } from "@/types/api";
 
 type WorkspaceView = "painel" | "analise";
-
-function polygonCentroid(geometry: Property["geometry"]): [number, number] | null {
-  const coords =
-    geometry.type === "Polygon"
-      ? geometry.coordinates[0]
-      : geometry.type === "MultiPolygon"
-        ? geometry.coordinates[0]?.[0]
-        : null;
-  if (!coords || coords.length === 0) return null;
-  let x = 0
-  let y = 0
-  let n = 0
-  for (const pt of coords) {
-    if (Array.isArray(pt) && typeof pt[0] === "number" && typeof pt[1] === "number") {
-      x += pt[0]
-      y += pt[1]
-      n += 1
-    }
-  }
-  if (!n) return null
-  return [x / n, y / n]
-}
 
 export default function PropertyWorkspacePage() {
   const { id } = useParams<{ id: string }>();
@@ -44,13 +20,11 @@ export default function PropertyWorkspacePage() {
   const elementsQuery = useElements(id);
   const { indicators } = useIndicators(id);
   const { alerts } = useAlerts(id);
-  const createElement = useCreateElement();
   const [activeLayers, setActiveLayers] = useState({
     vegetation: true,
     water: true
   });
   const [selectedElementId, setSelectedElementId] = useState<string | null>(null);
-  const [demoLoading, setDemoLoading] = useState(false);
   const requested = searchParams.get("view");
   const view: WorkspaceView = requested === "analise" ? "analise" : "painel";
 
@@ -83,110 +57,6 @@ export default function PropertyWorkspacePage() {
 
   const selectView = (nextView: WorkspaceView) => {
     setSearchParams({ view: nextView });
-  };
-
-  const loadDemo = async () => {
-    if (!property || !id) return;
-    setDemoLoading(true);
-    try {
-      const centroid = polygonCentroid(property.geometry);
-      const baseLat = centroid ? centroid[1] : -20.0;
-      const baseLng = centroid ? centroid[0] : -44.0;
-      const demoElements: TerritoryElementCreatePayload[] = [
-        {
-          category: "lavoura",
-          name: "Lavoura de Soja - Talhão 1 (simulado)",
-          geometry: {
-            type: "Polygon",
-            coordinates: [[
-              [baseLng - 0.005, baseLat - 0.003],
-              [baseLng - 0.002, baseLat - 0.003],
-              [baseLng - 0.002, baseLat - 0.001],
-              [baseLng - 0.005, baseLat - 0.001],
-              [baseLng - 0.005, baseLat - 0.003]
-            ]]
-          },
-          observed_at: new Date(Date.now() - 86400000 * 7).toISOString(),
-          detection_method: "Simulação para demonstração",
-          confidence: 0.85,
-          source_id: "simulado",
-          // validation_status is set server-side
-          attributes: { simulated: true, crop: "Soja", area_ha: 12.5 }
-        },
-        {
-          category: "paddock",
-          name: "Piquete Norte - Pastagem (simulado)",
-          geometry: {
-            type: "Polygon",
-            coordinates: [[
-              [baseLng + 0.002, baseLat - 0.004],
-              [baseLng + 0.006, baseLat - 0.004],
-              [baseLng + 0.006, baseLat - 0.001],
-              [baseLng + 0.002, baseLat - 0.001],
-              [baseLng + 0.002, baseLat - 0.004]
-            ]]
-          },
-          observed_at: new Date(Date.now() - 86400000 * 3).toISOString(),
-          detection_method: "Simulação para demonstração",
-          confidence: 0.75,
-          source_id: "simulado",
-          // validation_status is set server-side
-          attributes: { simulated: true, livestock: "Bovinos", head_count: 50, area_ha: 18.2 }
-        },
-        {
-          category: "casa",
-          name: "Sede da propriedade (simulado)",
-          geometry: {
-            type: "Point",
-            coordinates: [baseLng + 0.001, baseLat + 0.002]
-          },
-          observed_at: new Date().toISOString(),
-          detection_method: "Cadastro manual simulado",
-          confidence: 0.95,
-          source_id: "simulado",
-          // validation_status is set server-side
-          attributes: { simulated: true, type: "Sede administrativa" }
-        },
-        {
-          category: "agua",
-          name: "Reservatório principal (simulado)",
-          geometry: {
-            type: "Point",
-            coordinates: [baseLng - 0.003, baseLat + 0.001]
-          },
-          observed_at: new Date(Date.now() - 86400000 * 30).toISOString(),
-          detection_method: "Detecção NDWI simulada",
-          confidence: 0.8,
-          source_id: "simulado",
-          // validation_status is set server-side
-          attributes: { simulated: true, type: "Reservatório", volume_m3: 5000 }
-        },
-        {
-          category: "cerca",
-          name: "Cerca perimetral norte (simulado)",
-          geometry: {
-            type: "LineString" as const,
-            coordinates: [
-              [baseLng - 0.005, baseLat + 0.005],
-              [baseLng + 0.006, baseLat + 0.005]
-            ]
-          },
-          observed_at: new Date().toISOString(),
-          detection_method: "Delimitação manual simulada",
-          confidence: 0.9,
-          source_id: "simulado",
-          // validation_status is set server-side
-          attributes: { simulated: true, material: "Arame liso", length_m: 1100 }
-        }
-      ];
-      for (const el of demoElements) {
-        await createElement.mutateAsync({ propertyId: id, payload: el });
-      }
-    } catch (e) {
-      console.error("Erro ao carregar demo:", e);
-    } finally {
-      setDemoLoading(false);
-    }
   };
 
   if (isLoading) {
@@ -281,8 +151,6 @@ export default function PropertyWorkspacePage() {
             alerts={alerts}
             selectedElementId={selectedElementId}
             onSelectElement={setSelectedElementId}
-            onLoadDemo={loadDemo}
-            demoLoading={demoLoading}
           />
         )}
       </section>

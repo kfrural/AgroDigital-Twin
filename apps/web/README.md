@@ -55,6 +55,14 @@ No cadastro e na edição de vértices, a geometria é enviada como `Polygon` em
 
 `inferences` reais da API podem aparecer na ficha de detalhe com origem, data, método, confiança quando aplicável e estado de validação. São observações rastreáveis: não afirmam diagnóstico, produtividade, rutina sanitária nem regularização ambiental ou fundiária. Sugestões, alertas e camadas temáticas simuladas não aparecem na interface.
 
+## Jornada pública, vitrine e pré-registro
+
+Para visitantes sem sessão, `/` mostra a landing com a seção “Conheça o sistema” em `/#sistema`. A vitrine tem sete abas acessíveis por teclado — perímetro, elementos, desenho, camadas, análise, observações e exportação — com capturas versionadas em `public/showcase/`. Cada imagem traz selo de simulação e legenda: os dados das capturas são fixtures determinísticas, não levantamento de campo.
+
+`/pre-registro` é uma rota pública que envia nome, e-mail, telefone/WhatsApp e confirmação de contato para `POST /api/v1/prospects`. Não cria usuário, não guarda token e não altera a sessão; `/cadastro` e `/login` permanecem como fluxo real de conta. E-mail repetido retorna `409` e aparece como alerta no formulário.
+
+Para regenerar as capturas, execute `python3 scripts/capture_showcase.py` na raiz do repositório. O script sobe o Vite em `127.0.0.1:4173`, intercepta `/api/v1/*` com `scripts/showcase_fixtures.py`, bloqueia tiles externos e salva sete PNGs em `apps/web/public/showcase/`. É necessário ter Playwright e um Chromium disponível; `CHROME_PATH` pode apontar para outro executável.
+
 ## Base de satélite
 
 O controle `Ruas`/`Satélite` alterna a base do mapa sem recriar a instância do MapLibre nem alterar overlays. Por padrão, os tiles vêm da Esri; `VITE_SATELLITE_TILE_URL` permite trocar o provedor. A imagem é apenas uma camada de observação: não substitui conferência em campo nem diagnóstico.
