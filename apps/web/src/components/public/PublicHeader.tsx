@@ -18,9 +18,10 @@ export default function PublicHeader() {
         <nav className="public-nav" aria-label="Navegação pública">
           <Link to="/#como-funciona">Como funciona</Link>
           <Link to="/#dados">Dados e limites</Link>
+          <Link to="/#sistema">Conheça o sistema</Link>
           <span className="public-nav__divider" aria-hidden="true" />
           <Link to="/login">Entrar</Link>
-          <Link to="/cadastro" className="public-nav__register">Criar conta</Link>
+          <Link to="/pre-registro" className="public-nav__register">Pré registro</Link>
         </nav>
       </div>
     </header>

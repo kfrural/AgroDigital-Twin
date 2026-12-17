@@ -158,8 +158,18 @@ describe("App", () => {
   it("oferece cadastro na casca pública", () => {
     renderApp("/cadastro");
 
-    expect(screen.getByRole("link", { name: "Criar conta" })).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Pré registro" }).getAttribute("href")
+    ).toBe("/pre-registro");
     expect(screen.getByRole("heading", { name: "Criar sua conta" })).toBeTruthy();
+  });
+
+  it("oferece pré-registro sem criar conta", () => {
+    renderApp("/pre-registro");
+
+    expect(screen.getByRole("heading", { name: "Deixe seu contato" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Enviar pré-registro" })).toBeTruthy();
+    expect(screen.queryByLabelText("Senha")).toBeNull();
   });
 
   it("leva à seção Como funciona a partir de página pública", () => {

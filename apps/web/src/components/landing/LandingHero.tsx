@@ -13,7 +13,7 @@ export default function LandingHero() {
           espacial para quem planeja, mede e acompanha o campo.
         </p>
         <div className="hero-actions">
-          <Link className="button primary" to="/cadastro">Criar conta</Link>
+          <Link className="button primary" to="/pre-registro">Pré registro</Link>
           <Link className="button secondary" to="/login">Já tenho conta</Link>
         </div>
         <dl className="hero-notes" aria-label="Características do cadastro">

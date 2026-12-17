@@ -6,9 +6,9 @@ export default function LandingCta() {
       <div>
         <p className="eyebrow">Começo</p>
         <h2 id="cta-title">Comece pelo perímetro.</h2>
-        <p>Crie a conta, desenhe a área e vá colocando os elementos aos poucos.</p>
+        <p>Deixe seu contato para saber quando o acesso estiver disponível.</p>
       </div>
-      <Link className="button primary" to="/cadastro">Criar conta</Link>
+      <Link className="button primary" to="/pre-registro">Pré registro</Link>
     </section>
   );
 }

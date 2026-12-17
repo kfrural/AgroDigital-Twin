@@ -2943,3 +2943,71 @@ th { font-size: 12px; color: var(--ink-muted); font-weight: 600; }
   .landing-section { padding: 48px 0; }
   .landing-cta-band { align-items: flex-start; flex-direction: column; }
 }
+
+.checkbox-field { flex-direction: row; align-items: flex-start; gap: 10px; line-height: 1.5; }
+.checkbox-field input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--field); }
+.checkbox-field span { font-size: var(--text-14); color: var(--ink); }
+.register-success { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 28px; box-shadow: var(--shadow); }
+
+.showcase-section { border-top: 1px solid var(--line); }
+.showcase-head { max-width: 1280px; margin-bottom: 26px; }
+.showcase-head h2 { font-family: var(--font-serif); font-weight: 600; font-size: clamp(1.9rem, 3vw, 2.6rem); line-height: 1.1; margin: 8px 0 12px; }
+.showcase-head > p:last-child { color: var(--ink-muted); line-height: 1.7; }
+
+.showcase-layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 32px; align-items: start; }
+
+.showcase-tabs-wrapper { position: sticky; top: 100px; max-height: calc(100vh - 140px); display: flex; flex-direction: column; border-right: 1px solid var(--line); padding-right: 16px; }
+.tab-scroll-btn { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; width: 100%; height: 44px; min-height: 44px; border: 0; border-bottom: 1px solid var(--line); background: linear-gradient(180deg, var(--bg), transparent); color: var(--ink-muted); cursor: pointer; transition: color 0.2s, background 0.2s; }
+.tab-scroll-btn:hover { color: var(--ink); background: linear-gradient(180deg, var(--bg-strong), transparent); }
+.tab-scroll-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.tab-scroll-prev { background: linear-gradient(180deg, var(--bg), transparent); }
+.tab-scroll-next { border-top: 1px solid var(--line); border-bottom: 0; background: linear-gradient(0deg, var(--bg), transparent); }
+.showcase-tabs { display: flex; flex-direction: column; gap: 0; overflow-y: auto; padding: 8px 0; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.showcase-tabs::-webkit-scrollbar { width: 6px; }
+.showcase-tabs::-webkit-scrollbar-track { background: transparent; }
+.showcase-tabs::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 3px; }
+.showcase-tabs button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 0; border-left: 3px solid transparent; background: none; color: var(--ink-muted); font: 500 14px/1.3 var(--font-sans); text-align: left; white-space: nowrap; cursor: pointer; border-radius: 0 8px 8px 0; margin-right: -8px; transition: background 0.15s, color 0.15s, border-color 0.15s; }
+.showcase-tabs button span { font: 11px/1 var(--font-mono); color: #7b8a82; flex-shrink: 0; }
+.showcase-tabs button:hover { color: var(--ink); background: var(--brand-soft); }
+.showcase-tabs button[aria-selected="true"] { color: var(--ink); background: var(--brand-soft); border-left-color: var(--accent); font-weight: 600; }
+.showcase-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+.showcase-panel { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+.showcase-frame { position: relative; border: 1px solid var(--line); background: var(--bg-strong); padding: 12px; border-radius: var(--radius-lg); }
+.showcase-frame img { display: block; width: 100%; height: auto; max-height: 560px; object-fit: contain; border: 1px solid var(--line); border-radius: var(--radius); }
+.showcase-stamp { position: absolute; top: 22px; right: 22px; padding: 6px 8px; border: 1px solid var(--line); background: var(--paper); font: 10px/1.2 var(--font-mono); color: var(--ink-muted); border-radius: 4px; }
+.showcase-notes { display: flex; flex-direction: column; gap: 14px; padding-top: 6px; }
+.showcase-caption { font-family: var(--font-serif); font-size: 1.25rem; line-height: 1.35; color: var(--ink); }
+.showcase-note { font-size: var(--text-14); line-height: 1.7; color: var(--ink); }
+.showcase-limit { border-top: 1px solid var(--line); padding-top: 14px; font-size: var(--text-12); line-height: 1.6; color: var(--ink-muted); }
+
+.showcase-placeholder { position: relative; width: 100%; aspect-ratio: 16/10; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.placeholder-content { text-align: center; padding: 24px; color: var(--ink-muted); }
+.placeholder-svg { width: 120px; height: 84px; margin: 0 auto 16px; opacity: 0.5; }
+.placeholder-caption { font-family: var(--font-serif); font-size: 1.1rem; font-weight: 500; color: var(--ink); margin: 0 0 8px; }
+.placeholder-hint { font-size: var(--text-12); color: var(--ink-muted); margin: 0; }
+
+@media (max-width: 1100px) {
+  .showcase-layout { grid-template-columns: 240px minmax(0, 1fr); gap: 24px; }
+  .showcase-tabs-wrapper { position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--line); padding: 0 0 16px; }
+  .tab-scroll-btn { display: none; }
+  .showcase-tabs { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; overflow-y: visible; padding: 0 8px; }
+  .showcase-tabs button { width: auto; flex: 0 0 auto; border: 0; border-bottom: 3px solid transparent; border-left: 0; border-radius: 8px 8px 0 0; margin: 0 -4px 0 0; padding: 10px 12px; }
+  .showcase-tabs button[aria-selected="true"] { border-left-color: transparent; border-bottom-color: var(--accent); }
+}
+@media (max-width: 900px) {
+  .showcase-panel { grid-template-columns: 1fr; }
+  .showcase-layout { grid-template-columns: 1fr; }
+  .showcase-tabs-wrapper { position: static; max-height: none; border: 0; padding: 0; }
+  .showcase-tabs { flex-direction: column; overflow: visible; padding: 0; border: 0; }
+  .showcase-tabs button { width: 100%; border: 0; border-left: 3px solid transparent; border-radius: 0 8px 8px 0; margin: 4px 0; padding: 12px 14px; }
+  .showcase-tabs button[aria-selected="true"] { border-left-color: var(--accent); border-bottom-color: transparent; }
+  .tab-scroll-btn { display: none; }
+}
+@media (max-width: 720px) {
+  .showcase-head h2 { font-size: 1.7rem; }
+  .showcase-frame img { max-height: 400px; }
+  .showcase-stamp { top: 18px; right: 18px; max-width: calc(100% - 36px); font-size: 9px; }
+  .showcase-tabs button { padding: 10px 12px; font-size: 13px; }
+  .showcase-tabs button span { font-size: 10px; }
+}

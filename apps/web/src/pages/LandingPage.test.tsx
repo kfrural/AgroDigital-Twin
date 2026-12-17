@@ -1,6 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
+import PublicHeader from "@/components/public/PublicHeader";
 import LandingPage from "./LandingPage";
 
 const originalScrollIntoView = Element.prototype.scrollIntoView;
@@ -28,9 +29,10 @@ describe("LandingPage", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
       "O mapa da fazenda, com medida e memória."
     );
-    const cadastroLinks = screen.getAllByRole("link", { name: "Criar conta" });
-    expect(cadastroLinks.length).toBeGreaterThan(0);
-    expect(cadastroLinks[0]?.getAttribute("href")).toBe("/cadastro");
+    const prospectLinks = screen.getAllByRole("link", { name: "Pré registro" });
+    expect(prospectLinks.length).toBeGreaterThan(0);
+    expect(prospectLinks[0]?.getAttribute("href")).toBe("/pre-registro");
+    expect(screen.queryByRole("link", { name: "Criar conta" })).toBeNull();
     expect(screen.queryByRole("banner")).toBeNull();
   });
 
@@ -56,6 +58,33 @@ describe("LandingPage", () => {
     expect(
       screen.getByLabelText("Representação de mapa e modelo tridimensional de uma propriedade rural")
     ).toBeTruthy();
+  });
+
+  it("oferece pré-registro e vitrine em um único cabeçalho público", () => {
+    render(
+      <MemoryRouter>
+        <PublicHeader />
+      </MemoryRouter>
+    );
+
+    expect(
+      screen.getByRole("link", { name: "Conheça o sistema" }).getAttribute("href")
+    ).toBe("/#sistema");
+    expect(
+      screen.getByRole("link", { name: "Pré registro" }).getAttribute("href")
+    ).toBe("/pre-registro");
+    expect(screen.getAllByRole("banner")).toHaveLength(1);
+  });
+
+  it("inclui a vitrine e rola até ela pela âncora", () => {
+    renderLandingPage();
+    expect(document.getElementById("sistema")).not.toBeNull();
+
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    cleanup();
+    renderLandingPage("/#sistema");
+    expect(scrollIntoView).toHaveBeenCalled();
   });
 
   it("rola até Como funciona quando a rota chega com a âncora", () => {
