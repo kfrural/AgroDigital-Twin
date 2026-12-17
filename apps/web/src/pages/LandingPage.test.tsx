@@ -31,9 +31,7 @@ describe("LandingPage", () => {
     const cadastroLinks = screen.getAllByRole("link", { name: "Criar conta" });
     expect(cadastroLinks.length).toBeGreaterThan(0);
     expect(cadastroLinks[0]?.getAttribute("href")).toBe("/cadastro");
-    expect(screen.getByRole("link", { name: "Entrar" }).getAttribute("href")).toBe(
-      "/login"
-    );
+    expect(screen.queryByRole("banner")).toBeNull();
   });
 
   it("mostra o fluxo, as fontes e os limites do produto", () => {
@@ -58,16 +56,6 @@ describe("LandingPage", () => {
     expect(
       screen.getByLabelText("Representação de mapa e modelo tridimensional de uma propriedade rural")
     ).toBeTruthy();
-  });
-
-  it("mostra a identidade e os créditos no rodapé", () => {
-    renderLandingPage();
-
-    expect(screen.getAllByText(/representação digital de propriedades rurais/i).length).toBeGreaterThan(0);
-    expect(screen.getByText(/observações são apoio à decisão/i)).toBeTruthy();
-    expect(screen.getByText(/Tipografia IBM Plex/i)).toBeTruthy();
-    expect(screen.getByText(/© 2026 Karla Ferreira/i)).toBeTruthy();
-    expect(screen.getAllByRole("img", { name: "Marca AgroDigital Twin" }).length).toBeGreaterThan(0);
   });
 
   it("rola até Como funciona quando a rota chega com a âncora", () => {

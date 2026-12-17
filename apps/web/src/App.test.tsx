@@ -169,4 +169,16 @@ describe("App", () => {
       screen.getByRole("link", { name: "Como funciona" }).getAttribute("href")
     ).toBe("/#como-funciona");
   });
+
+  it("mantém um único cabeçalho com identidade e crédito no rodapé", () => {
+    renderApp("/");
+
+    expect(screen.getAllByRole("banner")).toHaveLength(1);
+    expect(screen.getByText("AgroDigital Twin")).toBeTruthy();
+    expect(screen.getAllByText(/representação digital de propriedades rurais/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/observações são apoio à decisão/i)).toBeTruthy();
+    expect(screen.getByText(/Tipografia IBM Plex/i)).toBeTruthy();
+    expect(screen.getByText(/© 2026 Karla Ferreira/i)).toBeTruthy();
+    expect(screen.getAllByRole("img", { name: "Marca AgroDigital Twin" }).length).toBeGreaterThan(0);
+  });
 });
