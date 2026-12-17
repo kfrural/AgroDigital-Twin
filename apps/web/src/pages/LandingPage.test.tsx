@@ -1,12 +1,11 @@
 import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router-dom";
 import LandingPage from "./LandingPage";
 
-let originalScrollIntoView: typeof Element.prototype.scrollIntoView;
+const originalScrollIntoView = Element.prototype.scrollIntoView;
 
 beforeEach(() => {
-  originalScrollIntoView = Element.prototype.scrollIntoView;
   Element.prototype.scrollIntoView = vi.fn();
 });
 
@@ -23,42 +22,48 @@ function renderLandingPage(initialEntry = "/") {
 }
 
 describe("LandingPage", () => {
-  it("oferece cadastro e login na chamada principal", () => {
+  it("apresenta a proposta com chamadas para cadastro e login", () => {
     renderLandingPage();
 
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
-      "A propriedade rural, lida como território inteligente."
+      "O mapa da fazenda, com medida e memória."
     );
-    expect(
-      screen.getByRole("link", { name: "Criar minha conta" }).getAttribute("href")
-    ).toBe("/cadastro");
+    const cadastroLinks = screen.getAllByRole("link", { name: "Criar conta" });
+    expect(cadastroLinks.length).toBeGreaterThan(0);
+    expect(cadastroLinks[0]?.getAttribute("href")).toBe("/cadastro");
     expect(screen.getByRole("link", { name: "Entrar" }).getAttribute("href")).toBe(
       "/login"
     );
   });
 
-  it("explica o ciclo previsto em sete marcos", () => {
+  it("mostra o fluxo, as fontes e os limites do produto", () => {
     renderLandingPage();
 
-    expect(screen.getByRole("heading", { name: "Como funciona" })).toBeTruthy();
-    expect(screen.getAllByText("nesta fase")).toHaveLength(3);
-    expect(screen.getAllByText("planejado")).toHaveLength(4);
+    expect(screen.getByRole("heading", { name: "Quatro passos, sem pular o básico" })).toBeTruthy();
+    expect(screen.getByText("Desenhar o perímetro")).toBeTruthy();
+    expect(screen.getByText("Conferir o enquadramento")).toBeTruthy();
+    expect(screen.getByText("Registrar o que existe dentro")).toBeTruthy();
+    expect(screen.getByText("Acompanhar com contexto")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "O que entra no mapa, e o que não entra" })).toBeTruthy();
+    expect(screen.getByText("OpenStreetMap / Overpass")).toBeTruthy();
   });
 
-  it("mostra os recursos principais e o limite das observações", () => {
+  it("deixa claro que observações não são diagnóstico", () => {
     renderLandingPage();
 
-    expect(screen.getByRole("heading", { name: "Do contorno à decisão técnica" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Dados combinados com rastreabilidade total" })).toBeTruthy();
-    for (const label of ["Perímetro e Área Precisos", "Gestão de Áreas Produtivas", "Sinais para Decisão Técnica"]) {
-      expect(screen.getAllByText(label).length).toBeGreaterThan(0);
-    }
     expect(screen.getByText(/não substitui levantamento topográfico/i)).toBeTruthy();
+    expect(screen.getByText(/não explicam causa sozinhos/i)).toBeTruthy();
+    expect(
+      screen.getByText(/Observação para apoiar campo, não diagnóstico automático/i)
+    ).toBeTruthy();
   });
 
   it("rola até Como funciona quando a rota chega com a âncora", () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    document.getElementById("como-funciona")?.remove();
     renderLandingPage("/#como-funciona");
 
-    expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+    expect(scrollIntoView).toHaveBeenCalled();
   });
 });
