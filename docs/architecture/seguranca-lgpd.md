@@ -47,10 +47,13 @@ Decisão adotada para este scaffold: tratar a plataforma como operadora de dados
 | Tipo | Exemplos | Tratamento |
 |---|---|---|
 | Conta | nome, e-mail | Protegido, acesso restrito |
+| Contato comercial | nome, e-mail, telefone/WhatsApp de `prospects` | Base: consentimento registrado em `consent_at`; finalidade: retorno sobre acesso ao produto; prazo de retenção a definir |
 | Propriedade | perímetro, município, área | Sensível operacionalmente; privado por padrão |
 | Operacional | talhões, manejo, recursos | Privado; compartilhamento autorizado |
 | Público/externo | IBGE, MapBiomas, Sentinel | Rastrear licença e atribuição |
 | Derivado | NDVI, alertas, sugestões | Rastrear método, confiança e versão |
+
+Decisão adotada para este scaffold: o pré-registro da landing registra consentimento explícito em `prospects.consent_at` e não cria `User` nem sessão. Prazo de retenção e canal de contato ficam pendentes de definição; nenhuma mensagem automática é enviada pelo sistema.
 
 ## Limites de responsabilidade
 

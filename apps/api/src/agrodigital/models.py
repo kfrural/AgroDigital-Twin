@@ -335,8 +335,30 @@ class TerrainSnapshot(AuditMixin, Base):
     )
 
 
+class Prospect(AuditMixin, Base):
+    __tablename__ = "prospects"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    email: Mapped[str] = mapped_column(
+        String(255), nullable=False, unique=True, index=True
+    )
+    phone: Mapped[str] = mapped_column(String(32), nullable=False)
+    source: Mapped[str] = mapped_column(String(64), default="landing", nullable=False)
+    consent_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+
+
 __all__ = [
     "Alert",
+    "Prospect",
     "DataSource",
     "Indicator",
     "Property",

@@ -1,4 +1,12 @@
-from agrodigital.routers import alerts, auth, elements, health, indicators, properties
+from agrodigital.routers import (
+    alerts,
+    auth,
+    elements,
+    health,
+    indicators,
+    properties,
+    prospects,
+)
 
 __all__ = [
     "alerts",
@@ -7,4 +15,5 @@ __all__ = [
     "health",
     "indicators",
     "properties",
+    "prospects",
 ]

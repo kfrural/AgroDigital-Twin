@@ -10,6 +10,7 @@ from agrodigital.routers import (
     health,
     indicators,
     properties,
+    prospects,
     terrain,
 )
 
@@ -23,6 +24,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(health.router)
+app.include_router(prospects.router, prefix=settings.api_v1_prefix)
 app.include_router(auth.router, prefix=settings.api_v1_prefix)
 app.include_router(properties.router, prefix=settings.api_v1_prefix)
 app.include_router(export_geojson.router, prefix=settings.api_v1_prefix)

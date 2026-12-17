@@ -50,6 +50,22 @@ A resposta é um array simples, ordenado por `created_at` decrescente, sem `data
 
 O envelope com `data` e `pagination.next_cursor` apresentado nas seções de elementos, indicadores e alertas descreve o contrato alvo do MVP. Esses endpoints não passaram por alteração na AGD-051 e não devem ser lidos como contrato implementado nesta branch.
 
+## Pré-registro
+
+### POST `/prospects`
+Registra um possível cliente a partir da landing. É pública: não exige Bearer token, não cria usuário e não emite sessão. Corpo:
+
+```json
+{
+  "name": "Ana Silva",
+  "email": "ana@example.com",
+  "phone": "(31) 99999-1234",
+  "consent": true
+}
+```
+
+`name` aceita de 1 a 120 caracteres, `email` é normalizado para minúsculas, `phone` aceita de 10 a 13 dígitos após remover máscara e `consent` precisa ser `true`. `201 Created` devolve `id`, `name`, `email`, `phone`, `consent_at` e `created_at`. `409 Conflict` com `{"detail": "Este e-mail já fez pré-registro."}` para e-mail repetido; `422` para campos inválidos ou consentimento ausente.
+
 ## Auth
 
 ### POST `/auth/register`
