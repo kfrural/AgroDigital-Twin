@@ -5,8 +5,11 @@ import PublicHeader from "@/components/public/PublicHeader";
 export default function PublicShell({ children }: PropsWithChildren) {
   return (
     <div className="public-shell">
+      <a className="skip-link" href="#conteudo-principal">Pular para o conteúdo</a>
       <PublicHeader />
-      {children}
+      <div id="conteudo-principal" tabIndex={-1}>
+        {children}
+      </div>
       <PublicFooter />
     </div>
   );

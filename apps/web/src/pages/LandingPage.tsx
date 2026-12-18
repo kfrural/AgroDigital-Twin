@@ -5,7 +5,7 @@ import LandingCapabilities from "@/components/landing/LandingCapabilities";
 import LandingCta from "@/components/landing/LandingCta";
 import LandingDataLimits from "@/components/landing/LandingDataLimits";
 import LandingHero from "@/components/landing/LandingHero";
-import LandingShowcase from "@/components/landing/LandingShowcase";
+import LandingProof from "@/components/landing/LandingProof";
 import LandingWorkflow from "@/components/landing/LandingWorkflow";
 
 export default function LandingPage() {
@@ -21,7 +21,7 @@ export default function LandingPage() {
     <main className="landing-page">
       <LandingHero />
       <LandingCapabilities />
-      <LandingShowcase />
+      <LandingProof />
       <LandingWorkflow />
       <LandingAudiences />
       <LandingDataLimits />

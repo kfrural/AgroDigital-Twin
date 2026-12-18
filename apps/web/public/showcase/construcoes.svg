@@ -1,12 +1,86 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1000" viewBox="0 0 1440 1000">
-  <rect width="1440" height="1000" fill="#eef3ed"/>
-  <rect x="60" y="60" width="1320" height="880" rx="12" fill="#fbfcfa" stroke="#d4ddd6" stroke-width="2"/>
-  <text x="720" y="280" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-size="36" font-weight="600" fill="#17231d">Construções & Infraestrutura</text>
-  <text x="720" y="340" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-size="18" fill="#52635a">Benfeitorias · Cercas · Estradas · Rede elétrica</text>
-  <g transform="translate(720, 500)">
-    <rect x="-120" y="-80" width="240" height="160" rx="8" fill="none" stroke="#c8d4cc" stroke-width="2" stroke-dasharray="8,6"/>
-    <circle cx="0" cy="0" r="28" fill="none" stroke="#c8d4cc" stroke-width="2"/>
-    <path d="M0 -24v48M-24 0h48" stroke="#c8d4cc" stroke-width="2" stroke-linecap="round"/>
-  </g>
-  <text x="720" y="720" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" fill="#7b8a82">Simulação — dados gerados para demonstração</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900">
+  <defs>
+    <style>
+      .t { font-family: IBM Plex Sans, Arial, sans-serif; fill: #17231d; }
+      .m { font-family: IBM Plex Sans, Arial, sans-serif; fill: #5a6a62; }
+      .mono { font-family: IBM Plex Mono, monospace; fill: #5a6a62; }
+    </style>
+  </defs>
+  <rect width="1440" height="900" fill="#f3f6f3"/>
+  <rect x="0" y="0" width="1440" height="72" fill="#fbfcfa" stroke="#d7e1da"/>
+  <circle cx="44" cy="36" r="14" fill="none" stroke="#1f5c45" stroke-width="1.5"/>
+  <path d="M44 24v24M32 36h24M38 30l12 12M50 30l-12 12" stroke="#1f5c45" stroke-width="1.2" opacity=".5"/>
+  <text x="68" y="34" class="t" font-size="18" font-weight="600">AgroDigital Twin</text>
+  <text x="68" y="52" class="m" font-size="11">Fazenda Boa Esperança (Simulado) · Luís Eduardo Magalhães/BA</text>
+  <rect x="1180" y="20" width="220" height="32" rx="6" fill="#e7efe9" stroke="#c9d8d1"/>
+  <text x="1290" y="41" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#1f5c45">Simulação — exemplo visual</text>
+  <text x="40" y="118" class="t" font-size="30" font-weight="600">Construções e benfeitorias</text>
+  <text x="40" y="144" class="m" font-size="14">Sede, galpões, cercas e infraestrutura mapeados (exemplo visual).</text>
+  <g>
+  <rect x="40" y="170" width="760" height="640" rx="10" fill="#dce8d7" stroke="#d7e1da"/>
+  <rect x="50" y="180" width="740" height="620" rx="6" fill="#c9dabb"/>
+  <path d="M154.0,298.0 L610.0,285.2 L663.1999999999999,522.0 L572.0,682.0 L230.0,694.8 L131.2,490.0 Z" fill="none" stroke="#f4f7f2" stroke-width="3"/>
+  <path d="M154.0,298.0 L610.0,285.2 L435.2,490.0 L230.0,694.8 L131.2,490.0 Z" fill="#b7d19a" fill-opacity=".55" stroke="#8fb06a" stroke-width="1.5"/>
+  <path d="M435.2,490.0 L610.0,285.2 L663.1999999999999,522.0 L572.0,682.0 Z" fill="#d9c98a" fill-opacity=".55" stroke="#c4aa5a" stroke-width="1.5"/>
+  <path d="M230.0,694.8 L435.2,490.0 L572.0,682.0 Z" fill="#9fc48a" fill-opacity=".55" stroke="#7da86a" stroke-width="1.5"/>
+  <ellipse cx="382.0" cy="541.2" rx="45.6" ry="25.6" fill="#7fb6d9" opacity=".8"/>
+  <path d="M663.1999999999999,330.0 Q496.0,458.0 382.0,541.2 Q306.0,630.8 192.0,714.0" fill="none" stroke="#6aa7ce" stroke-width="3"/>
+  <rect x="480.79999999999995" y="400.4" width="30.400000000000002" height="19.2" rx="2" fill="#d8d2c8" stroke="#a89f90"/>
+  <text x="496.0" y="396.4" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-size="10" fill="#5a5045">Sede</text>
+  <text x="60" y="794" font-family="IBM Plex Sans, Arial, sans-serif" font-size="11" fill="#4f5f4a">Infraestrutura da fazenda (simulada)</text>
+  <rect x="630" y="186" width="154" height="74" rx="6" fill="#fbfcfa" stroke="#d7e1da"/>
+  <text x="640" y="206" font-family="IBM Plex Sans, Arial, sans-serif" font-size="10" fill="#5a6a62">Camadas</text>
+  <rect x="640" y="214" width="10" height="10" rx="2" fill="#b7d19a" stroke="#8fb06a"/><text x="655" y="223" font-family="IBM Plex Sans, Arial, sans-serif" font-size="10" fill="#17231d">Lavoura</text>
+  <rect x="640" y="230" width="10" height="10" rx="2" fill="#9fc48a" stroke="#7da86a"/><text x="655" y="239" font-family="IBM Plex Sans, Arial, sans-serif" font-size="10" fill="#17231d">Pastagem</text>
+  <rect x="705" y="214" width="10" height="10" rx="2" fill="#7fb6d9"/><text x="720" y="223" font-family="IBM Plex Sans, Arial, sans-serif" font-size="10" fill="#17231d">Água</text>
+  <rect x="705" y="230" width="10" height="10" rx="2" fill="#d8d2c8" stroke="#a89f90"/><text x="720" y="239" font-family="IBM Plex Sans, Arial, sans-serif" font-size="10" fill="#17231d">Sede</text>
+</g>
+    <rect x="830" y="170" width="570" height="300" rx="10" fill="#fbfcfa" stroke="#d7e1da"/><text x="850" y="200" class="t" font-size="14" font-weight="600">Benfeitorias cadastradas</text>
+    <rect x="850" y="220" width="530" height="204" rx="8" fill="#fbfcfa" stroke="#d7e1da"/>
+<text x="866" y="242" class="m" font-size="11" font-weight="600">Estrutura</text>
+<text x="1016" y="242" class="m" font-size="11" font-weight="600">Tipo</text>
+<text x="1126" y="242" class="m" font-size="11" font-weight="600">Área/Ext.</text>
+<text x="1226" y="242" class="m" font-size="11" font-weight="600">Situação</text>
+<line x1="850" y1="254" x2="1380" y2="254" stroke="#d7e1da"/>
+<text x="866" y="276" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#17231d">Sede</text>
+<text x="1016" y="276" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#17231d">Casa</text>
+<text x="1126" y="276" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#17231d">180 m²</text>
+<text x="1226" y="276" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#17231d">Bom</text>
+<rect x="851" y="292" width="528" height="34" fill="#f7f9f7"/>
+<text x="866" y="310" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#17231d">Galpão de máquinas</text>
+<text x="1016" y="310" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#17231d">Galpão</text>
+<text x="1126" y="310" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#17231d">320 m²</text>
+<text x="1226" y="310" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#17231d">Bom</text>
+<text x="866" y="344" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#17231d">Curral</text>
+<text x="1016" y="344" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#17231d">Manejo</text>
+<text x="1126" y="344" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#17231d">450 m²</text>
+<text x="1226" y="344" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#17231d">Revisar</text>
+<rect x="851" y="360" width="528" height="34" fill="#f7f9f7"/>
+<text x="866" y="378" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#17231d">Cerca divisória</text>
+<text x="1016" y="378" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#17231d">Cerca</text>
+<text x="1126" y="378" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#17231d">2,4 km</text>
+<text x="1226" y="378" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#17231d">Bom</text>
+<text x="866" y="412" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#17231d">Estrada interna</text>
+<text x="1016" y="412" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#17231d">Acesso</text>
+<text x="1126" y="412" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#17231d">1,8 km</text>
+<text x="1226" y="412" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#17231d">Regular</text>
+    <g>
+  <rect x="830" y="500" width="180" height="110" rx="10" fill="#fbfcfa" stroke="#d7e1da"/>
+  <rect x="830" y="500" width="180" height="4" rx="10" fill="#1f5c45" opacity=".7"/>
+  <text x="850" y="532" class="m" font-size="12">Estruturas</text><text x="850" y="568" class="t" font-size="34" font-weight="600">5</text><text x="850" y="592" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#1f5c45">cadastradas</text>
+</g>
+    <g>
+  <rect x="1030" y="500" width="180" height="110" rx="10" fill="#fbfcfa" stroke="#d7e1da"/>
+  <rect x="1030" y="500" width="180" height="4" rx="10" fill="#4f7fa8" opacity=".7"/>
+  <text x="1050" y="532" class="m" font-size="12">Cercas</text><text x="1050" y="568" class="t" font-size="34" font-weight="600">2,4 km</text><text x="1050" y="592" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#4f7fa8">mapeadas</text>
+</g>
+    <g>
+  <rect x="1230" y="500" width="170" height="110" rx="10" fill="#fbfcfa" stroke="#d7e1da"/>
+  <rect x="1230" y="500" width="170" height="4" rx="10" fill="#b8872a" opacity=".7"/>
+  <text x="1250" y="532" class="m" font-size="12">Estradas</text><text x="1250" y="568" class="t" font-size="34" font-weight="600">1,8 km</text><text x="1250" y="592" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#b8872a">internas</text>
+</g>
+    <rect x="830" y="640" width="570" height="170" rx="10" fill="#fbfcfa" stroke="#d7e1da"/><text x="850" y="670" class="t" font-size="14" font-weight="600">Observação</text>
+    <text x="860" y="685" class="m" font-size="13">Cada benfeitoria pode ter fotos, documentos e histórico de manutenção.</text>
+    <text x="860" y="708" class="m" font-size="13">Dados de exemplo (simulados) para demonstração do módulo.</text>
+
 </svg>

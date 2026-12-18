@@ -12,6 +12,7 @@ beforeEach(() => {
 
 afterEach(() => {
   Element.prototype.scrollIntoView = originalScrollIntoView;
+  cleanup();
 });
 
 function renderLandingPage(initialEntry = "/") {
@@ -23,17 +24,19 @@ function renderLandingPage(initialEntry = "/") {
 }
 
 describe("LandingPage", () => {
-  it("apresenta a proposta com chamadas para cadastro e login", () => {
+  it("vende a proposta e direciona para pré-registro e página do sistema", () => {
     renderLandingPage();
 
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
-      "O mapa da fazenda, com medida e memória."
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain(
+      "Toda a sua fazenda, entendida no mapa"
     );
-    const prospectLinks = screen.getAllByRole("link", { name: "Pré registro" });
-    expect(prospectLinks.length).toBeGreaterThan(0);
-    expect(prospectLinks[0]?.getAttribute("href")).toBe("/pre-registro");
+    const ctas = screen.getAllByRole("link", { name: "Quero acesso antecipado" });
+    expect(ctas.length).toBeGreaterThan(0);
+    expect(ctas[0]?.getAttribute("href")).toBe("/pre-registro");
+    expect(
+      screen.getByRole("link", { name: "Conheça o sistema" }).getAttribute("href")
+    ).toBe("/sistema");
     expect(screen.queryByRole("link", { name: "Criar conta" })).toBeNull();
-    expect(screen.queryByRole("banner")).toBeNull();
   });
 
   it("mostra o fluxo, as fontes e os limites do produto", () => {
@@ -55,12 +58,9 @@ describe("LandingPage", () => {
     expect(screen.getByText("Engenheiro cartógrafo / geoprocessamento")).toBeTruthy();
     expect(screen.getByText(/não substitui levantamento topográfico/i)).toBeTruthy();
     expect(screen.getByText(/não identificam causa sem verificação em campo/i)).toBeTruthy();
-    expect(
-      screen.getByLabelText("Representação de mapa e modelo tridimensional de uma propriedade rural")
-    ).toBeTruthy();
   });
 
-  it("oferece pré-registro e vitrine em um único cabeçalho público", () => {
+  it("oferece pré-registro e página do sistema no cabeçalho público", () => {
     render(
       <MemoryRouter>
         <PublicHeader />
@@ -69,28 +69,15 @@ describe("LandingPage", () => {
 
     expect(
       screen.getByRole("link", { name: "Conheça o sistema" }).getAttribute("href")
-    ).toBe("/#sistema");
+    ).toBe("/sistema");
     expect(
-      screen.getByRole("link", { name: "Pré registro" }).getAttribute("href")
+      screen.getByRole("link", { name: "Quero acesso antecipado" }).getAttribute("href")
     ).toBe("/pre-registro");
-    expect(screen.getAllByRole("banner")).toHaveLength(1);
-  });
-
-  it("inclui a vitrine e rola até ela pela âncora", () => {
-    renderLandingPage();
-    expect(document.getElementById("sistema")).not.toBeNull();
-
-    const scrollIntoView = vi.fn();
-    Element.prototype.scrollIntoView = scrollIntoView;
-    cleanup();
-    renderLandingPage("/#sistema");
-    expect(scrollIntoView).toHaveBeenCalled();
   });
 
   it("rola até Como funciona quando a rota chega com a âncora", () => {
     const scrollIntoView = vi.fn();
     Element.prototype.scrollIntoView = scrollIntoView;
-    document.getElementById("como-funciona")?.remove();
     renderLandingPage("/#como-funciona");
 
     expect(scrollIntoView).toHaveBeenCalled();

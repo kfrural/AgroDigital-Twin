@@ -1,11 +1,15 @@
-import { Link } from "react-router-dom";
+import { useState } from "react";
+import { NavLink } from "react-router-dom";
 import BrandMark from "@/components/BrandMark";
 
 export default function PublicHeader() {
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const close = () => setMobileOpen(false);
+
   return (
     <header className="public-header">
       <div className="public-header__inner">
-        <Link to="/" className="public-brand" aria-label="AgroDigital Twin, início">
+        <NavLink to="/" className="public-brand" aria-label="AgroDigital Twin, início" end onClick={close}>
           <BrandMark className="public-brand__mark" />
           <span className="public-brand__text">
             <span className="public-brand__name">AgroDigital Twin</span>
@@ -13,15 +17,25 @@ export default function PublicHeader() {
               Representação digital de propriedades rurais
             </span>
           </span>
-        </Link>
+        </NavLink>
 
-        <nav className="public-nav" aria-label="Navegação pública">
-          <Link to="/#como-funciona">Como funciona</Link>
-          <Link to="/#dados">Dados e limites</Link>
-          <Link to="/#sistema">Conheça o sistema</Link>
+        <button
+          className="public-nav-toggle"
+          type="button"
+          aria-expanded={mobileOpen}
+          aria-controls="public-nav"
+          onClick={() => setMobileOpen((open) => !open)}
+        >
+          Menu
+        </button>
+
+        <nav id="public-nav" className={`public-nav${mobileOpen ? " is-open" : ""}`} aria-label="Navegação pública">
+          <a href="/#como-funciona" onClick={close}>Como funciona</a>
+          <NavLink to="/sistema" className={({ isActive }) => isActive ? "is-active" : undefined} onClick={close}>Conheça o sistema</NavLink>
+          <a href="/#dados" onClick={close}>Dados e limites</a>
           <span className="public-nav__divider" aria-hidden="true" />
-          <Link to="/login">Entrar</Link>
-          <Link to="/pre-registro" className="public-nav__register">Pré registro</Link>
+          <NavLink to="/login" className={({ isActive }) => isActive ? "is-active" : undefined} onClick={close}>Entrar</NavLink>
+          <NavLink to="/pre-registro" className={({ isActive }) => `public-nav__register${isActive ? " is-active" : ""}`} onClick={close}>Quero acesso antecipado</NavLink>
         </nav>
       </div>
     </header>

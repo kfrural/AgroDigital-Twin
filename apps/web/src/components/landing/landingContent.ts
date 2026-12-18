@@ -11,11 +11,11 @@ export interface ShowcasePanel {
 export const showcasePanels: ShowcasePanel[] = [
   {
     id: "perimetro",
-    tab: "Perímetro",
+    tab: "Perímetro e base satélite",
     image: "perimetro",
-    alt: "Captura do mapa com o perímetro da propriedade simulada destacado",
-    caption: "Perímetro desenhado sobre o mapa, com área e perímetro calculados.",
-    note: "Medidas em hectares e metros, calculadas em projeção métrica antes de virar hectares."
+    alt: "Mapa em base satélite com o perímetro da propriedade simulada demarcado em destaque",
+    caption: "Perímetro demarcado sobre imagem de satélite, com área e perímetro calculados.",
+    note: "A captura mostra o perímetro demarcado sobre imagem de satélite do território, não sobre ruas. Na ferramenta de desenho, você marca os vértices, o sistema fecha o polígono e calcula área em hectares e perímetro em metros em projeção métrica."
   },
   {
     id: "mapa3d",
@@ -24,7 +24,7 @@ export const showcasePanels: ShowcasePanel[] = [
     imageExt: "svg",
     alt: "Visualização 3D da propriedade com relevo, edifícios e camadas de uso do solo",
     caption: "Mapa 3D navegável com relevo exagerado, prédios extrudados e camadas sobrepostas.",
-    note: "Exagero vertical 3× para leitura de declividade; navegação livre por mouse e teclado."
+    note: "Visualização elaborada do relevo: curvas de nível, perfil de elevação e exagero vertical 2,5× para leitura da declividade. Navegação por mouse e teclado."
   },
   {
     id: "demarcacao",
@@ -33,7 +33,7 @@ export const showcasePanels: ShowcasePanel[] = [
     imageExt: "svg",
     alt: "Ferramentas de demarcação: vértices, snapping, medidas, divisão automática de glebas",
     caption: "Editor de vértices com snap a feições, divisão por área e exportação de memorial.",
-    note: "Snap a vértices vizinhos, grade métrica, entrada por coordenadas e validação topológica."
+    note: "Malha de referência, divisão em talhões, vértice ativo com coordenada, cotas e painel de geometria (área, perímetro, validação e SRID). O exemplo usa snap a vértices e bordas."
   },
   {
     id: "talhoes",
@@ -192,8 +192,8 @@ export const showcasePanels: ShowcasePanel[] = [
     tab: "Camadas Base",
     image: "camadas",
     alt: "Captura do mapa da propriedade simulada com camadas de vegetação e água",
-    caption: "Mapa da propriedade simulada com camadas de vegetação e água.",
-    note: "Camadas são observações com fonte e data; não substituem vistoria."
+    caption: "Mapa da propriedade simulada com fundo de ruas, vegetação e água.",
+    note: "A base de ruas serve apenas de referência; demais camadas são observações com fonte e data e não substituem vistoria."
   },
   {
     id: "analise",
@@ -294,6 +294,7 @@ export const audiences = [
 
 export const sources = [
   ["Desenho no mapa", "Perímetro e elementos informados por quem cadastra a propriedade."],
+  ["Imagem de satélite (Esri/World Imagery)", "Base visual do território usada nas capturas e leitura de contexto rural."],
   ["OpenStreetMap / Overpass", "Vias, água e referências de uso do solo quando existem na base pública."],
   ["Elevação (modelo digital)", "Amostras de altitude para leitura topográfica e apoio ao desenho do terreno."],
   ["Sentinel-2", "Índices NDVI e NDWI quando houver cena processada para a área e para a data."],
@@ -305,5 +306,6 @@ export const limits = [
   "Não substitui levantamento topográfico, georreferenciamento legal, CAR, memorial descritivo ou laudo.",
   "NDVI e NDWI são sinais de observação; não identificam causa sem verificação em campo.",
   "Alertas indicam atenção. A decisão técnica continua dependendo de contexto e vistoria.",
-  "A precisão final depende da qualidade do desenho, da fonte e da data de cada camada."
+  "A precisão final depende da qualidade do desenho, da fonte e da data de cada camada.",
+  "Os exemplos desta vitrine usam uma propriedade simulada e identificada como demonstração."
 ];

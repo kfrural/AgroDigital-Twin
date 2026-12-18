@@ -1,12 +1,51 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1000" viewBox="0 0 1440 1000">
-  <rect width="1440" height="1000" fill="#eef3ed"/>
-  <rect x="60" y="60" width="1320" height="880" rx="12" fill="#fbfcfa" stroke="#d4ddd6" stroke-width="2"/>
-  <text x="720" y="280" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-size="36" font-weight="600" fill="#17231d">Integrações & API</text>
-  <text x="720" y="340" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-size="18" fill="#52635a">ERP · NF-e · CAR/SICAR · Certificadoras · Webhooks</text>
-  <g transform="translate(720, 500)">
-    <rect x="-120" y="-80" width="240" height="160" rx="8" fill="none" stroke="#c8d4cc" stroke-width="2" stroke-dasharray="8,6"/>
-    <circle cx="0" cy="0" r="28" fill="none" stroke="#c8d4cc" stroke-width="2"/>
-    <path d="M0 -24v48M-24 0h48" stroke="#c8d4cc" stroke-width="2" stroke-linecap="round"/>
-  </g>
-  <text x="720" y="720" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" fill="#7b8a82">Simulação — dados gerados para demonstração</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900">
+  <defs>
+    <style>
+      .t { font-family: IBM Plex Sans, Arial, sans-serif; fill: #17231d; }
+      .m { font-family: IBM Plex Sans, Arial, sans-serif; fill: #5a6a62; }
+      .mono { font-family: IBM Plex Mono, monospace; fill: #5a6a62; }
+    </style>
+  </defs>
+  <rect width="1440" height="900" fill="#f3f6f3"/>
+  <rect x="0" y="0" width="1440" height="72" fill="#fbfcfa" stroke="#d7e1da"/>
+  <circle cx="44" cy="36" r="14" fill="none" stroke="#1f5c45" stroke-width="1.5"/>
+  <path d="M44 24v24M32 36h24M38 30l12 12M50 30l-12 12" stroke="#1f5c45" stroke-width="1.2" opacity=".5"/>
+  <text x="68" y="34" class="t" font-size="18" font-weight="600">AgroDigital Twin</text>
+  <text x="68" y="52" class="m" font-size="11">Fazenda Boa Esperança (Simulado) · Luís Eduardo Magalhães/BA</text>
+  <rect x="1180" y="20" width="220" height="32" rx="6" fill="#e7efe9" stroke="#c9d8d1"/>
+  <text x="1290" y="41" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#1f5c45">Simulação — exemplo visual</text>
+  <text x="40" y="118" class="t" font-size="30" font-weight="600">Integrações e dados</text>
+  <text x="40" y="144" class="m" font-size="14">Conecte o mapa a dados de campo, sensores e sistemas (exemplo visual).</text>
+  <rect x="40" y="170" width="1360" height="260" rx="10" fill="#fbfcfa" stroke="#d7e1da"/><text x="60" y="200" class="t" font-size="14" font-weight="600">Fluxo de integração (exemplo)</text>
+    <rect x="80" y="240" width="200" height="90" rx="10" fill="#fbfcfa" stroke="#d7e1da"/><text x="180" y="278" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-size="14" font-weight="600" fill="#17231d">Campo / App</text><text x="180" y="302" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-size="11" fill="#5a6a62">coleta</text><rect x="360" y="240" width="200" height="90" rx="10" fill="#fbfcfa" stroke="#d7e1da"/><text x="460" y="278" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-size="14" font-weight="600" fill="#17231d">Sensores/IoT</text><text x="460" y="302" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-size="11" fill="#5a6a62">clima/solo</text><rect x="640" y="240" width="200" height="90" rx="10" fill="#fbfcfa" stroke="#d7e1da"/><text x="740" y="278" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-size="14" font-weight="600" fill="#17231d">Satélite</text><text x="740" y="302" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-size="11" fill="#5a6a62">NDVI/NDWI</text><rect x="920" y="240" width="200" height="90" rx="10" fill="#fbfcfa" stroke="#d7e1da"/><text x="1020" y="278" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-size="14" font-weight="600" fill="#17231d">AgroDigital Twin</text><text x="1020" y="302" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-size="11" fill="#5a6a62">mapa + camadas</text><rect x="1200" y="240" width="200" height="90" rx="10" fill="#fbfcfa" stroke="#d7e1da"/><text x="1300" y="278" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-size="14" font-weight="600" fill="#17231d">Relatórios</text><text x="1300" y="302" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-size="11" fill="#5a6a62">decisão</text>
+    <line x1="280" y1="285" x2="320" y2="285" stroke="#1f5c45" stroke-width="2"/><polygon points="320,285 312,280 312,290" fill="#1f5c45"/><line x1="560" y1="285" x2="600" y2="285" stroke="#1f5c45" stroke-width="2"/><polygon points="600,285 592,280 592,290" fill="#1f5c45"/><line x1="840" y1="285" x2="880" y2="285" stroke="#1f5c45" stroke-width="2"/><polygon points="880,285 872,280 872,290" fill="#1f5c45"/><line x1="1120" y1="285" x2="1160" y2="285" stroke="#1f5c45" stroke-width="2"/><polygon points="1160,285 1152,280 1152,290" fill="#1f5c45"/>
+    <rect x="40" y="460" width="640" height="340" rx="10" fill="#fbfcfa" stroke="#d7e1da"/><text x="60" y="490" class="t" font-size="14" font-weight="600">Fontes conectáveis</text>
+    <rect x="60" y="510" width="600" height="170" rx="8" fill="#fbfcfa" stroke="#d7e1da"/>
+<text x="76" y="532" class="m" font-size="11" font-weight="600">Fonte</text>
+<text x="296" y="532" class="m" font-size="11" font-weight="600">Tipo</text>
+<text x="436" y="532" class="m" font-size="11" font-weight="600">Uso</text>
+<line x1="60" y1="544" x2="660" y2="544" stroke="#d7e1da"/>
+<text x="76" y="566" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#17231d">GPS / app de campo</text>
+<text x="296" y="566" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#17231d">Coleta</text>
+<text x="436" y="566" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#17231d">Pontos e observações</text>
+<rect x="61" y="582" width="598" height="34" fill="#f7f9f7"/>
+<text x="76" y="600" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#17231d">Estação/serviço climático</text>
+<text x="296" y="600" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#17231d">API</text>
+<text x="436" y="600" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#17231d">Chuva e temperatura</text>
+<text x="76" y="634" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#17231d">Imagens de satélite</text>
+<text x="296" y="634" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#17231d">Raster</text>
+<text x="436" y="634" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#17231d">NDVI/NDWI</text>
+<rect x="61" y="650" width="598" height="34" fill="#f7f9f7"/>
+<text x="76" y="668" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#17231d">Planilhas/GeoJSON</text>
+<text x="296" y="668" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#17231d">Arquivo</text>
+<text x="436" y="668" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#17231d">Importação de áreas</text>
+    <rect x="710" y="460" width="690" height="340" rx="10" fill="#fbfcfa" stroke="#d7e1da"/><text x="730" y="490" class="t" font-size="14" font-weight="600">O que isso permite</text>
+    <text x="740" y="520" class="m" font-size="13">• Uma base única para mapa, operação e histórico.</text>
+    <text x="740" y="550" class="m" font-size="13">• Menos retrabalho com arquivos soltos.</text>
+    <text x="740" y="580" class="m" font-size="13">• Rastreabilidade de origem e data.</text>
+    <text x="740" y="610" class="m" font-size="13">• Exportação quando precisar compartilhar.</text>
+    <rect x="740" y="660" width="630" height="56" rx="8" fill="#e7efe9" stroke="#c9d8d1"/>
+    <text x="760" y="686" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#1f5c45">Módulo em evolução. Integrações dependem de disponibilidade e configuração.</text>
+    <text x="760" y="704" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#1f5c45">Exemplos visuais, sem conexão real nesta demonstração.</text>
+
 </svg>
