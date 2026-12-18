@@ -2,7 +2,7 @@ COMPOSE := docker compose --env-file .env -f infra/docker-compose.yml
 PYTHON ?= python3
 AIRFLOW_LOGICAL_DATE ?= 2026-01-01
 
-.PHONY: dev-up dev-down test lint typecheck migrate seed airflow-smoke
+.PHONY: dev-up dev-down test lint typecheck migrate seed seed-pipeline airflow-smoke
 
 dev-up:
 	$(COMPOSE) up -d --build
@@ -10,8 +10,14 @@ dev-up:
 dev-down:
 	$(COMPOSE) down
 
-airflow-smoke:
+seed-pipeline:
+	mkdir -p /tmp/agrodigital-smoke
 	$(COMPOSE) exec -T worker python /opt/airflow/pipelines/scripts/create_simulated_inputs.py --output /opt/airflow/data
+	$(COMPOSE) cp worker:/opt/airflow/data/property.geojson /tmp/agrodigital-smoke/property.geojson
+	$(COMPOSE) cp worker:/opt/airflow/data/plots.geojson /tmp/agrodigital-smoke/plots.geojson
+	$(PYTHON) scripts/seed_pipeline_fixtures.py --inputs /tmp/agrodigital-smoke
+
+airflow-smoke: seed-pipeline
 	$(COMPOSE) exec -T worker airflow dags test ingest_sentinel $(AIRFLOW_LOGICAL_DATE)
 	$(COMPOSE) exec -T worker airflow dags test update_climate $(AIRFLOW_LOGICAL_DATE)
 	$(COMPOSE) exec -T worker airflow dags test compute_indicators $(AIRFLOW_LOGICAL_DATE)

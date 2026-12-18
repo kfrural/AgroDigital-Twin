@@ -10,6 +10,13 @@ HAS_DEPS = all(
     for name in ("numpy", "rasterio", "shapely")
 )
 
+PROPERTY_ID = "33333333-3333-4333-8333-333333333333"
+SOURCE_ID = "44444444-4444-4444-8444-444444444444"
+ELEMENT_IDS = [
+    "66666666-6666-4666-8666-666666666661",
+    "66666666-6666-4666-8666-666666666662",
+]
+
 
 @unittest.skipUnless(HAS_DEPS, "dependencias de rasterio nao instaladas nesta venv")
 class SimulatedInputsTest(unittest.TestCase):
@@ -35,6 +42,32 @@ class SimulatedInputsTest(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.output = Path(temp.name)
+
+    def test_ids_are_deterministic_uuids(self) -> None:
+        self.create_simulated_inputs(self.output)
+        property_payload = json.loads((self.output / "property.geojson").read_text())
+        plots_payload = json.loads((self.output / "plots.geojson").read_text())
+        property_properties = property_payload["properties"]
+        self.assertEqual(property_properties["property_id"], PROPERTY_ID)
+        self.assertEqual(property_properties["source_id"], SOURCE_ID)
+        self.assertEqual(property_properties["observed_at"], "2026-01-01")
+        self.assertEqual(
+            [
+                feature["properties"]["property_id"]
+                for feature in plots_payload["features"]
+            ],
+            [PROPERTY_ID, PROPERTY_ID],
+        )
+        self.assertEqual(
+            [feature["properties"]["element_id"] for feature in plots_payload["features"]],
+            ELEMENT_IDS,
+        )
+        self.assertTrue(
+            all(
+                feature["properties"]["source_id"] == SOURCE_ID
+                for feature in plots_payload["features"]
+            )
+        )
 
     def test_rasters_share_shape_transform_and_crs(self) -> None:
         self.create_simulated_inputs(self.output)
