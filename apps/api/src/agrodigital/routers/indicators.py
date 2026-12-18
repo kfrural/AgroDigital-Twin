@@ -63,7 +63,8 @@ def create_indicator(
         period_start=payload.period_start,
         period_end=payload.period_end,
         method=payload.method,
-        validation_status="validated",
+        validation_status="pending",
+        created_by=current_user.id,
     )
     session.add(indicator)
     session.commit()
