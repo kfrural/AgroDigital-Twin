@@ -57,11 +57,11 @@ No cadastro e na edição de vértices, a geometria é enviada como `Polygon` em
 
 ## Jornada pública, vitrine e pré-registro
 
-Para visitantes sem sessão, `/` mostra a landing com a seção “Conheça o sistema” em `/#sistema`. A vitrine tem sete abas acessíveis por teclado — perímetro, elementos, desenho, camadas, análise, observações e exportação — com capturas versionadas em `public/showcase/`. Cada imagem traz selo de simulação e legenda: os dados das capturas são fixtures determinísticas, não levantamento de campo.
+Para visitantes sem sessão, `/` mostra a landing comercial, com o mapa satelital da propriedade simulada, links âncora para “Como funciona” e “Dados e limites”, e os CTAs “Quero acesso antecipado” e “Conheça o sistema”. A página pública `/sistema` apresenta os 24 módulos em texto corrido, com índice de âncoras e seções explicativas; imagens PNG são capturas reais da interface com dados de demonstração e imagens SVG são exemplos visuais simulados, sempre identificados por selo, legenda e limites de uso. O header público é único, mantém o item ativo e vira um menu overlay abaixo de 860 px.
 
-`/pre-registro` é uma rota pública que envia nome, e-mail, telefone/WhatsApp e confirmação de contato para `POST /api/v1/prospects`. Não cria usuário, não guarda token e não altera a sessão; `/cadastro` e `/login` permanecem como fluxo real de conta. E-mail repetido retorna `409` e aparece como alerta no formulário.
+`/pre-registro` é uma rota pública que envia nome, e-mail, telefone/WhatsApp e confirmação de contato para `POST /api/v1/prospects`. Não cria usuário, não guarda token e não altera a sessão; `/cadastro` e `/login` permanecem como fluxo real de conta. E-mail repetido retorna `409` e aparece como alerta no formulário. Login, cadastro e pré-registro validam campo a campo com mensagens inline; o erro global de envio usa `role="alert"`. Rotas privadas são protegidas por `RequireAuth` e redirecionam para `/login?next=<destino>`; rotas inexistentes mostram a página 404.
 
-Para regenerar as capturas, execute `python3 scripts/capture_showcase.py` na raiz do repositório. O script sobe o Vite em `127.0.0.1:4173`, intercepta `/api/v1/*` com `scripts/showcase_fixtures.py`, bloqueia tiles externos e salva sete PNGs em `apps/web/public/showcase/`. É necessário ter Playwright e um Chromium disponível; `CHROME_PATH` pode apontar para outro executável.
+Para regenerar as capturas, execute `python3 scripts/capture_showcase.py` na raiz do repositório. O script sobe o Vite em `127.0.0.1:4173`, intercepta `/api/v1/*` com `scripts/showcase_fixtures.py`, bloqueia tiles externos e salva os PNGs em `apps/web/public/showcase/`. Os SVGs de módulos ainda não implementados são gerados por `python3 scripts/generate_showcase_placeholders.py`. É necessário ter Playwright e um Chromium disponível; `CHROME_PATH` pode apontar para outro executável.
 
 ## Base de satélite
 

@@ -78,6 +78,7 @@
 - [Plano da propriedade orientada a dados](../docs/superpowers/plans/2026-12-04-agd-059-propriedade-orientada-a-dados.md)
 - [Design doc da vitrine do sistema e pré-registro](../docs/superpowers/specs/2026-12-17-vitrine-pre-registro-design.md)
 - [Plano da vitrine do sistema e pré-registro](../docs/superpowers/plans/2026-12-17-agd-072-vitrine-pre-registro.md)
+- [Plano de refinamento da vitrine e jornada pública](../docs/superpowers/plans/2026-12-18-agd-073-vitrine-jornada-publica.md)
 
 ## Projeto
 
