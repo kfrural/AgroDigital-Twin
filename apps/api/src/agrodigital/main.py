@@ -9,6 +9,7 @@ from agrodigital.routers import (
     export_geojson,
     health,
     indicators,
+    internal,
     properties,
     prospects,
     terrain,
@@ -30,5 +31,6 @@ app.include_router(properties.router, prefix=settings.api_v1_prefix)
 app.include_router(export_geojson.router, prefix=settings.api_v1_prefix)
 app.include_router(elements.router, prefix=settings.api_v1_prefix)
 app.include_router(indicators.router, prefix=settings.api_v1_prefix)
+app.include_router(internal.router, prefix=settings.api_v1_prefix)
 app.include_router(alerts.router, prefix=settings.api_v1_prefix)
 app.include_router(terrain.router, prefix=settings.api_v1_prefix)

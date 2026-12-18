@@ -310,6 +310,28 @@ class IndicatorList(RootModel[list[IndicatorRead]]):
     pass
 
 
+class InternalIndicatorRecord(IndicatorCreate):
+    property_id: UUID
+    source_id: UUID
+    observed_at: datetime
+
+    @field_validator("observed_at", mode="before")
+    @classmethod
+    def normalize_observed_at(cls, value: object) -> object:
+        if isinstance(value, str) and value.endswith("Z"):
+            return value[:-1] + "+00:00"
+        return value
+
+
+class InternalIndicatorBatch(BaseModel):
+    records: list[InternalIndicatorRecord]
+
+
+class InternalIndicatorResult(BaseModel):
+    created: int
+    updated: int
+
+
 class AlertCreate(BaseModel):
     element_id: UUID | None = None
     kind: str = Field(min_length=1, max_length=64)
