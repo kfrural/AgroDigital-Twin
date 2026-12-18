@@ -201,28 +201,52 @@ Endpoint planejado para confirmação, correção ou rejeição de sugestões au
 
 ## Indicadores
 
+Os endpoints de usuário são escopados pela propriedade autenticada. Fora do escopo do `owner_id`, a leitura e a criação respondem `404`.
+
 ### GET `/properties/{propertyId}/indicators`
-Filtros: `type`, `target_type`, `target_id`, `from`, `to`, `limit`, `cursor`.
+
+Implementado: responde um array simples de `IndicatorRead` em ordem decrescente de `computed_at`, sem filtros e sem envelope. Cada item traz `id`, `property_id`, `element_id`, `source_id`, `code`, `value`, `unit`, `period_start`, `period_end`, `method`, `computed_at`, `validation_status` e `created_at`. O envelope `data`/`pagination` e os filtros `type`, `target_type`, `target_id`, `from`, `to` e `cursor` permanecem como contrato alvo, não implementado.
+
+### POST `/properties/{propertyId}/indicators`
+
+Cria indicador a partir do corpo `IndicatorCreate`:
 
 ```json
 {
-  "data": [
-    {
-      "id": "uuid",
-      "type": "ndvi_mean",
-      "target_type": "productive_area",
-      "target_id": "uuid",
-      "value": 0.72,
-      "unit": "ndvi",
-      "period_start": "2026-11-01T00:00:00Z",
-      "period_end": "2026-11-15T23:59:59Z",
-      "method": "sentinel2_ndvi_l2a",
-      "source": {"name": "Sentinel-2", "observed_at": "2026-11-10T13:20:00Z"}
-    }
-  ],
-  "pagination": {"limit": 50, "next_cursor": null, "has_more": false}
+  "element_id": "uuid",
+  "source_id": "uuid",
+  "code": "NDVI",
+  "value": 0.72,
+  "unit": "ratio",
+  "period_start": "2026-11-10T00:00:00Z",
+  "method": "NDVI_sentinel2_zonal_mean"
 }
 ```
+
+`201 Created` devolve `IndicatorRead` com `validation_status="pending"`. O servidor preenche `created_by` com o usuário autenticado; `validation_status` não é aceito no corpo da requisição. `element_id` precisa pertencer à propriedade, sob pena de `422`.
+
+### POST `/internal/indicators`
+
+Endpoint interno usado pela DAG `compute_indicators`. Não usa Bearer: exige o cabeçalho `X-Service-Token`, configurado na API como `INDICATOR_SERVICE_TOKEN`. Token ausente ou divergente responde `401`.
+
+```json
+{
+  "records": [
+    {
+      "property_id": "33333333-3333-4333-8333-333333333333",
+      "element_id": "66666666-6666-4666-8666-666666666661",
+      "source_id": "44444444-4444-4444-8444-444444444444",
+      "code": "NDVI",
+      "value": 0.62,
+      "unit": "ratio",
+      "observed_at": "2026-01-01T00:00:00+00:00",
+      "method": "[simulado] NDVI_sentinel2_zonal_mean"
+    }
+  ]
+}
+```
+
+`200 OK` devolve `{"created": 1, "updated": 0}`. A idempotência usa a chave natural `(property_id, element_id, code, period_start, source_id)`: registros repetidos atualizam valor e método, redefinem `validation_status` para `pending` e não duplicam a série. Os indicadores entram como `pending` e sem `created_by`. `422` para `property_id` ou `source_id` desconhecidos, talhão fora do perímetro, `NaN`, `inf`, código fora de `NDVI`/`NDWI` ou valor fora de `[-1, 1]`. O endpoint não expõe listagem de propriedades nem substitui o endpoint de usuário.
 
 ### POST `/properties/{propertyId}/indicators/recalculate`
 Dispara recálculo assíncrono. `202 Accepted`.

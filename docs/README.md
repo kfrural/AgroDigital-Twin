@@ -79,6 +79,8 @@
 - [Design doc da vitrine do sistema e pré-registro](../docs/superpowers/specs/2026-12-17-vitrine-pre-registro-design.md)
 - [Plano da vitrine do sistema e pré-registro](../docs/superpowers/plans/2026-12-17-agd-072-vitrine-pre-registro.md)
 - [Plano de refinamento da vitrine e jornada pública](../docs/superpowers/plans/2026-12-18-agd-073-vitrine-jornada-publica.md)
+- [Design doc de indicadores espectrais rastreáveis](../docs/superpowers/specs/2026-12-18-agd-012-indicadores-rastreaveis-design.md)
+- [Plano de indicadores espectrais rastreáveis](../docs/superpowers/plans/2026-12-18-agd-012-indicadores-rastreaveis.md)
 
 ## Projeto
 

@@ -55,6 +55,19 @@ Decisão adotada para este scaffold: expor `POSTGRES_PORT` e `API_PORT` como var
 | `AIRFLOW_ADMIN_ROLE` | `Admin` | Não | Role do usuário administrador |
 | `PROCESSING_MAX_AREA_HA` | `50000` | Não | Limite de segurança para jobs |
 
+### Indicadores e pipeline
+
+| Variável | Exemplo | Obrigatória | Descrição |
+|---|---|---|:---:|---|
+| `INDICATOR_SERVICE_TOKEN` | `change-me` | Sim | Token lido pela API em `Settings.indicator_service_token`; deve igualar `AGRODIGITAL_SERVICE_TOKEN` |
+| `AGRODIGITAL_API_URL` | `http://api:8000/api/v1` | Não | Base da API usada pela task `persist_indicators`; sem ela a task devolve `skipped` |
+| `AGRODIGITAL_SERVICE_TOKEN` | `change-me` | Não | Token enviado no cabeçalho `X-Service-Token`; deve igualar `INDICATOR_SERVICE_TOKEN` |
+| `AGRODIGITAL_INDICATOR_SOURCE_ID` | `44444444-4444-4444-8444-444444444444` | Não | UUID do `DataSource` associado aos indicadores persistidos |
+| `INDICATOR_SOURCE_LABEL` | `simulado` | Não | Rótulo gravado na coluna `source` do Parquet; `simulado` prefixa o método com `[simulado]` |
+| `INDICATOR_OBSERVED_AT` | `2026-01-01T00:00:00+00:00` | Não | Sobrescreve a data lógica `ds` como data da observação |
+
+`Decisão adotada para AGD-012: manter dois nomes de variável para o mesmo valor de token, um por serviço.` Motivo: cada serviço lê apenas sua própria configuração; os valores precisam ser iguais no ambiente. Nunca usar token real de produção no `.env.example`.
+
 ### Armazenamento de objetos
 
 | Variável | Exemplo | Obrigatória | Descrição |
@@ -149,6 +162,12 @@ CLIMATE_OUTPUT_PATH=/opt/airflow/data/climate/climate.parquet
 
 PLOTS_PATH=/opt/airflow/data/plots.geojson
 INDICATORS_OUTPUT=/opt/airflow/data/indicators.parquet
+INDICATOR_SOURCE_LABEL=simulado
+
+INDICATOR_SERVICE_TOKEN=change-me
+AGRODIGITAL_API_URL=http://api:8000/api/v1
+AGRODIGITAL_SERVICE_TOKEN=change-me
+AGRODIGITAL_INDICATOR_SOURCE_ID=44444444-4444-4444-8444-444444444444
 
 VITE_API_BASE_URL=/api/v1
 VITE_MAP_STYLE_URL=
