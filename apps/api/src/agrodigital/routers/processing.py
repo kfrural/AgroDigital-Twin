@@ -40,6 +40,8 @@ def _element_read(value: TerritoryElement) -> TerritoryElementRead:
         observed_at=value.observed_at,
         validation_status=value.validation_status,
         created_at=value.created_at,
+        validated_by=value.validated_by,
+        validated_at=value.validated_at,
     )
 
 

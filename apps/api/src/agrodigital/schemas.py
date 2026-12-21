@@ -158,6 +158,8 @@ class TerritoryElementRead(ORMModel):
     observed_at: datetime | None
     validation_status: str
     created_at: datetime
+    validated_by: UUID | None = None
+    validated_at: datetime | None = None
 
 
 class PropertyRead(ORMModel):
@@ -232,6 +234,8 @@ class TerritoryElementCreate(BaseModel):
 
 
 class TerritoryElementUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     name: str | None = Field(default=None, max_length=120)
     geometry: GeometryPayload | None = None
     attributes: dict[str, Any] | None = None
@@ -239,7 +243,23 @@ class TerritoryElementUpdate(BaseModel):
     confidence: float | None = Field(default=None, ge=0, le=1)
     detection_method: str | None = Field(default=None, max_length=80)
     observed_at: datetime | None = None
-    validation_status: str | None = Field(default=None, max_length=32)
+
+    @field_validator("geometry")
+    @classmethod
+    def check_geometry(
+        cls, value: GeometryPayload | None
+    ) -> GeometryPayload | None:
+        if value is None:
+            return None
+        return validate_geometry_payload(value)
+
+
+class ElementValidationCreate(BaseModel):
+    status: Literal["confirmed", "corrected", "rejected"]
+    geometry: GeometryPayload | None = None
+    name: str | None = Field(default=None, max_length=120)
+    category: str | None = Field(default=None, max_length=64)
+    attributes: dict[str, Any] | None = None
 
     @field_validator("geometry")
     @classmethod

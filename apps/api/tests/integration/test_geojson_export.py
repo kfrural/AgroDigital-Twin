@@ -74,7 +74,7 @@ def element(db_session, property_, users):
         attributes={"simulated": True},
         confidence=Decimal("0.8000"),
         detection_method="manual",
-        validation_status="validated",
+        validation_status="confirmed",
         created_by=users[0].id,
     )
     db_session.add(record)
@@ -129,7 +129,7 @@ def test_geojson_export_structure(client, property_, element):
     assert element_feature["properties"]["name"] == "Casa principal"
     assert element_feature["properties"]["confidence"] == 0.8
     assert element_feature["properties"]["detection_method"] == "manual"
-    assert element_feature["properties"]["validation_status"] == "validated"
+    assert element_feature["properties"]["validation_status"] == "confirmed"
     assert element_feature["properties"]["attributes"] == {"simulated": True}
     assert element_feature["geometry"]["type"] == "Point"
 

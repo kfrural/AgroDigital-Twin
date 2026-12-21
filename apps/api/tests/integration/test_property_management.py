@@ -264,7 +264,7 @@ def test_delete_property_cascades_elements_indicators_and_alerts(
                 name="Talhão",
                 geometry=geometry,
                 attributes={},
-                validation_status="pending",
+                validation_status="pending_confirmation",
             ),
             Indicator(
                 property_id=property_id,

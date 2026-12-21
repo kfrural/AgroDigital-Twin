@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Any, cast
 from uuid import UUID
@@ -17,6 +18,7 @@ from agrodigital.models import TerritoryElement, User
 from agrodigital.routers.auth import get_current_user
 from agrodigital.routers.properties import get_owned_property
 from agrodigital.schemas import (
+    ElementValidationCreate,
     PaddockSplitCreate,
     TerritoryElementCreate,
     TerritoryElementList,
@@ -24,6 +26,10 @@ from agrodigital.schemas import (
     TerritoryElementUpdate,
 )
 from agrodigital.services.geometry import as_geometry, clip_to_property
+from agrodigital.services.validation import (
+    ValidationTransitionError,
+    validate_transition,
+)
 
 router = APIRouter(prefix="/properties/{property_id}/elements", tags=["elements"])
 
@@ -46,6 +52,8 @@ def _element_read(value: TerritoryElement) -> TerritoryElementRead:
         observed_at=value.observed_at,
         validation_status=value.validation_status,
         created_at=value.created_at,
+        validated_by=value.validated_by,
+        validated_at=value.validated_at,
     )
 
 
@@ -127,7 +135,7 @@ def create_element(
         ),
         detection_method=payload.detection_method,
         observed_at=payload.observed_at,
-        validation_status="validated",
+        validation_status="confirmed",
     )
     session.add(element)
     session.commit()
@@ -187,6 +195,49 @@ def update_element(
     session.refresh(element)
     return _element_read(element)
 
+
+@router.post("/{element_id}/validation", response_model=TerritoryElementRead)
+def validate_element(
+    property_id: UUID,
+    element_id: UUID,
+    payload: ElementValidationCreate,
+    session: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> TerritoryElementRead:
+    property_, element = _get_owned_element(
+        property_id, element_id, session, current_user
+    )
+    updates: dict[str, Any] = {}
+    changed_fields: set[str] = set()
+    if payload.geometry is not None:
+        geometry = _validate_element_geometry(payload.geometry)
+        property_geom = to_shape(cast(WKBElement, property_.geometry))
+        updates["geometry"] = _clip_to_property(geometry, property_geom)
+        changed_fields.add("geometry")
+    for field in ("name", "category", "attributes"):
+        value = getattr(payload, field)
+        if value is not None and value != getattr(element, field):
+            updates[field] = value
+            changed_fields.add(field)
+    try:
+        validate_transition(element.validation_status, payload.status, changed_fields)
+    except ValidationTransitionError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(exc),
+        ) from exc
+    for field, value in updates.items():
+        if field == "geometry":
+            element.geometry = from_shape(value, srid=4326)
+        else:
+            setattr(element, field, value)
+    element.validation_status = payload.status
+    element.validated_by = current_user.id
+    element.validated_at = datetime.now(timezone.utc)
+    element.updated_by = current_user.id
+    session.commit()
+    session.refresh(element)
+    return _element_read(element)
 
 
 @router.get("/paddock-areas")
@@ -380,7 +431,7 @@ def split_paddock(
                 "source_element_id": str(source.id) if source else None,
             },
             detection_method="manual_split",
-            validation_status="validated",
+            validation_status="confirmed",
         )
         session.add(element)
         created.append(element)

@@ -86,7 +86,7 @@ def element_payloads() -> list[dict]:
             "confidence": confidence,
             "detection_method": "simulado",
             "observed_at": CREATED_AT,
-            "validation_status": "reviewed",
+            "validation_status": "confirmed",
             "created_at": CREATED_AT,
         }
         for element_id, category, name, geometry, confidence in definitions
