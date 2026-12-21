@@ -3,10 +3,12 @@ const numberFormatter = new Intl.NumberFormat("pt-BR", {
 });
 
 const validationLabels: Record<string, string> = {
-  validated: "Validado",
-  pending: "Pendente",
+  pending_confirmation: "Pendente de confirmação",
+  confirmed: "Confirmado",
   corrected: "Corrigido",
-  rejected: "Rejeitado"
+  rejected: "Rejeitado",
+  pending: "Pendente",
+  validated: "Validado"
 };
 
 export function formatNumber(value: number): string {

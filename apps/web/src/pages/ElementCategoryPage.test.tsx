@@ -106,6 +106,17 @@ function createFetchMock(elements: unknown[] = [elementFixture()]) {
     if (method === "GET" && url.includes("/properties/p1")) {
       return jsonResponse(propertyFixture());
     }
+    if (method === "POST" && url.includes("/properties/p1/elements/e1/validation")) {
+      const payload = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      return jsonResponse(
+        elementFixture({
+          id: "e1",
+          category: "vegetation",
+          ...payload,
+          validation_status: "corrected"
+        })
+      );
+    }
     if (method === "POST" && url.includes("/properties/p1/elements")) {
       const payload = JSON.parse(String(init?.body)) as Record<string, unknown>;
       return jsonResponse(elementFixture({ id: "e2", ...payload }), 201);
@@ -272,5 +283,59 @@ describe("ElementCategoryPage", () => {
 
     const link = await screen.findByRole("link", { name: "Ir para login" });
     expect(link.getAttribute("href")).toBe("/login");
+  });
+
+  it("corrige sugestão pendente aberta por ?edit e persiste a geometria", async () => {
+    const fetchMock = createFetchMock([
+      elementFixture({
+        id: "e1",
+        category: "vegetation",
+        name: "Vegetação observada",
+        validation_status: "pending_confirmation",
+        geometry: {
+          type: "Polygon",
+          coordinates: [
+            [
+              [-43.94, -19.92],
+              [-43.935, -19.92],
+              [-43.935, -19.915],
+              [-43.94, -19.915],
+              [-43.94, -19.92]
+            ]
+          ]
+        }
+      })
+    ]);
+    renderPage(fetchMock, "/propriedades/p1/elementos/vegetation?edit=e1");
+
+    await screen.findByText("Vegetação observada");
+    expect((screen.getByLabelText("Nome do elemento") as HTMLInputElement).value).toBe(
+      "Vegetação observada"
+    );
+
+    fireEvent.change(screen.getByLabelText("Nome do elemento"), {
+      target: { value: "Vegetação revisada" }
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Selecionar no mapa" }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    await waitFor(() =>
+      expect(requestWithMethod(fetchMock, "POST")).toBeDefined()
+    );
+    const request = requestWithMethod(fetchMock, "POST");
+    expect(request?.[0]).toContain("/properties/p1/elements/e1/validation");
+    const payload = JSON.parse(String(request?.[1]?.body)) as Record<string, unknown>;
+    expect(payload).toMatchObject({
+      status: "corrected",
+      name: "Vegetação revisada",
+      category: "vegetation",
+      geometry: { type: "Polygon", coordinates: [[
+        [-43.94, -19.92],
+        [-43.93, -19.92],
+        [-43.93, -19.91],
+        [-43.94, -19.92]
+      ]] }
+    });
+    expect(requestWithMethod(fetchMock, "PATCH")).toBeUndefined();
   });
 });

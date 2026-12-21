@@ -88,7 +88,9 @@ export default function PropertyAnalysisPanel({
     const delta = previous ? latest.value - previous.value : null;
     return { code, latest, previous, delta, count: items.length };
   });
-  const pendingElements = elements.filter((el) => el.validation_status !== "validated").length;
+  const pendingElements = elements.filter((el) =>
+    ["pending_confirmation", "pending"].includes(el.validation_status)
+  ).length;
   const evidenceRows = [
     {
       kind: "property",

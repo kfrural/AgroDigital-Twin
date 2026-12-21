@@ -31,6 +31,8 @@ export type Property = {
     detection_method: string | null;
     observed_at: string | null;
     validation_status: string;
+    validated_by?: string | null;
+    validated_at?: string | null;
     created_at: string;
   }[];
 };
@@ -54,6 +56,8 @@ export type TerritoryElement = {
   detection_method: string | null;
   observed_at: string | null;
   validation_status: string;
+  validated_by?: string | null;
+  validated_at?: string | null;
   created_at: string;
 };
 
@@ -69,8 +73,16 @@ export type TerritoryElementCreatePayload = {
 };
 
 export type TerritoryElementUpdatePayload = Partial<
-  Omit<TerritoryElementCreatePayload, "category"> & { validation_status: string }
+  Omit<TerritoryElementCreatePayload, "category">
 >;
+
+export type TerritoryElementValidationPayload = {
+  status: "confirmed" | "corrected" | "rejected";
+  geometry?: GeoJsonGeometry;
+  name?: string | null;
+  category?: string;
+  attributes?: Record<string, unknown>;
+};
 
 export type Indicator = {
   id: string;

@@ -19,7 +19,11 @@ export const elementCategories: ElementCategory[] = [
   { slug: "rio", label: "Rio", selectionMode: "point" },
   { slug: "mina", label: "Mina", selectionMode: "point" },
   { slug: "acude", label: "Açude", selectionMode: "point" },
-  { slug: "road", label: "Estrada", selectionMode: "line" }
+  { slug: "road", label: "Estrada", selectionMode: "line" },
+  { slug: "vegetation", label: "Vegetação", selectionMode: "polygon" },
+  { slug: "waterbody", label: "Corpo d'água", selectionMode: "polygon" },
+  { slug: "watercourse", label: "Curso d'água", selectionMode: "line" },
+  { slug: "building", label: "Construção", selectionMode: "polygon" }
 ];
 
 export const elementCategoryColors: Record<string, string> = {
@@ -36,7 +40,11 @@ export const elementCategoryColors: Record<string, string> = {
   mina: "#3aa6a6",
   acude: "#2a8ca0",
   poco: "#2f7f9f",
-  road: "#8b6b4a"
+  road: "#8b6b4a",
+  vegetation: "#4f7d4a",
+  waterbody: "#3d6f9e",
+  watercourse: "#2f8fb5",
+  building: "#9a6b4f"
 };
 
 export function findElementCategory(slug: string | undefined): ElementCategory | undefined {
