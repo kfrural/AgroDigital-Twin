@@ -155,4 +155,16 @@ describe("PropertyWorkspacePage", () => {
       await screen.findByRole("tab", { name: "Análise e relatório", selected: true })
     ).toBeTruthy();
   });
+
+  it("abre a aba Desenho com ?view=desenho e mostra o visor em largura integral", async () => {
+    renderWorkspace("/propriedades/p1?view=desenho");
+
+    expect(
+      await screen.findByRole("tab", { name: "Desenho", selected: true })
+    ).toBeTruthy();
+    expect(
+      await screen.findByLabelText("Visor de desenho técnico")
+    ).toBeTruthy();
+    expect(screen.queryByRole("tab", { name: "Mapa e desenho", selected: true })).toBeNull();
+  });
 });

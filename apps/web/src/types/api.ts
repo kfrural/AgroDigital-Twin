@@ -58,6 +58,7 @@ export type TerritoryElement = {
   validation_status: string;
   validated_by?: string | null;
   validated_at?: string | null;
+  created_by?: string | null;
   created_at: string;
 };
 

@@ -309,6 +309,18 @@ describe("PropertyDrawingViewer", () => {
     expect(screen.getByText("Casa principal")).toBeTruthy();
   });
 
+  it("mostra a legenda da área tipo quando areaType é paddock", () => {
+    render(
+      <PropertyDrawingViewer
+        property={propertyFixture()}
+        elements={[polygonElement()]}
+        areaType="paddock"
+      />
+    );
+
+    expect(screen.getByText("Piquete")).toBeTruthy();
+  });
+
   it("seleciona elemento ao clicar e responde a atalhos de teclado", () => {
     const onSelectElement = vi.fn();
     const { container } = render(

@@ -293,7 +293,6 @@ export default function PropertyDrawingViewer({
   const [showLabels, setShowLabels] = useState(true);
   const [showVertices, setShowVertices] = useState(false);
   const [activeCategory, setActiveCategory] = useState<string>("all");
-  void areaType;
   const [visibleTerrainLayers, setVisibleTerrainLayers] = useState({
     vegetation: true,
     water: true,
@@ -1193,6 +1192,12 @@ export default function PropertyDrawingViewer({
                 {category.label} ({category.count})
               </span>
             ))}
+            {areaType === "paddock" && (
+              <span className="drawing-legend-item">
+                <span className="drawing-swatch" style={{ backgroundColor: elementCategoryColors.paddock ?? "#1D2A22" }} aria-hidden="true" />
+                Piquete
+              </span>
+            )}
           </div>
         </div>
       </details>

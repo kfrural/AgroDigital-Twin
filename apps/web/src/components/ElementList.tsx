@@ -95,6 +95,12 @@ export default function ElementList({
                 <dt>Registrado em</dt>
                 <dd className="mono">{element.created_at}</dd>
               </div>
+              {element.created_by ? (
+                <div>
+                  <dt>Registrado por</dt>
+                  <dd className="mono">{element.created_by}</dd>
+                </div>
+              ) : null}
             </dl>
             <div className="element-actions">
               <button
