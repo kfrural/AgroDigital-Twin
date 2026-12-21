@@ -13,6 +13,12 @@ from rasterio.transform import from_origin
 DEFAULT_OUTPUT = "/opt/airflow/data"
 SOURCE = "simulado"
 OBSERVED_AT = "2026-01-01"
+PROPERTY_ID = "33333333-3333-4333-8333-333333333333"
+SOURCE_ID = "44444444-4444-4444-8444-444444444444"
+ELEMENT_IDS = (
+    "66666666-6666-4666-8666-666666666661",
+    "66666666-6666-4666-8666-666666666662",
+)
 TRANSFORM = from_origin(-44.0, -19.9, 0.005, 0.005)
 
 
@@ -93,7 +99,9 @@ def create_simulated_inputs(output: Path) -> dict[str, Path]:
         root / "property.geojson",
         _feature(
             {
+                "property_id": PROPERTY_ID,
                 "source": SOURCE,
+                "source_id": SOURCE_ID,
                 "observed_at": OBSERVED_AT,
                 "label": "simulado",
             },
@@ -106,9 +114,11 @@ def create_simulated_inputs(output: Path) -> dict[str, Path]:
         "features": [
             _feature(
                 {
-                    "property_id": "prop-simulada-001",
-                    "element_id": "talhao-simulado-001",
+                    "property_id": PROPERTY_ID,
+                    "element_id": ELEMENT_IDS[0],
                     "source": SOURCE,
+                    "source_id": SOURCE_ID,
+                    "observed_at": OBSERVED_AT,
                     "label": "simulado",
                 },
                 _polygon(
@@ -123,9 +133,11 @@ def create_simulated_inputs(output: Path) -> dict[str, Path]:
             ),
             _feature(
                 {
-                    "property_id": "prop-simulada-001",
-                    "element_id": "talhao-simulado-002",
+                    "property_id": PROPERTY_ID,
+                    "element_id": ELEMENT_IDS[1],
                     "source": SOURCE,
+                    "source_id": SOURCE_ID,
+                    "observed_at": OBSERVED_AT,
                     "label": "simulado",
                 },
                 _polygon(

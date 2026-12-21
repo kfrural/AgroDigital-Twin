@@ -27,9 +27,9 @@ BASE_URL = "http://127.0.0.1:4173"
 VIEWPORT = {"width": 1440, "height": 1000}
 CAPTURES = [
     ("perimetro", f"/propriedades/11111111-1111-4111-8111-111111111111?view=painel", ".workspace-split__map"),
+    ("camadas", f"/propriedades/11111111-1111-4111-8111-111111111111?view=painel", ".workspace-split__map"),
     ("elementos", f"/propriedades/11111111-1111-4111-8111-111111111111?view=painel", 'section[aria-labelledby="areas-title"]'),
     ("desenho", f"/propriedades/11111111-1111-4111-8111-111111111111?view=painel", ".workspace-split__drawing"),
-    ("camadas", f"/propriedades/11111111-1111-4111-8111-111111111111?view=painel", ".workspace"),
     ("analise", f"/propriedades/11111111-1111-4111-8111-111111111111?view=analise", ".workspace-panel"),
     ("observacoes", f"/propriedades/11111111-1111-4111-8111-111111111111/recomendacoes", ".recommendations-page"),
     ("exportacao", f"/propriedades/11111111-1111-4111-8111-111111111111?view=analise", ".report-document"),
@@ -140,73 +140,38 @@ def main() -> None:
                     body=json.dumps(payload, ensure_ascii=False),
                 )
 
-            def block_external(route) -> None:
-                parsed = urlparse(route.request.url)
-                if parsed.scheme in {"data", "blob"} or parsed.netloc == "127.0.0.1:4173":
-                    route.continue_()
-                    return
-                print(f"[block_external] Blocking: {route.request.url}")
-                aborted.append(f"{parsed.scheme}://{parsed.netloc}")
-                route.abort()
-
-            page = context.new_page()
-            print("[setup] Page created")
-
-            # Use request interception via page.on("request") instead of route handlers
-            # This is more reliable for API mocking
-            async def handle_request(request):
-                url = request.url
-                if "/api/v1/properties/" in url and PROPERTY_ID in url:
-                    print(f"[MOCK_API] Intercepting: {url}")
-                    parsed = urlparse(url)
-                    payload = api_response(parsed.path)
-                    if payload is None:
-                        payload = []
-                    body = json.dumps(payload, ensure_ascii=False)
-                    # We can't fulfill from here directly, need to use route
-                    # But we can abort and let route handle it? No.
-                    # Instead, let's use route handlers for the actual mocking
-                    pass
-            
-            # Use a single catch-all handler that checks the URL and fulfills API requests
             def handle_route(route) -> None:
                 url = route.request.url
                 parsed = urlparse(url)
-                
-                # Check if this is an API request for our property
                 if "/api/v1/properties/" in url and PROPERTY_ID in url:
-                    print(f"[serve_api] Intercepted: {url}")
                     payload = api_response(parsed.path)
                     if payload is None:
                         route.fulfill(status=200, content_type="application/json", body="[]")
                         return
-                    route.fulfill(status=200, content_type="application/json", body=json.dumps(payload, ensure_ascii=False))
+                    route.fulfill(
+                        status=200,
+                        content_type="application/json",
+                        body=json.dumps(payload, ensure_ascii=False),
+                    )
                     return
-                
-                # Allow local dev server and data/blob schemes
-                if parsed.scheme in {"data", "blob"} or parsed.netloc == "127.0.0.1:4173":
+                allowed_hosts = {"127.0.0.1:4173", "services.arcgisonline.com", "server.arcgisonline.com"}
+                if parsed.scheme in {"data", "blob"} or parsed.netloc in allowed_hosts:
                     route.continue_()
                     return
-                
-                # Block external requests
-                print(f"[block_external] Blocking: {url}")
                 aborted.append(f"{parsed.scheme}://{parsed.netloc}")
                 route.abort()
-            
-            # Single catch-all at context level
+
             context.route("**/*", handle_route)
-            print(f"[setup] Registered unified route handler on context")
-            
             page = context.new_page()
-            print(f"[setup] Page created")
 
             for slug, route, selector in CAPTURES:
                 page.goto(f"{BASE_URL}{route}", wait_until="domcontentloaded")
-                if slug in ("perimetro", "camadas"):
-                    sat_btn = page.locator('button:has-text("Satélite")').first
-                    if sat_btn.count() > 0:
-                        sat_btn.click()
-                        page.wait_for_timeout(2500)
+                if slug == "camadas":
+                    page.wait_for_timeout(2500)
+                    streets = page.locator('button:has-text("Ruas")').first
+                    if streets.count() > 0:
+                        streets.click()
+                        page.wait_for_timeout(1500)
                 target = page.locator(selector).first
                 target.wait_for(state="visible", timeout=30000)
                 page.evaluate(

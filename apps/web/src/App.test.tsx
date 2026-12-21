@@ -113,8 +113,8 @@ describe("App", () => {
   it("atualiza a casca ao entrar e abrir a home", async () => {
     renderApp("/login");
 
-    fireEvent.change(screen.getByLabelText("Usuário"), {
-      target: { value: "ana" }
+    fireEvent.change(screen.getByLabelText("E-mail"), {
+      target: { value: "ana@exemplo.local" }
     });
     fireEvent.change(screen.getByLabelText("Senha"), {
       target: { value: "segredo" }
@@ -128,7 +128,7 @@ describe("App", () => {
     renderApp("/");
 
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
-      "O mapa da fazenda, com medida e memória."
+      "Toda a sua fazenda, entendida no mapa."
     );
     expect(screen.queryByText("Buscar localização")).toBeNull();
   });
@@ -148,7 +148,7 @@ describe("App", () => {
     renderApp("/");
 
     expect(
-      await screen.findByRole("heading", { name: "O mapa da fazenda, com medida e memória." })
+      await screen.findByRole("heading", { name: "Toda a sua fazenda, entendida no mapa." })
     ).toBeTruthy();
     expect(getToken()).toBeNull();
     expect(screen.queryByRole("link", { name: "Sair" })).toBeNull();
@@ -159,16 +159,16 @@ describe("App", () => {
     renderApp("/cadastro");
 
     expect(
-      screen.getByRole("link", { name: "Pré registro" }).getAttribute("href")
+      screen.getByRole("link", { name: "Quero acesso antecipado" }).getAttribute("href")
     ).toBe("/pre-registro");
-    expect(screen.getByRole("heading", { name: "Criar sua conta" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Crie sua conta" })).toBeTruthy();
   });
 
   it("oferece pré-registro sem criar conta", () => {
     renderApp("/pre-registro");
 
     expect(screen.getByRole("heading", { name: "Deixe seu contato" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Enviar pré-registro" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Quero acesso antecipado" })).toBeTruthy();
     expect(screen.queryByLabelText("Senha")).toBeNull();
   });
 

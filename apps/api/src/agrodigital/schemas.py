@@ -158,6 +158,8 @@ class TerritoryElementRead(ORMModel):
     observed_at: datetime | None
     validation_status: str
     created_at: datetime
+    validated_by: UUID | None = None
+    validated_at: datetime | None = None
 
 
 class PropertyRead(ORMModel):
@@ -210,6 +212,7 @@ class TerrainSnapshotRead(BaseModel):
     topography: TerrainTopographyRead | None
     vegetation: dict[str, Any]
     water: dict[str, Any]
+    buildings: dict[str, Any] = Field(default_factory=dict)
     limitations: list[str]
     sentinel: dict[str, Any] | None = None
 
@@ -231,6 +234,8 @@ class TerritoryElementCreate(BaseModel):
 
 
 class TerritoryElementUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     name: str | None = Field(default=None, max_length=120)
     geometry: GeometryPayload | None = None
     attributes: dict[str, Any] | None = None
@@ -238,7 +243,23 @@ class TerritoryElementUpdate(BaseModel):
     confidence: float | None = Field(default=None, ge=0, le=1)
     detection_method: str | None = Field(default=None, max_length=80)
     observed_at: datetime | None = None
-    validation_status: str | None = Field(default=None, max_length=32)
+
+    @field_validator("geometry")
+    @classmethod
+    def check_geometry(
+        cls, value: GeometryPayload | None
+    ) -> GeometryPayload | None:
+        if value is None:
+            return None
+        return validate_geometry_payload(value)
+
+
+class ElementValidationCreate(BaseModel):
+    status: Literal["confirmed", "corrected", "rejected"]
+    geometry: GeometryPayload | None = None
+    name: str | None = Field(default=None, max_length=120)
+    category: str | None = Field(default=None, max_length=64)
+    attributes: dict[str, Any] | None = None
 
     @field_validator("geometry")
     @classmethod
@@ -252,6 +273,13 @@ class TerritoryElementUpdate(BaseModel):
 
 class TerritoryElementList(RootModel[list[TerritoryElementRead]]):
     pass
+
+
+class ProcessResult(BaseModel):
+    created: int
+    updated: int
+    skipped: int
+    suggestions: list[TerritoryElementRead] = Field(default_factory=list)
 
 
 class PaddockSplitCreate(BaseModel):
@@ -308,6 +336,28 @@ class IndicatorRead(ORMModel):
 
 class IndicatorList(RootModel[list[IndicatorRead]]):
     pass
+
+
+class InternalIndicatorRecord(IndicatorCreate):
+    property_id: UUID
+    source_id: UUID
+    observed_at: datetime
+
+    @field_validator("observed_at", mode="before")
+    @classmethod
+    def normalize_observed_at(cls, value: object) -> object:
+        if isinstance(value, str) and value.endswith("Z"):
+            return value[:-1] + "+00:00"
+        return value
+
+
+class InternalIndicatorBatch(BaseModel):
+    records: list[InternalIndicatorRecord]
+
+
+class InternalIndicatorResult(BaseModel):
+    created: int
+    updated: int
 
 
 class AlertCreate(BaseModel):

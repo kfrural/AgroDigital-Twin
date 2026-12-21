@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import ElementForm, { type ElementFormValues } from "@/components/ElementForm";
 import ElementList from "@/components/ElementList";
 import MapCanvas from "@/components/MapCanvas";
-import { useCreateElement, useDeleteElement, useElements, useUpdateElement } from "@/hooks/useElements";
+import { useCreateElement, useDeleteElement, useElements, useUpdateElement, useValidateElement } from "@/hooks/useElements";
 import { useProperty } from "@/hooks/useProperty";
 import { apiGet, apiPost, ApiError } from "@/lib/api";
 import { findElementCategory } from "@/lib/elementCategories";
@@ -29,8 +29,12 @@ const WATER_KIND_MODE: Record<string, "point" | "line" | "polygon"> = {
   outro: "point"
 };
 
+const PENDING_SUGGESTION_STATUSES = new Set(["pending_confirmation", "pending"]);
+
 export default function ElementCategoryPage() {
   const { id, categoria } = useParams<{ id: string; categoria: string }>();
+  const [searchParams] = useSearchParams();
+  const editId = searchParams.get("edit");
   const normalizedCategoria = WATER_KIND_BY_SLUG[categoria ?? ""] ? "water-point" : categoria;
   const category = findElementCategory(normalizedCategoria);
   const propertyQuery = useProperty(id);
@@ -40,6 +44,8 @@ export default function ElementCategoryPage() {
   const createElement = useCreateElement();
   const updateElement = useUpdateElement();
   const deleteElement = useDeleteElement();
+  const validateElement = useValidateElement();
+  const [handledEditId, setHandledEditId] = useState<string | null>(null);
   const [editing, setEditing] = useState<TerritoryElement | null>(null);
   const [name, setName] = useState("");
   const [geometry, setGeometry] = useState<GeoJsonGeometry | null>(null);
@@ -94,6 +100,17 @@ export default function ElementCategoryPage() {
     setFormError(null);
   };
 
+  useEffect(() => {
+    if (!editId || elementsQuery.isLoading || handledEditId === editId) {
+      return;
+    }
+    const target = elementsQuery.elements.find((element) => element.id === editId);
+    if (target) {
+      startEdit(target);
+      setHandledEditId(editId);
+    }
+  }, [editId, elementsQuery.elements, elementsQuery.isLoading, handledEditId]);
+
   const handleSubmit = (values: ElementFormValues) => {
     if (!id || !category) {
       return;
@@ -101,6 +118,27 @@ export default function ElementCategoryPage() {
     setFormError(null);
     const trimmedName = values.name.trim() || null;
     if (editing) {
+      if (PENDING_SUGGESTION_STATUSES.has(editing.validation_status)) {
+        validateElement.mutate(
+          {
+            propertyId: id,
+            elementId: editing.id,
+            payload: {
+              status: "corrected",
+              geometry: values.geometry,
+              name: trimmedName,
+              category: category.slug
+            }
+          },
+          {
+            onSuccess: () => {
+              resetForm();
+              setSuccessMessage("Sugestão corrigida e salva.");
+            }
+          }
+        );
+        return;
+      }
       updateElement.mutate(
         {
           propertyId: id,
@@ -248,7 +286,7 @@ export default function ElementCategoryPage() {
   }
 
   const mutationError =
-    createElement.error ?? updateElement.error ?? deleteElement.error;
+    createElement.error ?? updateElement.error ?? deleteElement.error ?? validateElement.error;
   const alertMessage = formError ?? mutationError?.message ?? null;
   const filteredElements = elementsQuery.elements.filter((element) => {
     if (category.slug === "water-point") {
@@ -259,7 +297,7 @@ export default function ElementCategoryPage() {
   const sourceElements = elementsQuery.elements.filter((element) =>
     ["pasture-fence", "paddock"].includes(element.category)
   );
-  const busy = createElement.isPending || updateElement.isPending || deleteElement.isPending || splitBusy;
+  const busy = createElement.isPending || updateElement.isPending || deleteElement.isPending || validateElement.isPending || splitBusy;
 
   return (
     <div className="page-grid">

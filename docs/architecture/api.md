@@ -162,7 +162,7 @@ Atualiza o perímetro com `Polygon` de ao menos três vértices. Recalcula área
 Exclusão física da propriedade, restrita a `owner_id`; responde `204` sem corpo. A interface pede confirmação explícita antes da chamada.
 
 ### POST `/properties/{propertyId}/process`
-Endpoint planejado para processamento inicial/reprocessamento; não implementado nesta issue.
+Carrega o snapshot de terreno da propriedade, gera sugestões rastreáveis (vegetação, corpos d'água, cursos d'água, construções) recortadas ao perímetro e as insere com `validation_status="pending_confirmation"`, `source_id`, `created_by`, `created_at`, `processing_version`, `attributes.suggestion_key` e flags de qualidade. Reprocessar uma cena já decidida (confirmada/corrigida/rejeitada) não sobrescreve a decisão: sugestões pendentes são atualizadas por `suggestion_key` e as decididas permanecem inalteradas. Responde um `ProcessResult` com `created`, `updated`, `skipped` e a lista de elementos. Isolado por `owner_id`; outro proprietário recebe `404`.
 
 ## Elementos
 
@@ -182,7 +182,7 @@ Cria elemento interno. `category`, `name`, `geometry`, `attributes`, `source_id`
 }
 ```
 
-`201 Created`. A resposta segue `TerritoryElementRead`, com `id`, `property_id`, `source_id`, `category`, `name`, `geometry`, `attributes`, `confidence`, `detection_method`, `observed_at`, `validation_status` e `created_at`.
+`201 Created`. A resposta segue `TerritoryElementRead`, com `id`, `property_id`, `source_id`, `category`, `name`, `geometry`, `attributes`, `confidence`, `detection_method`, `observed_at`, `validation_status`, `validated_by`, `validated_at` e `created_at`.
 
 ### GET `/properties/{propertyId}/elements`
 Lista os elementos da propriedade em ordem decrescente de `created_at`, em array simples. O frontend filtra as categorias fixas `casa`, `lago`, `lavoura` e `curral` a partir deste contrato.
@@ -191,38 +191,62 @@ Lista os elementos da propriedade em ordem decrescente de `created_at`, em array
 Detalhe do elemento, restrito à propriedade e ao proprietário autenticados.
 
 ### PATCH `/properties/{propertyId}/elements/{elementId}`
-Atualiza `name`, `geometry`, `attributes`, `source_id`, `confidence`, `detection_method`, `observed_at` e `validation_status`. `category` não é alterável. A geometria enviada passa pela mesma validação de contenção da criação.
+Atualiza `name`, `geometry`, `attributes`, `source_id`, `confidence`, `detection_method` e `observed_at`. `category` e `validation_status` não são alteráveis pelo PATCH: o estado de validação só muda pelo endpoint de validação e responde `422` se `validation_status` for enviado. A geometria enviada passa pela mesma validação de contenção da criação.
 
 ### DELETE `/properties/{propertyId}/elements/{elementId}`
 Exclusão física do elemento; responde `204` sem corpo. A interface pede confirmação explícita antes da chamada.
 
-### POST `/elements/{elementId}/validation`
-Endpoint planejado para confirmação, correção ou rejeição de sugestões automáticas; não implementado nesta versão.
+### POST `/properties/{propertyId}/elements/{elementId}/validation`
+Confirma, corrige ou rejeita uma sugestão automática. Corpo `{"status": "confirmed" | "corrected" | "rejected", "geometry"?, "name"?, "category"?, "attributes"?}`. Somente sugestões em `pending_confirmation` são aceitas; `corrected` exige ao menos um campo alterado, `confirmed` e `rejected` exigem nenhum campo alterado, e sugestões já decididas são rejeitadas. Registra `validated_by` (usuário autenticado) e `validated_at` (UTC). A geometria de correção precisa estar dentro do perímetro da propriedade, senão `422`. Responde o elemento atualizado com `validation_status`. Isolado por `owner_id`; outro proprietário recebe `404`.
 
 ## Indicadores
 
+Os endpoints de usuário são escopados pela propriedade autenticada. Fora do escopo do `owner_id`, a leitura e a criação respondem `404`.
+
 ### GET `/properties/{propertyId}/indicators`
-Filtros: `type`, `target_type`, `target_id`, `from`, `to`, `limit`, `cursor`.
+
+Implementado: responde um array simples de `IndicatorRead` em ordem decrescente de `computed_at`, sem filtros e sem envelope. Cada item traz `id`, `property_id`, `element_id`, `source_id`, `code`, `value`, `unit`, `period_start`, `period_end`, `method`, `computed_at`, `validation_status` e `created_at`. O envelope `data`/`pagination` e os filtros `type`, `target_type`, `target_id`, `from`, `to` e `cursor` permanecem como contrato alvo, não implementado.
+
+### POST `/properties/{propertyId}/indicators`
+
+Cria indicador a partir do corpo `IndicatorCreate`:
 
 ```json
 {
-  "data": [
-    {
-      "id": "uuid",
-      "type": "ndvi_mean",
-      "target_type": "productive_area",
-      "target_id": "uuid",
-      "value": 0.72,
-      "unit": "ndvi",
-      "period_start": "2026-11-01T00:00:00Z",
-      "period_end": "2026-11-15T23:59:59Z",
-      "method": "sentinel2_ndvi_l2a",
-      "source": {"name": "Sentinel-2", "observed_at": "2026-11-10T13:20:00Z"}
-    }
-  ],
-  "pagination": {"limit": 50, "next_cursor": null, "has_more": false}
+  "element_id": "uuid",
+  "source_id": "uuid",
+  "code": "NDVI",
+  "value": 0.72,
+  "unit": "ratio",
+  "period_start": "2026-11-10T00:00:00Z",
+  "method": "NDVI_sentinel2_zonal_mean"
 }
 ```
+
+`201 Created` devolve `IndicatorRead` com `validation_status="pending"`. O servidor preenche `created_by` com o usuário autenticado; `validation_status` não é aceito no corpo da requisição. `element_id` precisa pertencer à propriedade, sob pena de `422`.
+
+### POST `/internal/indicators`
+
+Endpoint interno usado pela DAG `compute_indicators`. Não usa Bearer: exige o cabeçalho `X-Service-Token`, configurado na API como `INDICATOR_SERVICE_TOKEN`. Token ausente ou divergente responde `401`.
+
+```json
+{
+  "records": [
+    {
+      "property_id": "33333333-3333-4333-8333-333333333333",
+      "element_id": "66666666-6666-4666-8666-666666666661",
+      "source_id": "44444444-4444-4444-8444-444444444444",
+      "code": "NDVI",
+      "value": 0.62,
+      "unit": "ratio",
+      "observed_at": "2026-01-01T00:00:00+00:00",
+      "method": "[simulado] NDVI_sentinel2_zonal_mean"
+    }
+  ]
+}
+```
+
+`200 OK` devolve `{"created": 1, "updated": 0}`. A idempotência usa a chave natural `(property_id, element_id, code, period_start, source_id)`: registros repetidos atualizam valor e método, redefinem `validation_status` para `pending` e não duplicam a série. Os indicadores entram como `pending` e sem `created_by`. `422` para `property_id` ou `source_id` desconhecidos, talhão fora do perímetro, `NaN`, `inf`, código fora de `NDVI`/`NDWI` ou valor fora de `[-1, 1]`. O endpoint não expõe listagem de propriedades nem substitui o endpoint de usuário.
 
 ### POST `/properties/{propertyId}/indicators/recalculate`
 Dispara recálculo assíncrono. `202 Accepted`.

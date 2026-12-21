@@ -1,12 +1,53 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1000" viewBox="0 0 1440 1000">
-  <rect width="1440" height="1000" fill="#eef3ed"/>
-  <rect x="60" y="60" width="1320" height="880" rx="12" fill="#fbfcfa" stroke="#d4ddd6" stroke-width="2"/>
-  <text x="720" y="280" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-size="36" font-weight="600" fill="#17231d">App Móvel (Campo)</text>
-  <text x="720" y="340" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-size="18" fill="#52635a">Offline · GPS · Fotos georreferenciadas · Sincronização</text>
-  <g transform="translate(720, 500)">
-    <rect x="-120" y="-80" width="240" height="160" rx="8" fill="none" stroke="#c8d4cc" stroke-width="2" stroke-dasharray="8,6"/>
-    <circle cx="0" cy="0" r="28" fill="none" stroke="#c8d4cc" stroke-width="2"/>
-    <path d="M0 -24v48M-24 0h48" stroke="#c8d4cc" stroke-width="2" stroke-linecap="round"/>
-  </g>
-  <text x="720" y="720" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" fill="#7b8a82">Simulação — dados gerados para demonstração</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900">
+  <defs>
+    <style>
+      .t { font-family: IBM Plex Sans, Arial, sans-serif; fill: #17231d; }
+      .m { font-family: IBM Plex Sans, Arial, sans-serif; fill: #5a6a62; }
+      .mono { font-family: IBM Plex Mono, monospace; fill: #5a6a62; }
+    </style>
+  </defs>
+  <rect width="1440" height="900" fill="#f3f6f3"/>
+  <rect x="0" y="0" width="1440" height="72" fill="#fbfcfa" stroke="#d7e1da"/>
+  <circle cx="44" cy="36" r="14" fill="none" stroke="#1f5c45" stroke-width="1.5"/>
+  <path d="M44 24v24M32 36h24M38 30l12 12M50 30l-12 12" stroke="#1f5c45" stroke-width="1.2" opacity=".5"/>
+  <text x="68" y="34" class="t" font-size="18" font-weight="600">AgroDigital Twin</text>
+  <text x="68" y="52" class="m" font-size="11">Fazenda Boa Esperança (Simulado) · Luís Eduardo Magalhães/BA</text>
+  <rect x="1180" y="20" width="220" height="32" rx="6" fill="#e7efe9" stroke="#c9d8d1"/>
+  <text x="1290" y="41" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#1f5c45">Simulação — exemplo visual</text>
+  <text x="40" y="118" class="t" font-size="30" font-weight="600">Uso em campo (mobile)</text>
+  <text x="40" y="144" class="m" font-size="14">Acesso rápido às informações no celular/tablet (exemplo visual).</text>
+
+    <rect x="520" y="170" width="320" height="660" rx="36" fill="#1b1f1d" stroke="#3a3f3d" stroke-width="3"/>
+    <rect x="536" y="200" width="288" height="590" rx="18" fill="#f3f6f3"/>
+    <rect x="536" y="200" width="288" height="56" rx="18" fill="#fbfcfa"/>
+    <text x="680" y="236" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-size="13" font-weight="600" fill="#17231d">Fazenda Boa Esperança</text>
+    <rect x="548" y="268" width="264" height="220" rx="10" fill="#c9dabb" stroke="#d7e1da"/>
+    <path d="M585,300 L770,295 L790,390 L740,450 L610,458 L565,400 Z" fill="none" stroke="#f4f7f2" stroke-width="2"/>
+    <ellipse cx="670" cy="390" rx="18" ry="10" fill="#7fb6d9" opacity=".8"/>
+    <text x="680" y="510" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-size="11" fill="#5a6a62">Mapa (simulado)</text>
+    <rect x="548" y="528" width="126" height="64" rx="10" fill="#fbfcfa" stroke="#d7e1da"/>
+    <text x="562" y="550" font-family="IBM Plex Sans, Arial, sans-serif" font-size="10" fill="#5a6a62">Área</text>
+    <text x="562" y="574" font-family="IBM Plex Sans, Arial, sans-serif" font-size="18" font-weight="600" fill="#17231d">124,6 ha</text>
+    <rect x="686" y="528" width="126" height="64" rx="10" fill="#fbfcfa" stroke="#d7e1da"/>
+    <text x="700" y="550" font-family="IBM Plex Sans, Arial, sans-serif" font-size="10" fill="#5a6a62">Talhões</text>
+    <text x="700" y="574" font-family="IBM Plex Sans, Arial, sans-serif" font-size="18" font-weight="600" fill="#17231d">3</text>
+    <rect x="548" y="604" width="264" height="44" rx="10" fill="#1f5c45" />
+    <text x="680" y="632" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-size="13" font-weight="600" fill="#fff">Registrar observação</text>
+    <rect x="548" y="660" width="264" height="44" rx="10" fill="#fbfcfa" stroke="#d7e1da"/>
+    <text x="680" y="688" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-size="13" fill="#17231d">Ver talhões</text>
+    <rect x="548" y="748" width="264" height="34" rx="10" fill="#fbfcfa" stroke="#d7e1da"/>
+    <text x="600" y="770" font-family="IBM Plex Sans, Arial, sans-serif" font-size="10" fill="#1f5c45">Mapa</text>
+    <text x="670" y="770" font-family="IBM Plex Sans, Arial, sans-serif" font-size="10" fill="#5a6a62">Áreas</text>
+    <text x="740" y="770" font-family="IBM Plex Sans, Arial, sans-serif" font-size="10" fill="#5a6a62">Mais</text>
+    <rect x="80" y="220" width="360" height="260" rx="10" fill="#fbfcfa" stroke="#d7e1da"/><text x="100" y="250" class="t" font-size="14" font-weight="600">No campo</text>
+    <text x="110" y="270" class="m" font-size="13">• Consultar o mapa no local</text>
+    <text x="110" y="300" class="m" font-size="13">• Ver limites e talhões</text>
+    <text x="110" y="330" class="m" font-size="13">• Registrar observações</text>
+    <text x="110" y="360" class="m" font-size="13">• Checar áreas e medidas</text>
+    <text x="110" y="410" class="m" font-size="12" fill="#7a6a52">Exemplo visual de interface mobile.</text>
+    <rect x="920" y="220" width="420" height="260" rx="10" fill="#fbfcfa" stroke="#d7e1da"/><text x="940" y="250" class="t" font-size="14" font-weight="600">Benefício</text>
+    <text x="950" y="270" class="m" font-size="13">A mesma informação do escritório</text>
+    <text x="950" y="295" class="m" font-size="13">disponível onde a decisão acontece:</text>
+    <text x="950" y="320" class="m" font-size="13">na lavoura, no piquete, na sede.</text>
+
 </svg>

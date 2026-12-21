@@ -26,11 +26,13 @@ from agrodigital.schemas import (
     TerritoryElementRead,
 )
 from agrodigital.services.classification import classify_fiscal_module
+from agrodigital.services.data_sources import get_or_create_data_source
 from agrodigital.services.geometry import (
     area_hectares,
     perimeter_meters,
     validate_polygon,
 )
+from agrodigital.services.suggestions import PROCESSING_VERSION
 from agrodigital.services.territory import identify_municipality, resolve_fiscal_module
 
 router = APIRouter(prefix="/properties", tags=["properties"])
@@ -74,12 +76,15 @@ def _inference_spec(
             "observed_at": observed_at,
             "simulated": source == "simulado",
             "inferred_at": detected_at.isoformat(),
+            "license": str(extra.get("license") or "simulado"),
+            "source_url": str(extra.get("source_url") or "simulado"),
+            "processing_version": PROCESSING_VERSION,
             **extra,
         },
         "confidence": Decimal(str(confidence)) if confidence is not None else None,
         "detection_method": detection_method,
         "observed_at": detected_at,
-        "validation_status": "pending",
+        "validation_status": "pending_confirmation",
     }
 
 
@@ -97,6 +102,8 @@ def _element_read(value: TerritoryElement) -> TerritoryElementRead:
         observed_at=value.observed_at,
         validation_status=value.validation_status,
         created_at=value.created_at,
+        validated_by=value.validated_by,
+        validated_at=value.validated_at,
     )
 
 
@@ -106,8 +113,9 @@ def _inferences(value: Property) -> list[TerritoryElementRead]:
             _element_read(item)
             for item in value.elements
             if item.category in INFERENCE_CATEGORIES
+            or item.validation_status == "pending_confirmation"
         ),
-        key=lambda item: item.category,
+        key=lambda item: (item.category, str(item.id)),
     )
 
 
@@ -184,6 +192,8 @@ def create_property(
                         detected_at,
                         territory.get("confidence"),
                         value=municipality,
+                        license=territory.get("license"),
+                        source_url=territory.get("source_url"),
                     )
                 )
             if state is None:
@@ -198,6 +208,8 @@ def create_property(
                         detected_at,
                         territory.get("confidence"),
                         value=state,
+                        license=territory.get("license"),
+                        source_url=territory.get("source_url"),
                     )
                 )
     fiscal_module_ha = payload.fiscal_module_ha
@@ -214,6 +226,8 @@ def create_property(
                     "fiscal_module_lookup",
                     detected_at,
                     value=str(fiscal_module_ha),
+                    license=record.get("license"),
+                    source_url=record.get("source_url"),
                 )
             )
     size_class = None
@@ -236,11 +250,30 @@ def create_property(
     )
     session.add(property_)
     session.flush()
+    sources: dict[str, Any] = {}
     for spec in inference_specs:
+        source_name = str(spec["attributes"]["source"])
+        if source_name in sources:
+            continue
+        sources[source_name] = get_or_create_data_source(
+            session,
+            name=source_name,
+            source_type="territorial_reference",
+            license_=str(spec["attributes"].get("license") or "simulado"),
+            acquired_at=detected_at,
+            version=PROCESSING_VERSION,
+            metadata_={
+                "url": str(spec["attributes"].get("source_url") or "simulado"),
+                "processing_version": PROCESSING_VERSION,
+            },
+        )
+    for spec in inference_specs:
+        source_name = str(spec["attributes"]["source"])
         session.add(
             TerritoryElement(
                 property_id=property_.id,
                 geometry=from_shape(polygon, srid=4326),
+                source_id=sources[source_name].id,
                 **spec,
             )
         )

@@ -22,8 +22,8 @@ function renderLoginPage(initialEntry = "/login") {
 }
 
 function fillAndSubmit() {
-  fireEvent.change(screen.getByLabelText("Usuário"), {
-    target: { value: "ana" }
+  fireEvent.change(screen.getByLabelText("E-mail"), {
+    target: { value: "ana@exemplo.local" }
   });
   fireEvent.change(screen.getByLabelText("Senha"), {
     target: { value: "segredo" }
@@ -67,7 +67,7 @@ describe("LoginPage", () => {
       "/api/v1/auth/token",
       expect.objectContaining({
         method: "POST",
-        body: "username=ana&password=segredo"
+        body: "username=ana%40exemplo.local&password=segredo"
       })
     );
   });
@@ -85,8 +85,8 @@ describe("LoginPage", () => {
     renderLoginPage();
     fillAndSubmit();
 
-    expect((await screen.findByRole("alert")).textContent).toBe(
-      "Credenciais inválidas."
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "E-mail ou senha incorretos"
     );
   });
 
@@ -96,8 +96,8 @@ describe("LoginPage", () => {
     renderLoginPage();
     fillAndSubmit();
 
-    expect((await screen.findByRole("alert")).textContent).toBe(
-      "Não foi possível conectar à API."
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Não foi possível conectar ao servidor"
     );
   });
 });

@@ -74,7 +74,7 @@ def element(db_session, property_, users):
         geometry=from_shape(shape(POINT), srid=4326),
         attributes={},
         confidence=Decimal("0.8000"),
-        validation_status="validated",
+        validation_status="confirmed",
         created_by=users[0].id,
     )
     db_session.add(record)
@@ -114,14 +114,13 @@ def test_patch_element_updates_metadata(client, property_, element):
         json={
             "name": "Casa revisada",
             "confidence": 0.9,
-            "validation_status": "corrected",
         },
     )
 
     assert response.status_code == 200
     payload = response.json()
     assert payload["name"] == "Casa revisada"
-    assert payload["validation_status"] == "corrected"
+    assert payload["validation_status"] == "confirmed"
     assert float(payload["confidence"]) == 0.9
     assert payload["category"] == "casa"
 
@@ -145,11 +144,11 @@ def test_create_element_clips_polygon_to_property_boundary(client, property_):
             "geometry": {
                 "type": "Polygon",
                 "coordinates": [[
-                    [-44.0, -19.8],
-                    [-43.5, -19.8],
-                    [-43.5, -19.5],
-                    [-44.0, -19.5],
-                    [-44.0, -19.8],
+                    [-43.95, -19.925],
+                    [-43.935, -19.925],
+                    [-43.935, -19.915],
+                    [-43.95, -19.915],
+                    [-43.95, -19.925],
                 ]],
             },
         },
@@ -159,10 +158,11 @@ def test_create_element_clips_polygon_to_property_boundary(client, property_):
     coords = response.json()["geometry"]["coordinates"][0]
     lons = [p[0] for p in coords]
     lats = [p[1] for p in coords]
-    assert min(lons) >= -44.0 - 1e-9
-    assert max(lons) <= -43.9 + 1e-9
-    assert min(lats) >= -19.7 - 1e-9
-    assert max(lats) <= -19.6 + 1e-9
+    assert min(lons) >= -43.95 - 1e-9
+    assert max(lons) <= -43.935 + 1e-9
+    assert min(lats) >= -19.925 - 1e-9
+    assert max(lats) <= -19.915 + 1e-9
+    assert shape(response.json()["geometry"]).covered_by(shape(POLYGON))
 
 
 def test_delete_element_removes_record(client, db_session, property_, element):

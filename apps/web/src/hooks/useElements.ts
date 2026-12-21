@@ -1,10 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api";
-import { territoryElementListSchema, territoryElementSchema } from "@/lib/schemas";
+import {
+  territoryElementListSchema,
+  territoryElementSchema,
+  territoryElementValidationSchema
+} from "@/lib/schemas";
 import type {
   TerritoryElement,
   TerritoryElementCreatePayload,
-  TerritoryElementUpdatePayload
+  TerritoryElementUpdatePayload,
+  TerritoryElementValidationPayload
 } from "@/types/api";
 
 type ElementScope = { propertyId: string };
@@ -66,5 +71,23 @@ export function useDeleteElement() {
     mutationFn: ({ propertyId, elementId }: ElementTarget) =>
       apiDelete<void>(`/properties/${propertyId}/elements/${elementId}`),
     onSuccess: (_result, variables) => invalidateElements(queryClient, variables.propertyId)
+  });
+}
+
+export function useValidateElement() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      propertyId,
+      elementId,
+      payload
+    }: ElementTarget & { payload: TerritoryElementValidationPayload }) =>
+      territoryElementSchema.parse(
+        await apiPost<unknown>(
+          `/properties/${propertyId}/elements/${elementId}/validation`,
+          territoryElementValidationSchema.parse(payload)
+        )
+      ),
+    onSuccess: (_element, variables) => invalidateElements(queryClient, variables.propertyId)
   });
 }

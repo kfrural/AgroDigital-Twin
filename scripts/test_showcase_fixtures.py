@@ -18,8 +18,8 @@ from showcase_fixtures import (
 def test_property_fixture_is_simulated_and_measured() -> None:
     payload = property_payload()
     assert payload["id"] == PROPERTY_ID
-    assert payload["area_ha"] == 86.4
-    assert payload["perimeter_m"] == 3820
+    assert payload["area_ha"] == 124.6
+    assert payload["perimeter_m"] == 4680
     assert payload["geometry_source"] == "simulado"
     assert payload["validation_status"] == "validated"
     assert payload["geometry"]["type"] == "Polygon"
@@ -37,7 +37,7 @@ def test_element_fixtures_have_simulated_categories() -> None:
     }
     assert all(element["attributes"]["simulated"] is True for element in elements)
     assert all(element["attributes"]["source"] == "simulado" for element in elements)
-    assert all(element["validation_status"] == "reviewed" for element in elements)
+    assert all(element["validation_status"] == "confirmed" for element in elements)
     # Check we have irregular polygons for lavoura and lago
     lavoura_geoms = [e["geometry"] for e in elements if e["category"] == "lavoura"]
     assert all(g["type"] == "Polygon" for g in lavoura_geoms)

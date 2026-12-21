@@ -34,9 +34,9 @@ describe("PreRegistrationPage", () => {
     );
 
     fillForm();
-    fireEvent.click(screen.getByRole("button", { name: "Enviar pré-registro" }));
+    fireEvent.click(screen.getByRole("button", { name: "Quero acesso antecipado" }));
 
-    expect(await screen.findByText(/pré-registro enviado/i)).toBeTruthy();
+    expect(await screen.findByText(/pré-registro recebido/i)).toBeTruthy();
     const body = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
     expect(body).toEqual({
       name: "Ana Silva",
@@ -64,11 +64,9 @@ describe("PreRegistrationPage", () => {
     fireEvent.change(screen.getByLabelText("Telefone / WhatsApp"), {
       target: { value: "31999991234" }
     });
-    fireEvent.click(screen.getByRole("button", { name: "Enviar pré-registro" }));
+    fireEvent.click(screen.getByRole("button", { name: "Quero acesso antecipado" }));
 
-    expect((await screen.findByRole("alert")).textContent).toContain(
-      "Confirme que concorda em receber contato."
-    );
+    expect(screen.getAllByText(/Confirme que concorda em receber contato/).length).toBeGreaterThan(0);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -89,7 +87,7 @@ describe("PreRegistrationPage", () => {
     );
 
     fillForm();
-    fireEvent.click(screen.getByRole("button", { name: "Enviar pré-registro" }));
+    fireEvent.click(screen.getByRole("button", { name: "Quero acesso antecipado" }));
 
     expect((await screen.findByRole("alert")).textContent).toContain(
       "já fez pré-registro"

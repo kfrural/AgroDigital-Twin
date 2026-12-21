@@ -160,6 +160,11 @@ class TerritoryElement(AuditMixin, Base):
     __tablename__ = "territory_elements"
     __table_args__ = (
         Index("ix_territory_elements_geometry", "geometry", postgresql_using="gist"),
+        CheckConstraint(
+            "validation_status IN "
+            "('pending_confirmation','confirmed','corrected','rejected')",
+            name="ck_territory_elements_validation_status",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -194,10 +199,11 @@ class TerritoryElement(AuditMixin, Base):
     observed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     validation_status: Mapped[str] = mapped_column(
         String(32),
-        default="pending",
+        default="pending_confirmation",
         nullable=False,
     )
     validated_by: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True))
+    validated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     property: Mapped[Property] = relationship(back_populates="elements")
     source: Mapped[DataSource | None] = relationship(back_populates="elements")

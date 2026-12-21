@@ -39,6 +39,8 @@ const inferenceSchema = z.object({
   detection_method: z.string().nullable(),
   observed_at: z.string().nullable(),
   validation_status: z.string(),
+  validated_by: z.string().nullable().optional(),
+  validated_at: z.string().nullable().optional(),
   created_at: z.string()
 });
 
@@ -79,10 +81,20 @@ export const territoryElementSchema = z.object({
   detection_method: z.string().nullable(),
   observed_at: z.string().nullable(),
   validation_status: z.string(),
+  validated_by: z.string().nullable().optional(),
+  validated_at: z.string().nullable().optional(),
   created_at: z.string()
 });
 
 export const territoryElementListSchema = z.array(territoryElementSchema);
+
+export const territoryElementValidationSchema = z.object({
+  status: z.enum(["confirmed", "corrected", "rejected"]),
+  geometry: geometrySchema.optional(),
+  name: z.string().nullable().optional(),
+  category: z.string().optional(),
+  attributes: z.record(z.unknown()).optional()
+});
 
 export const indicatorSchema = z.object({
   id: z.string(),

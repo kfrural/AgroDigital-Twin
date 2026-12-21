@@ -9,6 +9,11 @@ import numpy as np
 import pandas as pd
 from airflow import DAG
 from airflow.operators.python import PythonOperator
+from geo.indicator_payload import (
+    build_indicator_payload,
+    load_indicator_records,
+    persist_to_api,
+)
 from geo.indices import ndvi, ndwi
 from geo.validation import validate_raster_metadata
 from numpy.typing import NDArray
@@ -23,6 +28,14 @@ DEFAULT_PLOTS_PATH = "/opt/airflow/data/plots.geojson"
 DEFAULT_OUTPUT_PATH = "/opt/airflow/data/indicators.parquet"
 
 FloatArray = NDArray[np.float64]
+
+
+def _observation_timestamp(context: Any) -> str:
+    override = os.environ.get("INDICATOR_OBSERVED_AT")
+    if override:
+        return override
+    observed_date = str(context.get("ds", datetime.now(UTC).date().isoformat()))
+    return f"{observed_date[:10]}T00:00:00+00:00"
 
 
 def read_band(
@@ -91,7 +104,7 @@ def compute_plot_indices(**context: Any) -> str:
     ndvi_values = ndvi(red, nir, cloud_mask=cloud_mask)
     ndwi_values = ndwi(green, nir, cloud_mask=cloud_mask)
     plots = load_plots(plots_path)
-    observed_at = datetime.now(UTC).isoformat()
+    observed_at = _observation_timestamp(context)
     records: list[dict[str, Any]] = []
     for _, row in plots.iterrows():
         plot_mask = np.asarray(
@@ -113,6 +126,7 @@ def compute_plot_indices(**context: Any) -> str:
                     "value": mean_for_plot(values, plot_mask),
                     "unit": "ratio",
                     "method": f"{code}_sentinel2_zonal_mean",
+                    "source": os.environ.get("INDICATOR_SOURCE_LABEL", "desconhecido"),
                     "observed_at": observed_at,
                 }
             )
@@ -131,6 +145,23 @@ def validate_indicators(**context: Any) -> str:
     if not required.issubset(frame.columns):
         raise ValueError("Indicators output is missing required columns")
     return output_path
+
+
+def persist_indicators(**context: Any) -> str:
+    api_url = os.environ.get("AGRODIGITAL_API_URL")
+    token = os.environ.get("AGRODIGITAL_SERVICE_TOKEN")
+    source_id = os.environ.get("AGRODIGITAL_INDICATOR_SOURCE_ID")
+    if not api_url or not token or not source_id:
+        return "skipped"
+    output_path = str(context["ti"].xcom_pull(task_ids="compute_plot_indices"))
+    payload = build_indicator_payload(
+        load_indicator_records(output_path),
+        source_id=source_id,
+        observed_at=_observation_timestamp(context),
+    )
+    result = persist_to_api(payload, api_url=api_url, token=token)
+    context["ti"].xcom_push(key="indicator_persistence", value=result)
+    return result
 
 
 default_args = {
@@ -158,4 +189,8 @@ with DAG(
         task_id="validate_indicators",
         python_callable=validate_indicators,
     )
-    compute_task >> validate_task
+    persist_task = PythonOperator(
+        task_id="persist_indicators",
+        python_callable=persist_indicators,
+    )
+    compute_task >> validate_task >> persist_task

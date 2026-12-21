@@ -1,12 +1,44 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1000" viewBox="0 0 1440 1000">
-  <rect width="1440" height="1000" fill="#eef3ed"/>
-  <rect x="60" y="60" width="1320" height="880" rx="12" fill="#fbfcfa" stroke="#d4ddd6" stroke-width="2"/>
-  <text x="720" y="280" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-size="36" font-weight="600" fill="#17231d">Satélite & NDVI</text>
-  <text x="720" y="340" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-size="18" fill="#52635a">Sentinel-2 10m · Séries NDVI/EVI · Zoneamento · Anomalias</text>
-  <g transform="translate(720, 500)">
-    <rect x="-120" y="-80" width="240" height="160" rx="8" fill="none" stroke="#c8d4cc" stroke-width="2" stroke-dasharray="8,6"/>
-    <circle cx="0" cy="0" r="28" fill="none" stroke="#c8d4cc" stroke-width="2"/>
-    <path d="M0 -24v48M-24 0h48" stroke="#c8d4cc" stroke-width="2" stroke-linecap="round"/>
-  </g>
-  <text x="720" y="720" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" fill="#7b8a82">Simulação — dados gerados para demonstração</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900">
+  <defs>
+    <style>
+      .t { font-family: IBM Plex Sans, Arial, sans-serif; fill: #17231d; }
+      .m { font-family: IBM Plex Sans, Arial, sans-serif; fill: #5a6a62; }
+      .mono { font-family: IBM Plex Mono, monospace; fill: #5a6a62; }
+    </style>
+  </defs>
+  <rect width="1440" height="900" fill="#f3f6f3"/>
+  <rect x="0" y="0" width="1440" height="72" fill="#fbfcfa" stroke="#d7e1da"/>
+  <circle cx="44" cy="36" r="14" fill="none" stroke="#1f5c45" stroke-width="1.5"/>
+  <path d="M44 24v24M32 36h24M38 30l12 12M50 30l-12 12" stroke="#1f5c45" stroke-width="1.2" opacity=".5"/>
+  <text x="68" y="34" class="t" font-size="18" font-weight="600">AgroDigital Twin</text>
+  <text x="68" y="52" class="m" font-size="11">Fazenda Boa Esperança (Simulado) · Luís Eduardo Magalhães/BA</text>
+  <rect x="1180" y="20" width="220" height="32" rx="6" fill="#e7efe9" stroke="#c9d8d1"/>
+  <text x="1290" y="41" text-anchor="middle" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#1f5c45">Simulação — exemplo visual</text>
+  <text x="40" y="118" class="t" font-size="30" font-weight="600">Índices de satélite (NDVI/NDWI)</text>
+  <text x="40" y="144" class="m" font-size="14">Acompanhamento por data e por área, como apoio de observação (exemplo visual).</text>
+  <rect x="40" y="170" width="760" height="420" rx="10" fill="#fbfcfa" stroke="#d7e1da"/><text x="60" y="200" class="t" font-size="14" font-weight="600">Mapa NDVI (simulado)</text>
+    <rect x="60" y="220" width="720" height="340" rx="8" fill="#dce8d7"/>
+    <path d="M150,260 L700,255 L740,480 L620,600 L250,610 L130,450 Z" fill="#8cc96a" opacity=".75" stroke="#6aa84a"/>
+    <path d="M420,430 L700,255 L740,480 L620,600 Z" fill="#d8d06a" opacity=".75" stroke="#b8aa4a"/>
+    <path d="M250,610 L420,430 L620,600 Z" fill="#7fbe72" opacity=".75" stroke="#5f9a52"/>
+    <rect x="620" y="240" width="140" height="110" rx="6" fill="#fbfcfa" stroke="#d7e1da"/>
+    <text x="635" y="262" font-family="IBM Plex Sans, Arial, sans-serif" font-size="10" fill="#5a6a62">NDVI</text>
+    <rect x="635" y="272" width="14" height="10" fill="#7fbe72"/><text x="655" y="281" font-family="IBM Plex Sans, Arial, sans-serif" font-size="10" fill="#17231d">0,60 - 0,80 (alto)</text>
+    <rect x="635" y="288" width="14" height="10" fill="#d8d06a"/><text x="655" y="297" font-family="IBM Plex Sans, Arial, sans-serif" font-size="10" fill="#17231d">0,40 - 0,60 (médio)</text>
+    <rect x="635" y="304" width="14" height="10" fill="#e0a86a"/><text x="655" y="313" font-family="IBM Plex Sans, Arial, sans-serif" font-size="10" fill="#17231d">&lt; 0,40 (atenção)</text>
+    <text x="70" y="585" font-family="IBM Plex Sans, Arial, sans-serif" font-size="11" fill="#5a6a62">Camada de exemplo — não é diagnóstico</text>
+    <rect x="830" y="170" width="570" height="420" rx="10" fill="#fbfcfa" stroke="#d7e1da"/><text x="850" y="200" class="t" font-size="14" font-weight="600">Série NDVI por talhão (simulado)</text>
+    <polyline points="880,520 960,500 1040,450 1120,420 1200,400 1280,390 1360,400" fill="none" stroke="#1f5c45" stroke-width="2.5"/>
+    <polyline points="880,540 960,530 1040,510 1120,500 1200,470 1280,460 1360,470" fill="none" stroke="#b8872a" stroke-width="2.5"/>
+    <circle cx="880" cy="520" r="3" fill="#1f5c45"/><circle cx="960" cy="500" r="3" fill="#1f5c45"/><circle cx="1040" cy="450" r="3" fill="#1f5c45"/><circle cx="1120" cy="420" r="3" fill="#1f5c45"/><circle cx="1200" cy="400" r="3" fill="#1f5c45"/><circle cx="1280" cy="390" r="3" fill="#1f5c45"/><circle cx="1360" cy="400" r="3" fill="#1f5c45"/>
+    <circle cx="880" cy="540" r="3" fill="#b8872a"/><circle cx="960" cy="530" r="3" fill="#b8872a"/><circle cx="1040" cy="510" r="3" fill="#b8872a"/><circle cx="1120" cy="500" r="3" fill="#b8872a"/><circle cx="1200" cy="470" r="3" fill="#b8872a"/><circle cx="1280" cy="460" r="3" fill="#b8872a"/><circle cx="1360" cy="470" r="3" fill="#b8872a"/>
+    <line x1="870" y1="540" x2="1370" y2="540" stroke="#d7e1da"/>
+    <text x="880" y="560" text-anchor="middle" class="m" font-size="10">Jun</text><text x="960" y="560" text-anchor="middle" class="m" font-size="10">Jul</text><text x="1040" y="560" text-anchor="middle" class="m" font-size="10">Ago</text><text x="1120" y="560" text-anchor="middle" class="m" font-size="10">Set</text><text x="1200" y="560" text-anchor="middle" class="m" font-size="10">Out</text><text x="1280" y="560" text-anchor="middle" class="m" font-size="10">Nov</text><text x="1360" y="560" text-anchor="middle" class="m" font-size="10">Dez</text>
+    <rect x="880" y="240" width="12" height="3" fill="#1f5c45"/><text x="898" y="245" class="m" font-size="11">T1 Soja</text>
+    <rect x="970" y="240" width="12" height="3" fill="#b8872a"/><text x="988" y="245" class="m" font-size="11">T2 Milho</text>
+    <rect x="40" y="620" width="1360" height="190" rx="10" fill="#fbfcfa" stroke="#d7e1da"/><text x="60" y="650" class="t" font-size="14" font-weight="600">Como ler (importante)</text>
+    <text x="70" y="665" class="m" font-size="13">NDVI e NDWI são <tspan fill="#17231d" font-weight="600">sinais de observação</tspan> (variação de vegetação/água). Eles ajudam a priorizar vistoria.</text>
+    <text x="70" y="690" class="m" font-size="13">Não indicam causa sozinhos (praga, doença, falha de plantio, seca). Toda conclusão depende de checagem em campo.</text>
+    <text x="70" y="730" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#7a6a52">Fonte do exemplo: Sentinel-2 (simulado) · Data de referência: 12/2026 · Nuvens mascaradas</text>
+
 </svg>

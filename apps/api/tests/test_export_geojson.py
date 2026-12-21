@@ -78,7 +78,7 @@ def _sample_element(property_id: object, with_source: bool = True):
         observed_at=now,
         detection_method="manual",
         confidence=Decimal("0.8500"),
-        validation_status="validated",
+        validation_status="confirmed",
         attributes={"simulated": False},
         created_at=now,
     )

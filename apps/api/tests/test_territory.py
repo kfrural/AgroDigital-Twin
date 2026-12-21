@@ -56,6 +56,8 @@ def test_identify_municipality_returns_containing_feature(
         "name": "Santa Barbara",
         "state": "MG",
         "source": "simulado",
+        "source_url": None,
+        "license": None,
         "observed_at": "2026-11-27",
         "method": "contains",
         "confidence": 1.0,

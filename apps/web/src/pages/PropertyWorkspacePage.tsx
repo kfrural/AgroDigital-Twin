@@ -10,7 +10,7 @@ import { useTerrain } from "@/hooks/useTerrain";
 import PropertyDrawingView from "@/pages/PropertyDrawingView";
 import PropertyPage from "@/pages/PropertyPage";
 
-type WorkspaceView = "painel" | "analise";
+type WorkspaceView = "painel" | "desenho" | "analise";
 
 export default function PropertyWorkspacePage() {
   const { id } = useParams<{ id: string }>();
@@ -26,7 +26,8 @@ export default function PropertyWorkspacePage() {
   });
   const [selectedElementId, setSelectedElementId] = useState<string | null>(null);
   const requested = searchParams.get("view");
-  const view: WorkspaceView = requested === "analise" ? "analise" : "painel";
+  const view: WorkspaceView =
+    requested === "desenho" ? "desenho" : requested === "analise" ? "analise" : "painel";
 
   const overlays = useMemo<MapOverlay[]>(() => {
     if (!terrain) {
@@ -99,63 +100,79 @@ export default function PropertyWorkspacePage() {
           >
             Análise e relatório
           </button>
+          <button
+            id="workspace-tab-desenho"
+            type="button"
+            role="tab"
+            aria-selected={view === "desenho"}
+            aria-controls="workspace-panel-desenho"
+            onClick={() => selectView("desenho")}
+          >
+            Desenho
+          </button>
         </div>
       </header>
 
-      {terrain && view === "painel" ? (
-        <div className="terrain-layer-chips" aria-label="Camadas de terreno">
-          <button
-            type="button"
-            aria-pressed={activeLayers.vegetation}
-            onClick={() => toggleLayer("vegetation")}
-          >
-            Vegetação
-            <span>{terrain.vegetation.features.length}</span>
-          </button>
-          <button
-            type="button"
-            aria-pressed={activeLayers.water}
-            onClick={() => toggleLayer("water")}
-          >
-            Água
-            <span>{terrain.water.features.length}</span>
-          </button>
-        </div>
-      ) : null}
+      {view === "desenho" ? (
+        <PropertyDrawingView />
+      ) : (
+        <>
+          {terrain && view === "painel" ? (
+            <div className="terrain-layer-chips" aria-label="Camadas de terreno">
+              <button
+                type="button"
+                aria-pressed={activeLayers.vegetation}
+                onClick={() => toggleLayer("vegetation")}
+              >
+                Vegetação
+                <span>{terrain.vegetation.features.length}</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={activeLayers.water}
+                onClick={() => toggleLayer("water")}
+              >
+                Água
+                <span>{terrain.water.features.length}</span>
+              </button>
+            </div>
+          ) : null}
 
-      <section
-        id={`workspace-panel-${view}`}
-        role="tabpanel"
-        aria-labelledby={`workspace-tab-${view}`}
-        className="workspace-panel"
-      >
-        {view === "painel" ? (
-          <div className="workspace-split">
-            <div className="workspace-split__map">
-              <PropertyPage
-                overlays={overlays}
+          <section
+            id={`workspace-panel-${view}`}
+            role="tabpanel"
+            aria-labelledby={`workspace-tab-${view}`}
+            className="workspace-panel"
+          >
+            {view === "painel" ? (
+              <div className="workspace-split">
+                <div className="workspace-split__map">
+                  <PropertyPage
+                    overlays={overlays}
+                    selectedElementId={selectedElementId}
+                    onSelectedElementIdChange={setSelectedElementId}
+                  />
+                </div>
+                <div className="workspace-split__drawing">
+                  <PropertyDrawingView />
+                </div>
+              </div>
+            ) : (
+              <PropertyAnalysisPanel
+                property={property}
+                elements={elementsQuery.elements}
+                terrain={terrain}
+                indicators={indicators}
+                alerts={alerts}
                 selectedElementId={selectedElementId}
-                onSelectedElementIdChange={setSelectedElementId}
+                onSelectElement={setSelectedElementId}
               />
-            </div>
-            <div className="workspace-split__drawing">
-              <PropertyDrawingView />
-            </div>
-          </div>
-        ) : (
-          <PropertyAnalysisPanel
-            property={property}
-            elements={elementsQuery.elements}
-            terrain={terrain}
-            indicators={indicators}
-            alerts={alerts}
-            selectedElementId={selectedElementId}
-            onSelectElement={setSelectedElementId}
-          />
-        )}
-      </section>
+            )}
+          </section>
 
-      {id && view === "analise" ? <TerrainPanel propertyId={id} /> : null}
+          {id && view === "analise" ? <TerrainPanel propertyId={id} /> : null}
+        </>
+      )}
     </div>
   );
 }

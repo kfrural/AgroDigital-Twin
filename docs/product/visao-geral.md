@@ -14,9 +14,9 @@ Informações territoriais e produtivas rurais costumam estar fragmentadas entre
 - **Organização operacional:** centralizar informações de cultivos, pastagens, instalações, recursos hídricos e histórico de manejo.
 - **Inteligência aplicada:** gerar indicadores, alertas, análises comparativas e recomendações de apoio à decisão.
 
-A landing pública funciona como vitrine comercial. A seção “Conheça o sistema” (`/#sistema`) apresenta sete quadros com capturas da interface real alimentadas por uma propriedade simulada: perímetro, inventário de elementos, desenho técnico, camadas de terreno, análise, observações e exportação GeoJSON. Cada quadro traz selo de simulação e legenda sobre origem e limites, para mostrar o que o produto já executa sem apresentar números simulados como resultado de campo.
+A landing pública (`/`) funciona como vitrine comercial: explica o valor do produto, mostra o mapa em base satélite com o perímetro demarcado de uma propriedade rural simulada e oferece dois caminhos claros — “Quero acesso antecipado” e “Conheça o sistema”. A página pública `/sistema` apresenta, em texto corrido e com índice de módulos, os 24 módulos do produto. Onde o módulo já existe, a imagem é captura real da interface com dados de demonstração; onde ainda está em evolução, aparece um exemplo visual explicitamente simulado. Cada item traz selo, legenda e limites de uso, para mostrar o que o produto já executa sem apresentar números simulados como resultado de campo.
 
-Para quem ainda não quer criar conta, `/pre-registro` coleta nome, e-mail e telefone/WhatsApp com confirmação explícita de contato. O envio usa `POST /api/v1/prospects`, não cria usuário nem sessão; `/cadastro` e `/login` continuam sendo os fluxos reais de acesso. A finalidade registrada é retorno sobre o produto, sem promessa de contato automático.
+Para quem ainda não quer criar conta, `/pre-registro` coleta nome, e-mail e telefone/WhatsApp com confirmação explícita de contato. O envio usa `POST /api/v1/prospects`, não cria usuário nem sessão; `/cadastro` e `/login` continuam sendo os fluxos reais de acesso. A finalidade registrada é retorno sobre o produto, sem promessa de contato automático. Rotas privadas redirecionam visitantes para `/login?next=<destino>` e rotas inexistentes mostram uma página 404 própria com caminhos de volta.
 
 ## Ciclo central
 

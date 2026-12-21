@@ -7,7 +7,8 @@ import {
   useCreateElement,
   useDeleteElement,
   useElements,
-  useUpdateElement
+  useUpdateElement,
+  useValidateElement
 } from "./useElements";
 
 const originalFetch = globalThis.fetch;
@@ -29,10 +30,11 @@ function elementFixture(): TerritoryElement {
   };
 }
 
-function createWrapper() {
-  const client = new QueryClient({
+function createWrapper(
+  client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } }
-  });
+  })
+) {
   return ({ children }: PropsWithChildren) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
@@ -126,5 +128,35 @@ describe("useElements", () => {
       "/api/v1/properties/p1/elements/e1",
       expect.objectContaining({ method: "DELETE" })
     );
+  });
+
+  it("valida uma sugestão e invalida elementos e propriedade", async () => {
+    const fetchMock = vi.fn(async () =>
+      jsonResponse({ ...elementFixture(), validation_status: "confirmed" })
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } }
+    });
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    const { result } = renderHook(() => useValidateElement(), {
+      wrapper: createWrapper(client)
+    });
+
+    await result.current.mutateAsync({
+      propertyId: "p1",
+      elementId: "e1",
+      payload: { status: "confirmed" }
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/v1/properties/p1/elements/e1/validation",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ status: "confirmed" })
+      })
+    );
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["elements", "p1"] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["property", "p1"] });
   });
 });
