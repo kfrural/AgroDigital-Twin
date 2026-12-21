@@ -162,7 +162,7 @@ Atualiza o perímetro com `Polygon` de ao menos três vértices. Recalcula área
 Exclusão física da propriedade, restrita a `owner_id`; responde `204` sem corpo. A interface pede confirmação explícita antes da chamada.
 
 ### POST `/properties/{propertyId}/process`
-Endpoint planejado para processamento inicial/reprocessamento; não implementado nesta issue.
+Carrega o snapshot de terreno da propriedade, gera sugestões rastreáveis (vegetação, corpos d'água, cursos d'água, construções) recortadas ao perímetro e as insere com `validation_status="pending_confirmation"`, `source_id`, `created_by`, `created_at`, `processing_version`, `attributes.suggestion_key` e flags de qualidade. Reprocessar uma cena já decidida (confirmada/corrigida/rejeitada) não sobrescreve a decisão: sugestões pendentes são atualizadas por `suggestion_key` e as decididas permanecem inalteradas. Responde um `ProcessResult` com `created`, `updated`, `skipped` e a lista de elementos. Isolado por `owner_id`; outro proprietário recebe `404`.
 
 ## Elementos
 
@@ -182,7 +182,7 @@ Cria elemento interno. `category`, `name`, `geometry`, `attributes`, `source_id`
 }
 ```
 
-`201 Created`. A resposta segue `TerritoryElementRead`, com `id`, `property_id`, `source_id`, `category`, `name`, `geometry`, `attributes`, `confidence`, `detection_method`, `observed_at`, `validation_status` e `created_at`.
+`201 Created`. A resposta segue `TerritoryElementRead`, com `id`, `property_id`, `source_id`, `category`, `name`, `geometry`, `attributes`, `confidence`, `detection_method`, `observed_at`, `validation_status`, `validated_by`, `validated_at` e `created_at`.
 
 ### GET `/properties/{propertyId}/elements`
 Lista os elementos da propriedade em ordem decrescente de `created_at`, em array simples. O frontend filtra as categorias fixas `casa`, `lago`, `lavoura` e `curral` a partir deste contrato.
@@ -191,13 +191,13 @@ Lista os elementos da propriedade em ordem decrescente de `created_at`, em array
 Detalhe do elemento, restrito à propriedade e ao proprietário autenticados.
 
 ### PATCH `/properties/{propertyId}/elements/{elementId}`
-Atualiza `name`, `geometry`, `attributes`, `source_id`, `confidence`, `detection_method`, `observed_at` e `validation_status`. `category` não é alterável. A geometria enviada passa pela mesma validação de contenção da criação.
+Atualiza `name`, `geometry`, `attributes`, `source_id`, `confidence`, `detection_method` e `observed_at`. `category` e `validation_status` não são alteráveis pelo PATCH: o estado de validação só muda pelo endpoint de validação e responde `422` se `validation_status` for enviado. A geometria enviada passa pela mesma validação de contenção da criação.
 
 ### DELETE `/properties/{propertyId}/elements/{elementId}`
 Exclusão física do elemento; responde `204` sem corpo. A interface pede confirmação explícita antes da chamada.
 
-### POST `/elements/{elementId}/validation`
-Endpoint planejado para confirmação, correção ou rejeição de sugestões automáticas; não implementado nesta versão.
+### POST `/properties/{propertyId}/elements/{elementId}/validation`
+Confirma, corrige ou rejeita uma sugestão automática. Corpo `{"status": "confirmed" | "corrected" | "rejected", "geometry"?, "name"?, "category"?, "attributes"?}`. Somente sugestões em `pending_confirmation` são aceitas; `corrected` exige ao menos um campo alterado, `confirmed` e `rejected` exigem nenhum campo alterado, e sugestões já decididas são rejeitadas. Registra `validated_by` (usuário autenticado) e `validated_at` (UTC). A geometria de correção precisa estar dentro do perímetro da propriedade, senão `422`. Responde o elemento atualizado com `validation_status`. Isolado por `owner_id`; outro proprietário recebe `404`.
 
 ## Indicadores
 
