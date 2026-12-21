@@ -42,6 +42,7 @@ WATER_TAGS = (
     "water=lake",
     "landuse=reservoir",
 )
+BUILDING_TAGS = ("building",)
 
 
 def _coordinates_from_geometry(geometry: dict[str, Any]) -> list[list[float]]:
@@ -78,7 +79,7 @@ def build_overpass_query(bbox: BBox) -> str:
     min_lon, min_lat, max_lon, max_lat = bbox
     bounds = f"({min_lat},{min_lon},{max_lat},{max_lon})"
     clauses: list[str] = []
-    for tag in (*VEGETATION_TAGS, *WATER_TAGS):
+    for tag in (*VEGETATION_TAGS, *WATER_TAGS, *BUILDING_TAGS):
         key, _, value = tag.partition("=")
         selector = f'["{key}"="{value}"]' if value else f'["{key}"]'
         clauses.append(f"way{selector}{bounds};")
@@ -162,6 +163,11 @@ def _is_water(element: dict[str, Any]) -> bool:
         or "water" in tags
         or tags.get("landuse") == "reservoir"
     )
+
+
+def _is_building(element: dict[str, Any]) -> bool:
+    tags = element.get("tags") or {}
+    return "building" in tags
 
 
 def osm_to_geojson(elements: list[dict[str, Any]]) -> dict[str, Any]:
@@ -444,10 +450,11 @@ def fetch_osm_layers(
     geometry: dict[str, Any],
     settings: Settings,
     client: httpx.Client,
-) -> tuple[dict[str, Any], dict[str, Any], list[str]]:
+) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], list[str]]:
     bbox = bbox_from_geometry(geometry)
     if bbox is None:
         return (
+            _empty_collection(),
             _empty_collection(),
             _empty_collection(),
             ["Perímetro indisponível para consulta ao OpenStreetMap."],
@@ -486,6 +493,7 @@ def fetch_osm_layers(
         return (
             _empty_collection(),
             _empty_collection(),
+            _empty_collection(),
             ["OpenStreetMap indisponível para a área consultada."],
         )
 
@@ -493,17 +501,24 @@ def fetch_osm_layers(
         [element for element in elements if _is_vegetation(element)]
     )
     water = osm_to_geojson([element for element in elements if _is_water(element)])
+    buildings = osm_to_geojson(
+        [element for element in elements if _is_building(element)]
+    )
     limitations = [
         "OpenStreetMap pode não cobrir toda a propriedade rural; "
-        "ausência de feição não indica ausência real de vegetação ou água."
+        "ausência de feição não indica ausência real de vegetação, água ou construções."
     ]
-    if not vegetation.get("features") and not water.get("features"):
+    if (
+        not vegetation.get("features")
+        and not water.get("features")
+        and not buildings.get("features")
+    ):
         limitations.append(
-            "Nenhuma feição de vegetação/água encontrada no OpenStreetMap "
+            "Nenhuma feição de vegetação/água/construção encontrada no OpenStreetMap "
             "para esta área. Em áreas rurais, isso pode indicar falta de "
             "mapeamento OSM."
         )
-    return vegetation, water, limitations
+    return vegetation, water, buildings, limitations
 
 
 def _osm_unavailable(limitations: list[str]) -> bool:
@@ -568,11 +583,17 @@ def load_or_refresh_terrain(
             and len(samples) <= 12
         )
         if has_new_shape:
-            return {**payload, "stale": False}
+            return {
+                **payload,
+                "buildings": payload.get("buildings") or _empty_collection(),
+                "stale": False,
+            }
 
     geometry = _geometry_geojson(property_)
     topography = fetch_elevation(geometry, settings, client, max_points=24)
-    vegetation, water, limitations = fetch_osm_layers(geometry, settings, client)
+    vegetation, water, buildings, limitations = fetch_osm_layers(
+        geometry, settings, client
+    )
     osm_unavailable = _osm_unavailable(limitations)
     limitations = [item for item in limitations if not _osm_unavailable([item])]
     sentinel = _latest_indicator_summary(session, property_.id)
@@ -619,6 +640,7 @@ def load_or_refresh_terrain(
         "topography": topography,
         "vegetation": vegetation,
         "water": water,
+        "buildings": buildings,
         "limitations": limitations,
     }
     if sentinel is not None:
@@ -635,7 +657,12 @@ def load_or_refresh_terrain(
 
     if status == "unavailable":
         if snapshot is not None:
-            return {**snapshot.payload, "stale": True}
+            payload = snapshot.payload or {}
+            return {
+                **payload,
+                "buildings": payload.get("buildings") or _empty_collection(),
+                "stale": True,
+            }
         return payload
 
     if snapshot is None:

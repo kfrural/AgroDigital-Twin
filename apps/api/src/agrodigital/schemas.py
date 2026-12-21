@@ -210,6 +210,7 @@ class TerrainSnapshotRead(BaseModel):
     topography: TerrainTopographyRead | None
     vegetation: dict[str, Any]
     water: dict[str, Any]
+    buildings: dict[str, Any] = Field(default_factory=dict)
     limitations: list[str]
     sentinel: dict[str, Any] | None = None
 
@@ -252,6 +253,13 @@ class TerritoryElementUpdate(BaseModel):
 
 class TerritoryElementList(RootModel[list[TerritoryElementRead]]):
     pass
+
+
+class ProcessResult(BaseModel):
+    created: int
+    updated: int
+    skipped: int
+    suggestions: list[TerritoryElementRead] = Field(default_factory=list)
 
 
 class PaddockSplitCreate(BaseModel):

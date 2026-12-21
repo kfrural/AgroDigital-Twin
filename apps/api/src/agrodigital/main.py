@@ -10,6 +10,7 @@ from agrodigital.routers import (
     health,
     indicators,
     internal,
+    processing,
     properties,
     prospects,
     terrain,
@@ -34,3 +35,4 @@ app.include_router(indicators.router, prefix=settings.api_v1_prefix)
 app.include_router(internal.router, prefix=settings.api_v1_prefix)
 app.include_router(alerts.router, prefix=settings.api_v1_prefix)
 app.include_router(terrain.router, prefix=settings.api_v1_prefix)
+app.include_router(processing.router, prefix=settings.api_v1_prefix)

@@ -79,7 +79,9 @@ def test_create_property_records_pending_inferences(property_client):
         "state_inference",
         "fiscal_module_inference",
     }
-    assert all(item["validation_status"] == "pending" for item in inferences)
+    assert all(
+        item["validation_status"] == "pending_confirmation" for item in inferences
+    )
     assert all(item["geometry"]["type"] == "Polygon" for item in inferences)
 
 

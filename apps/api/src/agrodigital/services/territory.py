@@ -15,6 +15,10 @@ def _result(
         "name": str(properties["name"]),
         "state": str(properties["state"]),
         "source": str(properties["source"]),
+        "source_url": (
+            str(properties["source_url"]) if properties.get("source_url") else None
+        ),
+        "license": str(properties["license"]) if properties.get("license") else None,
         "observed_at": (
             str(properties["observed_at"])
             if properties.get("observed_at") is not None
