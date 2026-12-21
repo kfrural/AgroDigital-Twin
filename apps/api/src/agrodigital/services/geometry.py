@@ -21,6 +21,58 @@ def as_geometry(value: BaseGeometry | Mapping[str, Any]) -> BaseGeometry:
     return value
 
 
+def clip_to_property(
+    geometry: BaseGeometry,
+    property_geometry: BaseGeometry,
+) -> BaseGeometry:
+    if property_geometry.covers(geometry):
+        return geometry
+    clipped = geometry.intersection(property_geometry)
+    if clipped.is_empty:
+        raise ValueError("Element geometry must be inside the property")
+    if clipped.geom_type in {
+        "GeometryCollection",
+        "MultiPolygon",
+        "MultiLineString",
+        "MultiPoint",
+    }:
+        polygons = [
+            part
+            for part in clipped.geoms
+            if part.geom_type in {"Polygon", "MultiPolygon"} and not part.is_empty
+        ]
+        lines = [
+            part
+            for part in clipped.geoms
+            if part.geom_type in {"LineString", "MultiLineString"}
+            and not part.is_empty
+        ]
+        points = [
+            part
+            for part in clipped.geoms
+            if part.geom_type in {"Point", "MultiPoint"} and not part.is_empty
+        ]
+        if polygons:
+            clipped = max(polygons, key=lambda part: part.area)
+        elif lines:
+            clipped = max(lines, key=lambda part: part.length)
+        elif points:
+            clipped = points[0]
+    if geometry.geom_type == "Polygon" and clipped.geom_type in {
+        "Polygon",
+        "MultiPolygon",
+    }:
+        return clipped
+    if geometry.geom_type == "LineString" and clipped.geom_type in {
+        "LineString",
+        "MultiLineString",
+    }:
+        return clipped
+    if geometry.geom_type == "Point" and clipped.geom_type == "Point":
+        return clipped
+    raise ValueError("Element geometry must be inside the property")
+
+
 def validate_polygon(value: BaseGeometry | Mapping[str, Any]) -> Polygon:
     geometry = as_geometry(value)
     if geometry.is_empty:
