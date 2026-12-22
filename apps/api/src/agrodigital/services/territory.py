@@ -20,7 +20,9 @@ def _result(
     return {
         "name": str(properties["name"]),
         "state": str(properties["state"]),
-        "source": str(properties["source"]),
+        "source": str(
+            properties.get("source") or properties.get("source_name", "")
+        ),
         "source_url": (
             str(properties["source_url"]) if properties.get("source_url") else None
         ),
