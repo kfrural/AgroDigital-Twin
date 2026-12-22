@@ -24,9 +24,12 @@ export default function PublicHeader() {
           type="button"
           aria-expanded={mobileOpen}
           aria-controls="public-nav"
+          aria-label={mobileOpen ? "Fechar menu" : "Abrir menu"}
           onClick={() => setMobileOpen((open) => !open)}
         >
-          Menu
+          <span className="public-nav-toggle__bar" aria-hidden="true" />
+          <span className="public-nav-toggle__bar" aria-hidden="true" />
+          <span className="public-nav-toggle__bar" aria-hidden="true" />
         </button>
 
         <nav id="public-nav" className={`public-nav${mobileOpen ? " is-open" : ""}`} aria-label="Navegação pública">
