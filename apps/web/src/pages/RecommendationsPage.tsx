@@ -1,6 +1,8 @@
 import { Link, useParams } from "react-router-dom";
+import NdviTimeSeriesChart from "@/components/NdviTimeSeriesChart";
 import RecommendationList from "@/components/RecommendationList";
 import SpectralIndices from "@/components/SpectralIndices";
+import WeatherForecastStrip from "@/components/WeatherForecastStrip";
 import { useAlerts, useIndicators } from "@/hooks/useSignals";
 import { useSpectralIndices } from "@/hooks/useSpectralIndices";
 import { ApiError } from "@/lib/api";
@@ -47,6 +49,8 @@ export default function RecommendationsPage() {
         </p>
       </section>
       <SpectralIndices indices={spectralIndices} />
+      <NdviTimeSeriesChart propertyId={id} />
+      <WeatherForecastStrip propertyId={id} />
       <RecommendationList alerts={alerts} indicators={indicators} />
       <section className="card stack">
         <Link to={`/propriedades/${id}/observacao`} className="button">

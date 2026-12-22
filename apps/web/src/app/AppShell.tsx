@@ -15,50 +15,87 @@ const categories = [
 ];
 
 const NAV_KEY = "agrodigital_nav_collapsed";
+const THEME_KEY = "agrodigital_theme";
 
 export default function AppShell({ children }: PropsWithChildren) {
   const { pathname } = useLocation();
   const { logout } = useAuth();
   const [collapsed, setCollapsed] = useState(() => {
     if (typeof window === "undefined") return false;
-    return window.localStorage.getItem(NAV_KEY) === "1";
+    return (
+      window.localStorage.getItem(NAV_KEY) === "1" ||
+      (typeof window.matchMedia === "function" &&
+        window.matchMedia("(max-width: 900px)").matches)
+    );
+  });
+  const [theme, setTheme] = useState<"light" | "dark">(() => {
+    if (typeof window === "undefined") return "light";
+    return window.localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light";
   });
 
   useEffect(() => {
     window.localStorage.setItem(NAV_KEY, collapsed ? "1" : "0");
   }, [collapsed]);
 
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    window.localStorage.setItem(THEME_KEY, theme);
+  }, [theme]);
+
   const activePropertyId = pathname.match(/^\/propriedades\/([^/]+)/)?.[1] ?? null;
   const propertyContext = activePropertyId && activePropertyId !== "nova";
+
+  const themeButton = (
+    <button
+      type="button"
+      className="button ghost theme-toggle"
+      onClick={() => setTheme((current) => (current === "dark" ? "light" : "dark"))}
+      aria-label={theme === "dark" ? "Ativar tema claro" : "Ativar tema escuro"}
+      aria-pressed={theme === "dark"}
+    >
+      {theme === "dark" ? "Tema claro" : "Tema escuro"}
+    </button>
+  );
 
   return (
     <div className={`app-shell${collapsed ? " nav-collapsed" : ""}`}>
       {collapsed ? (
-        <button
-          type="button"
-          className="nav-show-button"
-          onClick={() => setCollapsed(false)}
-          aria-label="Mostrar menu"
-          title="Mostrar menu"
-        >
-          ☰
-        </button>
+        <div className="app-shell__collapsed-bar">
+          <Link to="/" className="brand app-shell__collapsed-brand">AgroDigital Twin</Link>
+          <div className="app-shell__collapsed-actions">
+            {themeButton}
+            <button
+              type="button"
+              className="nav-show-button"
+              onClick={() => setCollapsed(false)}
+              aria-label="Mostrar menu"
+              aria-expanded={false}
+              aria-controls="sidebar-nav"
+              title="Mostrar menu"
+            >
+              ☰
+            </button>
+          </div>
+        </div>
       ) : null}
-      <aside className="sidebar" aria-label="Menu lateral" hidden={collapsed}>
+      <aside className="sidebar" id="sidebar-nav" aria-label="Menu lateral" hidden={collapsed}>
         <div className="sidebar-brand">
           <div className="sidebar-brand__row">
             <Link to="/" className="brand">AgroDigital Twin</Link>
-            <button
-              type="button"
-              className="button ghost sidebar-toggle"
-              onClick={() => setCollapsed(true)}
-              aria-label="Esconder menu"
-              aria-expanded={!collapsed}
-              aria-controls="sidebar-nav"
-              title="Esconder menu"
-            >
-              «
-            </button>
+            <div className="sidebar-brand__actions">
+              {themeButton}
+              <button
+                type="button"
+                className="button ghost sidebar-toggle"
+                onClick={() => setCollapsed(true)}
+                aria-label="Esconder menu"
+                aria-expanded={!collapsed}
+                aria-controls="sidebar-nav"
+                title="Esconder menu"
+              >
+                «
+              </button>
+            </div>
           </div>
           <p className="sidebar-kicker">Gestão territorial da propriedade rural</p>
         </div>

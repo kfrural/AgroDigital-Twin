@@ -1,13 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import DashboardHero from "@/components/DashboardHero";
 import PropertyCard from "@/components/PropertyCard";
 import { useProperties, type PropertyFilters } from "@/hooks/useProperties";
 import { ApiError } from "@/lib/api";
 import { clearToken } from "@/lib/auth";
-
-const areaFormatter = new Intl.NumberFormat("pt-BR", {
-  maximumFractionDigits: 2
-});
 
 export default function PropertyGalleryPage() {
   const [filters, setFilters] = useState<PropertyFilters>({});
@@ -20,14 +17,6 @@ export default function PropertyGalleryPage() {
     }
   }, [unauthorized]);
 
-  const totalAreaHa = properties.reduce(
-    (total, property) => total + property.area_ha,
-    0
-  );
-  const totalFiscalModuleHa = properties.reduce(
-    (total, property) => total + (property.fiscal_module_ha ?? 0),
-    0
-  );
   const errorMessage = unauthorized
     ? "Sessão expirada. Faça login novamente."
     : error instanceof ApiError && error.status === 0
@@ -36,28 +25,7 @@ export default function PropertyGalleryPage() {
 
   return (
     <>
-      <header className="page-header">
-        <div>
-          <h1>Minhas propriedades</h1>
-          <p className="muted">
-            Escolha uma propriedade para abrir o mapa ou continuar o desenho.
-          </p>
-        </div>
-        <div className="gallery-summary">
-          <span>
-            <strong>{properties.length}</strong> propriedades
-          </span>
-          <span>
-            <strong>{areaFormatter.format(totalAreaHa)}</strong> ha
-          </span>
-          {totalFiscalModuleHa > 0 ? (
-            <span>
-              <strong>{areaFormatter.format(totalFiscalModuleHa)}</strong> ha
-              de módulo fiscal
-            </span>
-          ) : null}
-        </div>
-      </header>
+      <DashboardHero propertyCount={properties.length} />
 
       <section className="card stack" aria-label="Filtros da galeria">
         <div className="filter-grid">
