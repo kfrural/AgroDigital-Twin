@@ -214,11 +214,13 @@ def validate_element(
         property_geom = to_shape(cast(WKBElement, property_.geometry))
         updates["geometry"] = _clip_to_property(geometry, property_geom)
         changed_fields.add("geometry")
-    for field in ("name", "category", "attributes"):
+    for field in ("name", "category"):
         value = getattr(payload, field)
         if value is not None and value != getattr(element, field):
             updates[field] = value
             changed_fields.add(field)
+    if payload.attributes is not None and payload.attributes != element.attributes:
+        updates["attributes"] = payload.attributes
     try:
         validate_transition(element.validation_status, payload.status, changed_fields)
     except ValidationTransitionError as exc:

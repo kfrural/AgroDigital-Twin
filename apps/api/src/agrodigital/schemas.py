@@ -255,6 +255,8 @@ class TerritoryElementUpdate(BaseModel):
 
 
 class ElementValidationCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     status: Literal["confirmed", "corrected", "rejected"]
     geometry: GeometryPayload | None = None
     name: str | None = Field(default=None, max_length=120)
