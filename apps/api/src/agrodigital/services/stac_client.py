@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 from uuid import UUID
 
@@ -118,14 +119,39 @@ class StacClient:
         output_path: str,
         geometry: dict[str, Any] | None = None,
     ) -> str:
-        """Download de uma banda específica com recorte opcional."""
+        """Baixa uma banda específica para output_path.
+
+        O recorte por geometria depende de leitura raster (rasterio) e não é
+        aplicado nesta versão; a banda completa é armazenada em cache local.
+        """
+        import httpx
+
         href = scene.assets.get(band)
         if not href:
             raise ValueError(f"Banda {band} não disponível na cena {scene.id}")
 
-        # TODO: Implementar download com recorte se geometry fornecido
-        # Por enquanto apenas retorna o href
-        return href
+        target = Path(output_path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if not target.exists() or target.stat().st_size == 0:
+            signed_href = await self._sign_href(href)
+            async with httpx.AsyncClient(timeout=120.0, follow_redirects=True) as client:
+                async with client.stream("GET", signed_href) as response:
+                    response.raise_for_status()
+                    with target.open("wb") as file:
+                        async for chunk in response.aiter_bytes():
+                            file.write(chunk)
+        return str(target)
+
+    async def _sign_href(self, href: str) -> str:
+        """Aplica assinatura Planetary Computer quando aplicável."""
+        if "planetarycomputer.microsoft.com/api/stac/v1" not in href:
+            return href
+        try:
+            import planetary_computer
+
+            return planetary_computer.sign(href)
+        except Exception:
+            return href
 
 
 class SentinelProcessor:
@@ -157,23 +183,25 @@ class SentinelProcessor:
 
         scene = scenes[0]
 
-        # Baixa bandas necessárias
+        cache_dir = Path(getattr(self.settings, "model_dir", "data")) / "sentinel_cache" / str(property_id) / scene.id
         bands = ["B02", "B03", "B04", "B08", "B11", "B12", "SCL"]
-        band_paths = {}
+        band_paths: dict[str, str] = {}
+        errors: dict[str, str] = {}
         for band in bands:
             try:
-                path = await self.stac_client.download_band(
-                    scene, band, f"/tmp/{band}.tif", geometry
+                band_paths[band] = await self.stac_client.download_band(
+                    scene, band, str(cache_dir / f"{band}.tif"), geometry
                 )
-                band_paths[band] = path
-            except Exception as e:
-                print(f"Erro ao baixar banda {band}: {e}")
+            except Exception as exc:
+                errors[band] = str(exc)
 
         return {
             "scene_id": scene.id,
             "datetime": scene.datetime.isoformat(),
             "cloud_cover": scene.cloud_cover,
             "band_paths": band_paths,
+            "errors": errors,
+            "clipped": False,
             "geometry": geometry,
         }
 

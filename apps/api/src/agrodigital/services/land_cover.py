@@ -56,64 +56,53 @@ class LandCoverClassifier:
             Path(settings.model_dir) / "land_cover_rf.joblib"
         )
         self.classes = sorted(LAND_COVER_CLASSES.keys())
+        self.is_trained_model = False
         self._load_model()
 
     def _load_model(self) -> None:
-        """Carrega modelo treinado ou cria modelo dummy para desenvolvimento."""
+        """Carrega modelo treinado; sem modelo, mantém classificador não treinado."""
         model_path = Path(self.model_path)
         if model_path.exists():
             try:
-                self.model = joblib.load(self.model_path)
+                loaded = joblib.load(model_path)
+                if isinstance(loaded, RandomForestClassifier):
+                    self.model = loaded
+                    self.is_trained_model = True
+                    return
             except Exception:
-                self.model = self._create_dummy_model()
-        
-        # Se não há modelo, cria um dummy para desenvolvimento
-        if self.model is None:
-            self.model = self._create_dummy_model()
-
-    def _create_dummy_model(self) -> Any:
-        """Cria modelo dummy para desenvolvimento/testes."""
-        from sklearn.ensemble import RandomForestClassifier
-        model = RandomForestClassifier(n_estimators=10, random_state=42, n_jobs=-1)
-        # Treina com dados sintéticos mínimos
-        X_dummy = np.random.rand(100, 10)
-        y_dummy = np.random.choice(self.classes, 100)
-        model.fit(X_dummy, y_dummy)
-        return model
+                pass
+        self.model = RandomForestClassifier(n_estimators=1, random_state=42)
+        self.is_trained_model = False
 
     def predict_from_sentinel(
         self,
         sentinel_data: dict[str, np.ndarray],
         geometry: dict[str, Any],
     ) -> dict[str, Any]:
-        """Classifica cobertura do solo a partir de bandas Sentinel-2."""
-        assert self.model is not None, "Modelo não inicializado"
-        # Extrai bandas: B02(Blue), B03(Green), B04(Red), B08(NIR), B11(SWIR1), B12(SWIR2)
-        bands = ["B02", "B03", "B04", "B08", "B11", "B12"]
-        
-        # Stack das bandas (usado para referência, não usado diretamente)
-        _ = np.stack([sentinel_data.get(b, np.zeros_like(sentinel_data["B02"])) for b in bands], axis=-1)
-        
-        # Calcula índices adicionais
-        red = sentinel_data.get("B04", np.zeros_like(sentinel_data["B02"]))
-        nir = sentinel_data.get("B08", np.zeros_like(sentinel_data["B02"]))
-        green = sentinel_data.get("B03", np.zeros_like(sentinel_data["B02"]))
-        swir1 = sentinel_data.get("B11", np.zeros_like(sentinel_data["B02"]))
-        swir2 = sentinel_data.get("B12", np.zeros_like(sentinel_data["B02"]))
-        
-        # Calcula índices adicionais
-        ndvi = np.where((nir + red) != 0, (nir - red) / (nir + red), 0)
-        ndwi = np.where((green + nir) != 0, (green - nir) / (green + nir), 0)
-        ndbi = np.where((swir1 + nir) != 0, (swir1 - nir) / (swir1 + nir), 0)
-        mndwi = np.where((green + swir1) != 0, (green - swir1) / (green + swir1), 0)
-        
-        # Stack de features
-        features = np.stack([
-            red, green, 
-            sentinel_data.get("B04", np.zeros_like(sentinel_data["B02"])), 
-            nir, swir1, swir2, 
-            ndvi, ndwi, ndbi, mndwi
-        ], axis=-1)
+        """Classifica cobertura do solo a partir de bandas Sentinel-2 reais."""
+        if not self.is_trained_model:
+            raise ValueError(
+                "Modelo de classificação não treinado. Execute POST /land-cover/train "
+                "com amostras rotuladas antes de classificar."
+            )
+        assert self.model is not None
+        base = sentinel_data["B02"]
+        red = sentinel_data["B04"]
+        nir = sentinel_data["B08"]
+        green = sentinel_data["B03"]
+        swir1 = sentinel_data["B11"]
+        swir2 = sentinel_data["B12"]
+        blue = sentinel_data["B02"]
+
+        ndvi = np.divide(nir - red, nir + red, out=np.zeros_like(base), where=(nir + red) != 0)
+        ndwi = np.divide(green - nir, green + nir, out=np.zeros_like(base), where=(green + nir) != 0)
+        ndbi = np.divide(swir1 - nir, swir1 + nir, out=np.zeros_like(base), where=(swir1 + nir) != 0)
+        mndwi = np.divide(green - swir1, green + swir1, out=np.zeros_like(base), where=(green + swir1) != 0)
+
+        features = np.stack(
+            [blue, green, red, nir, swir1, swir2, ndvi, ndwi, ndbi, mndwi],
+            axis=-1,
+        )
         
         # Flatten para predição
         h, w, c = features.shape
@@ -155,6 +144,10 @@ class LandCoverClassifier:
                 "model_version": "1.0",
                 "classified_at": datetime.now(timezone.utc).isoformat(),
                 "classes_used": self.classes,
+                "disclaimer": (
+                    "Classificação estimada com modelo supervisionado; validar em campo. "
+                    "Não afirma diagnóstico ou regularização."
+                ),
             },
         }
 
@@ -167,6 +160,10 @@ class LandCoverClassifier:
                 "model_version": "1.0",
                 "classified_at": datetime.now(timezone.utc).isoformat(),
                 "classes_used": self.classes,
+                "disclaimer": (
+                    "Classificação estimada com modelo supervisionado; validar em campo. "
+                    "Não afirma diagnóstico ou regularização."
+                ),
             },
         }
 

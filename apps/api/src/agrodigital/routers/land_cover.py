@@ -4,6 +4,7 @@ Dados de observação: nunca afirmam diagnóstico, produtividade ou regularizaç
 """
 from __future__ import annotations
 
+from pathlib import Path
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -59,35 +60,52 @@ async def classify_land_cover(
     current_user = Depends(get_current_user),
     settings = Depends(get_settings),
 ) -> LandCoverClassifyResponse:
-    """Classifica cobertura e uso do solo para uma propriedade/elemento.
+    """Classifica cobertura do solo a partir de bandas Sentinel-2 reais.
 
-    Usa modelo Random Forest treinado com bandas Sentinel-2 e índices espectrais.
+    Requer rasterio para leitura/recorte dos arquivos baixados e modelo treinado
+    via POST /land-cover/train. Não retorna dados simulados.
     """
     property_ = get_owned_property(property_id, session, current_user)
 
-    # Validação de datas
     if payload.end_date < payload.start_date:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="end_date deve ser posterior a start_date",
         )
 
-    # Geometria da propriedade ou elemento
+    import importlib.util
+
+    if importlib.util.find_spec("rasterio") is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=(
+                "Classificação raster indisponível: rasterio não está instalado neste ambiente. "
+                "Treine o modelo com POST /land-cover/train e execute a classificação no "
+                "pipeline geoespacial com leitura de bandas reais."
+            ),
+        )
+
+    import numpy as np
+    import rasterio
     from geoalchemy2.shape import to_shape
+    from rasterio.mask import mask
+
     geom = to_shape(property_.geometry)  # type: ignore[arg-type]
     geometry = geom.__geo_interface__
 
-    # Busca cena Sentinel-2
     from agrodigital.services.stac_client import get_stac_client
+
     stac_client = get_stac_client(settings)
-    
-    scenes = await stac_client.search_sentinel2(
-        geometry=geometry,
-        start_date=payload.start_date,
-        end_date=payload.end_date,
-        max_cloud_cover=payload.max_cloud_cover or 20.0,
-        limit=1,
-    )
+    try:
+        scenes = await stac_client.search_sentinel2(
+            geometry=geometry,
+            start_date=payload.start_date,
+            end_date=payload.end_date,
+            max_cloud_cover=payload.max_cloud_cover or 20.0,
+            limit=1,
+        )
+    except RuntimeError as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
 
     if not scenes:
         raise HTTPException(
@@ -96,32 +114,26 @@ async def classify_land_cover(
         )
 
     scene = scenes[0]
-
-    # Baixa bandas necessárias para classificação
+    cache_dir = Path(settings.model_dir) / "land_cover_cache" / str(property_id) / scene.id
     bands = ["B02", "B03", "B04", "B08", "B11", "B12"]
+    sentinel_data: dict[str, np.ndarray] = {}
     for band in bands:
         try:
-            await stac_client.download_band(
-                scene, band, f"/tmp/{band}.tif"
-            )
-            # TODO: Ler arquivo TIFF e converter para array numpy
-            # Por enquanto usa array dummy
-            import numpy as np
-            _ = np.random.rand(100, 100).astype(np.float32)
-        except Exception:
-            pass
+            path = await stac_client.download_band(scene, band, str(cache_dir / f"{band}.tif"))
+            with rasterio.open(path) as src:
+                clipped, _ = mask(src, [geometry], crop=True, nodata=np.nan)
+                sentinel_data[band] = clipped[0].astype(np.float32)
+        except Exception as exc:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=f"Falha ao ler banda {band}: {exc!s}",
+            ) from exc
 
-    # Classifica cobertura do solo
     classifier = get_land_cover_classifier(settings)
-    sentinel_data = {
-        band: np.random.rand(100, 100).astype(np.float32)
-        for band in ["B02", "B03", "B04", "B08", "B11", "B12"]
-    }
-    result = classifier.predict_from_sentinel(
-        sentinel_data=sentinel_data,
-        geometry=geometry,
-    )
-
+    try:
+        result = classifier.predict_from_sentinel(sentinel_data=sentinel_data, geometry=geometry)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
     return LandCoverClassifyResponse(**result)
 
 
@@ -153,13 +165,3 @@ async def train_model(
     classifier.save_model()
 
     return LandCoverTrainResponse(**metrics)
-
-
-@router.get(
-    "/classes",
-    response_model=LandCoverClassList,
-    status_code=status.HTTP_200_OK,
-)
-def list_classes() -> LandCoverClassList:
-    """Lista classes de cobertura do solo (alias para /classes)."""
-    return list_land_cover_classes()

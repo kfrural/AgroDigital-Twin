@@ -1,0 +1,98 @@
+[
+  {
+    "id": "cf88-art4-app",
+    "title": "Constituição Federal de 1988 - Art. 4º, incisos I a VI",
+    "source": "Constituição da República Federativa do Brasil de 1988",
+    "section": "Art. 4º, incisos I a VI",
+    "category": "ambiental",
+    "url": "https://www.planalto.gov.br/ccivil_03/constituicao/constituicao.htm",
+    "observed_at": "1988-10-05T00:00:00Z",
+    "license": "Domínio público",
+    "keywords": ["app", "área de preservação permanente", "hidrografia", "nascente", "margem", "rio", "constituição", "30 metros", "50 metros", "100 metros", "topo de morro"],
+    "text": "O Art. 4º da Constituição Federal define Área de Preservação Permanente (APP), área protegida nos termos dos arts. 10 e 11 da Lei nº 8.171/1991, com funções ecológicas de preservar recursos hídricos, controlar erosão e proteger solos, paisagens e biodiversidade. Entre as APPs estão as faixas marginais de cursos d'água naturais perenes (30 a 500 metros conforme largura), áreas ao redor de nascentes (raio mínimo de 50 metros), entorno de lagos e reservatórios (30 a 100 metros), encostas com declividade superior a 45 graus, topos de morros, restingas, manguezais e bordas de tabuleiros ou chapadas. A delimitação técnica deve considerar a legislação vigente e vistoria de campo; observações por satélite são indicativas."
+  },
+  {
+    "id": "lei12651-art12-rl",
+    "title": "Lei nº 12.651/2012 - Art. 12 e 13 (Reserva Legal)",
+    "source": "Lei nº 12.651/2012 (Código Florestal)",
+    "section": "Arts. 12 e 13",
+    "category": "ambiental",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/lei/l12651.htm",
+    "observed_at": "2012-05-25T00:00:00Z",
+    "license": "Domínio público",
+    "keywords": ["reserva legal", "rl", "20%", "35%", "80%", "cerrado", "amazônia", "mata atlântica", "código florestal", "área rural"],
+    "text": "A Lei nº 12.651/2012 estabelece que a Reserva Legal (RL) deve ser mantida em, no mínimo, 80% da área da propriedade na Amazônia Legal para áreas de floresta, 35% no Cerrado e 20% nas demais regiões do País, exceto quando a legislação estadual exigir percentual diverso. A RL pode incluir APPs, desde que não exceda o percentual exigido e seja observado o disposto no art. 14. A apuração do percentual depende da localização do imóvel e da base cartográfica oficial; o cálculo apresentado nesta plataforma é uma estimativa de apoio e não substitui o CAR validado nem laudo técnico."
+  },
+  {
+    "id": "lei12651-art21-car",
+    "title": "Lei nº 12.651/2012 - Art. 21 (Cadastro Ambiental Rural)",
+    "source": "Lei nº 12.651/2012 (Código Florestal)",
+    "section": "Art. 21",
+    "category": "ambiental",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/lei/l12651.htm",
+    "observed_at": "2012-05-25T00:00:00Z",
+    "license": "Domínio público",
+    "keywords": ["car", "cadastro ambiental rural", "sicar", "declaração", "perímetro", "app", "reserva legal", "inscrição"],
+    "text": "O Cadastro Ambiental Rural (CAR) é o registro público eletrônico de âmbito nacional, obrigatório para todos os imóveis rurais, com a finalidade de integrar informações de identificação do proprietário ou possuidor, perímetro, Áreas de Preservação Permanente, de Reserva Legal e de uso restrito, além de áreas consolidadas. A inscrição é declaratória e sujeita a análise e validação pelo órgão estadual competente. Divergências entre o CAR e a observação de satélite devem ser conferidas em campo e junto ao SICAR antes de qualquer conclusão."
+  },
+  {
+    "id": "zarc-mapa",
+    "title": "Zoneamento Agroclimático (ZARC) e calendário de plantio",
+    "source": "Ministério da Agricultura, Pecuária e Abastecimento (MAPA)",
+    "section": "ZARC / Instruções Normativas vigentes por cultura e estado",
+    "category": "clima",
+    "url": "https://www.gov.br/agricultura/pt-br/assuntos/zarc",
+    "observed_at": "2024-01-01T00:00:00Z",
+    "license": "Uso governamental aberto",
+    "keywords": ["zarc", "zoneamento", "plantio", "risco climático", "calendário", "cultura", "mapa", "precipitação", "geada", "verão", "safra"],
+    "text": "O Zonamento Agroclimático (ZARC) indica épocas de semeadura e riscos climáticos por cultura, município e ciclo, com base em séries históricas e critérios de água disponível, temperatura e risco de geada ou calor. O agricultor deve consultar o ZARC vigente para a cultura e o município antes do plantio, pois as janelas e riscos variam por ano e região. Na plataforma, sinais de chuva e temperatura são observações de apoio e não substituem a recomendação oficial nem o acompanhamento técnico local."
+  },
+  {
+    "id": "inmet-dados",
+    "title": "Dados meteorológicos INMET e NASA POWER",
+    "source": "Instituto Nacional de Meteorologia (INMET) / NASA POWER",
+    "section": "Estações automáticas e reanálise diária",
+    "category": "clima",
+    "url": "https://portal.inmet.gov.br/",
+    "observed_at": "2024-01-01T00:00:00Z",
+    "license": "Dados públicos",
+    "keywords": ["inmet", "nasa power", "temperatura", "precipitação", "chuva", "dados climáticos", "estação", "meteorologia", "déficit hídrico", "geada"],
+    "text": "O INMET fornece observações de estações meteorológicas automáticas e convencionais; o NASA POWER disponibiliza reanálise climática diária por ponto geográfico, útil quando não há estação próxima. Séries climáticas servem para acompanhar temperatura, precipitação e déficit hídrico. A representatividade depende da distância da estação, da topografia e da qualidade da série; valores de reanálise são estimativas e devem ser comparados com medições locais quando disponíveis."
+  },
+  {
+    "id": "sentinel2-indices",
+    "title": "Sentinel-2, NDVI e NDWI como indicadores de observação",
+    "source": "ESA Copernicus / Planetary Computer STAC",
+    "section": "Bandas B03, B04, B08 e cálculo de índices",
+    "category": "observacao",
+    "url": "https://planetarycomputer.microsoft.com/dataset/sentinel-2-l2a",
+    "observed_at": "2024-01-01T00:00:00Z",
+    "license": "Dados Copernicus Sentinel (acesso aberto)",
+    "keywords": ["sentinel", "ndvi", "ndwi", "satélite", "vegetação", "água", "banda", "nuvem", "resolução", "10m", "índice espectral"],
+    "text": "O Sentinel-2 fornece imagens multiespectrais com bandas vermelha (B04), infravermelho próximo (B08) e verde (B03) a 10 metros. NDVI = (B08 - B04)/(B08 + B04) acompanha vigor relativo da vegetação; NDWI = (B03 - B08)/(B03 + B08) auxilia na identificação de água. Máscara de nuvem e NaN é obrigatória. Valores dependem de sazonalidade, fenologia e calibração atmosférica; quedas ou valores baixos são sinais para verificação em campo, nunca diagnóstico de praga, doença, produtividade ou regularização ambiental."
+  },
+  {
+    "id": "validacao-sugestoes",
+    "title": "Rastreabilidade e validação de sugestões automáticas",
+    "source": "Política de observação do AgroDigital Twin",
+    "section": "Metodologia de sugestões e alertas",
+    "category": "plataforma",
+    "url": null,
+    "observed_at": "2026-01-01T00:00:00Z",
+    "license": "Documentação interna",
+    "keywords": ["validação", "rastreabilidade", "origem", "método", "confiança", "simulado", "sugestão", "observação", "diagnóstico", "proprietário"],
+    "text": "Toda sugestão, indicador ou alerta na plataforma registra origem, data, método, confiança quando aplicável e estado de validação. Dados simulados são marcados explicitamente com simulated=true e fonte 'simulado'. O proprietário revisa, corrige ou rejeita sugestões antes de usá-las como inventário. Indicadores espectrais e climáticos são observações de apoio: não afirmam diagnóstico agronômico, produtividade garantida, rutina sanitária ou regularização ambiental, e o acesso é isolado por proprietário."
+  },
+  {
+    "id": "credito-rural-risco",
+    "title": "Fatores de risco em crédito rural: clima e conformidade",
+    "source": "Banco Central do Brasil / Manual de Crédito Rural (MCR) - referência informativa",
+    "section": "MCR 2-1 e MCR 2-3 (diretrizes gerais e risco)",
+    "category": "credito",
+    "url": "https://www.bcb.gov.br/controleacessoainformacao/normativosgerais",
+    "observed_at": "2024-01-01T00:00:00Z",
+    "license": "Domínio público",
+    "keywords": ["crédito rural", "risco", "clima", "jurídico", "embargo", "car", "conformidade", "prodes", "deter", "ibama", "análise"],
+    "text": "A análise de crédito rural considera, entre outros fatores, a viabilidade econômica, o histórico e a capacidade de pagamento, além de riscos climáticos e de conformidade ambiental e fundiária. Eventos extremos (seca, geada, calor, chuva excessiva) e pendências cadastrais ou judiciais podem elevar o risco percebido. Consultas oficiais de embargos, autos de infração, PRODES/DETER e situação do CAR devem ser feitas nas bases competentes. O indicador exibido nesta plataforma é apenas um resumo observacional para organizar informações, não uma decisão ou parecer de concessão."
+  }
+]

@@ -1,46 +1,69 @@
-"""Serviço de auditoria automática de CAR (Cadastro Ambiental Rural) contra satélite.
+"""Auditoria observacional de CAR contra sinais disponíveis na plataforma (AGD-074).
 
-Compara declarações do CAR (APP, RL, uso) com dados de satélite (MapBiomas, PRODES/DETER, Sentinel-2).
-Indicadores de observação: nunca afirmam diagnóstico, laudo ou regularização.
+Compara geometrias e percentuais declarados do CAR com elementos validados,
+indicadores espectrais e alertas da propriedade. Não afirma diagnóstico, laudo,
+regularização ambiental nem conformidade legal.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from enum import Enum
 from typing import Any
 from uuid import UUID
 
+from geoalchemy2.shape import to_shape
+from shapely.geometry import mapping
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from agrodigital.config import Settings
-from agrodigital.models import Property
-from agrodigital.services.stac_client import SentinelProcessor
+from agrodigital.models import Alert, Indicator, Property, TerritoryElement
+from agrodigital.services.geometry import area_hectares, as_geometry, clip_to_property
+
+DISCLAIMER = (
+    "Este relatório é uma observação de apoio baseada em geometrias declaradas e "
+    "sinais disponíveis na plataforma (elementos inventariados, NDVI/NDWI e alertas). "
+    "Não substitui vistoria técnica, análise do SICAR, laudo topográfico, PRODES/DETER "
+    "oficial ou regularização ambiental. Divergências apontadas requerem conferência em "
+    "campo por profissional habilitado."
+)
+
+METHODOLOGY = (
+    "1. Áreas declaradas (perímetro, APP e RL) são validadas e recortadas ao perímetro "
+    "da propriedade; medidas são calculadas em projeção UTM e convertidas para hectares.\n"
+    "2. APP declarada é comparada aos elementos hídricos confirmados do inventário.\n"
+    "3. Reserva Legal declarada é confrontada com o percentual e a área de vegetação "
+    "natural observada no inventário ou, na ausência deste, com sinais de NDVI.\n"
+    "4. Mudanças de vegetação são verificadas em alertas abertos e na variação de NDVI "
+    "entre janelas de 30 dias.\n"
+    "5. Lacunas de fonte (SICAR, PRODES/DETER, MapBiomas, hidrografia IBGE) são "
+    "declaradas explicitamente; nenhum dado externo é inventado."
+)
 
 
 class CarAuditStatus(str, Enum):
-    """Status de conformidade do CAR."""
-    COMPLIANT = "compliant"           # Conforme
-    MINOR_DIVERGENCE = "minor_divergence"    # Divergência menor (< 5%)
-    MAJOR_DIVERGENCE = "major_divergence"    # Divergência maior (5-20%)
-    CRITICAL_DIVERGENCE = "critical_divergence"  # Divergência crítica (> 20%)
-    NO_DATA = "no_data"               # Sem dados para análise
+    COMPLIANT = "compliant"
+    MINOR_DIVERGENCE = "minor_divergence"
+    MAJOR_DIVERGENCE = "major_divergence"
+    CRITICAL_DIVERGENCE = "critical_divergence"
+    NO_DATA = "no_data"
 
 
 class DivergenceType(str, Enum):
-    """Tipo de divergência detectada."""
-    APP_HYDROGRAPHY = "app_hydrography"          # APP não corresponde à hidrografia
-    RL_PERCENTAGE = "rl_percentage"              # Reserva Legal % divergente
-    RL_LOCATION = "rl_location"                  # Localização da RL divergente
-    APP_MISSING = "app_missing"                  # APP declarada não existe
-    RL_MISSING = "rl_missing"                    # RL declarada não existe
-    VEGETATION_CHANGE = "vegetation_change"      # Mudança de vegetação não declarada
-    DEFORESTATION = "deforestation"              # Desmatamento detectado
+    APP_HYDROGRAPHY = "app_hydrography"
+    RL_PERCENTAGE = "rl_percentage"
+    RL_LOCATION = "rl_location"
+    APP_MISSING = "app_missing"
+    RL_MISSING = "rl_missing"
+    VEGETATION_CHANGE = "vegetation_change"
+    DEFORESTATION = "deforestation"
+    INVALID_GEOMETRY = "invalid_geometry"
 
 
 @dataclass
 class Divergence:
-    """Divergência detectada entre CAR e satélite."""
     type: DivergenceType
     status: CarAuditStatus
     title: str
@@ -57,7 +80,6 @@ class Divergence:
 
 @dataclass
 class CarAuditReport:
-    """Relatório completo de auditoria do CAR."""
     property_id: UUID
     property_name: str
     car_number: str | None
@@ -72,12 +94,9 @@ class CarAuditReport:
 
 
 class CarAuditService:
-    """Serviço de auditoria automática de CAR contra dados de satélite."""
-
-    def __init__(self, session: Session, settings: Settings):
+    def __init__(self, session: Session, settings: Settings | None = None):
         self.session = session
         self.settings = settings
-        self.sentinel_processor = SentinelProcessor(settings)
 
     def audit_property(
         self,
@@ -88,198 +107,389 @@ class CarAuditService:
         declared_rl_percentage: float | None = None,
         car_number: str | None = None,
     ) -> CarAuditReport:
-        """Executa auditoria completa do CAR para uma propriedade."""
-        
         property_ = self.session.get(Property, property_id)
-        if not property_:
+        if property_ is None:
             raise ValueError("Propriedade não encontrada")
-        
-        # Usa geometria da propriedade se CAR não fornecido
-        if car_geometry is None:
-            from shapely.geometry import mapping
-            geom = property_.geometry
-            car_geometry = mapping(geom)
-        
-        # Busca dados de satélite
-        self._fetch_satellite_data(property_.id, geometry=car_geometry)
-        
-        # Inicializa sumário
-        summary = {
-            "by_type": {},
-            "by_severity": {
-                "critical_divergence": 0,
-                "major_divergence": 0,
-                "minor_divergence": 0,
-                "compliant": 0,
-            },
-            "total_area_affected_ha": 0.0,
-        }
-        
-        # Executa verificações
-        divergences: list = []
-        
-        # 1. Verifica APP vs Hidrografia
+
+        property_shape = to_shape(property_.geometry)  # type: ignore[arg-type]
+        property_geojson = mapping(property_shape)
+        property_area_ha = area_hectares(property_geojson)
+
+        declared_shape = as_geometry(car_geometry) if car_geometry else property_shape
+        try:
+            declared_area_ha = area_hectares(declared_shape)
+        except ValueError as exc:
+            raise ValueError(f"Geometria do CAR inválida: {exc}") from exc
+
+        now = datetime.now(timezone.utc)
+        divergences: list[Divergence] = []
+        data_sources: list[str] = ["Geometria da propriedade / CAR declarado pelo usuário"]
+        data_gaps: list[str] = []
+
+        elements = self.session.scalars(
+            select(TerritoryElement).where(TerritoryElement.property_id == property_.id)
+        ).all()
+        confirmed_elements = [e for e in elements if e.validation_status == "confirmed"]
+
+        if declared_rl_percentage is not None and not (0 <= declared_rl_percentage <= 100):
+            raise ValueError("declared_rl_percentage deve estar entre 0 e 100")
+
+        rl_area_ha = None
+        if car_rl_geometry:
+            try:
+                rl_geom = clip_to_property(as_geometry(car_rl_geometry), property_shape)
+                rl_area_ha = area_hectares(rl_geom)
+                rl_geojson = mapping(rl_geom)
+            except ValueError as exc:
+                raise ValueError(f"Geometria da Reserva Legal inválida: {exc}") from exc
+            divergences.extend(
+                self._check_rl_geometry(
+                    rl_area_ha,
+                    rl_geojson,
+                    property_area_ha,
+                    declared_rl_percentage,
+                    confirmed_elements,
+                    now,
+                )
+            )
+            data_sources.append("Geometria de RL declarada")
+        else:
+            data_gaps.append("Geometria da Reserva Legal não informada.")
+
+        app_area_ha = None
         if car_app_geometry:
-            app_divergences = self._check_app_vs_hydrography(
-                car_app_geometry, property_.id
+            try:
+                app_geom = clip_to_property(as_geometry(car_app_geometry), property_shape)
+                app_area_ha = area_hectares(app_geom)
+                app_geojson = mapping(app_geom)
+            except ValueError as exc:
+                raise ValueError(f"Geometria de APP inválida: {exc}") from exc
+            divergences.extend(
+                self._check_app_hydrography(
+                    app_geom, app_geojson, app_area_ha, confirmed_elements, now
+                )
             )
-            divergences.extend(app_divergences)
-        
-        # 2. Verifica Reserva Legal (% e localização)
-        if car_rl_geometry and declared_rl_percentage is not None:
-            rl_divergences = self._check_legal_reserve(
-                car_rl_geometry, declared_rl_percentage, property_.id
-            )
-            divergences.extend(rl_divergences)
-        
-        # 3. Detecção de desmatamento (PRODES/DETER)
-        deforestation = self._check_deforestation(property_.id, car_geometry)
-        divergences.extend(deforestation)
-        
-        # 4. Mudança de vegetação (MapBiomas/Sentinel)
-        vegetation_changes = self._check_vegetation_change(property_.id, car_geometry)
-        divergences.extend(vegetation_changes)
-        
-        # 3. Verifica APP declarada vs existente (MapBiomas/hidrografia)
-        app_missing = self._check_app_missing(car_geometry, property_.id)
-        divergences.extend(app_missing)
-        
-        # 4. Verifica RL declarada vs existente
-        rl_missing = self._check_rl_missing(car_geometry, property_.id)
-        divergences.extend(rl_missing)
-        
-        # Calcula status geral
-        overall_status = self._calculate_overall_status(divergences)
-        
-        # Gera sumário
-        summary = self._generate_summary(divergences)
-        
-        # Metodologia
-        methodology = self._generate_methodology()
-        
-        # Fontes de dados
-        data_sources = [
-            "SICAR (CAR declaratório)",
-            "PRODES/DETER (INPE) - desmatamento",
-            "MapBiomas Coleção 8 - cobertura e uso",
-            "IBGE - malha municipal e hidrografia",
-            "Sentinel-2 (Planetary Computer) - NDVI/NDWI",
-            "NASA POWER - dados meteorológicos",
-        ]
-        
-        from agrodigital.services.car_audit import CarAuditStatus
-        
+            data_sources.append("Geometria de APP declarada")
+        else:
+            data_gaps.append("Geometria de APP não informada.")
+
+        vegetation_divergences, vegetation_observations = self._check_vegetation_change(
+            property_.id, now
+        )
+        divergences.extend(vegetation_divergences)
+        if vegetation_observations:
+            data_sources.extend(vegetation_observations)
+
+        if confirmed_elements:
+            data_sources.append("Elementos validados do inventário")
+        else:
+            data_gaps.append("Nenhum elemento inventariado e validado para conferência espacial.")
+
+        data_gaps.extend(
+            [
+                "Consulta direta ao SICAR, PRODES/DETER, MapBiomas e hidrografia IBGE não está integrada nesta versão.",
+                "Não há verificação de embargos, autos de infração ou situação fundiária.",
+            ]
+        )
+
+        overall = self._calculate_overall_status(divergences, bool(confirmed_elements or vegetation_observations))
+        summary = self._generate_summary(divergences, data_gaps, declared_area_ha, property_area_ha)
+
         return CarAuditReport(
             property_id=property_.id,
             property_name=property_.name,
             car_number=car_number,
-            generated_at=datetime.now(timezone.utc),
-            overall_status=CarAuditStatus(overall_status),
+            generated_at=now,
+            overall_status=overall,
             total_divergences=len(divergences),
             divergences=divergences,
             summary=summary,
-            methodology=methodology,
-            data_sources=data_sources,
-            disclaimer=(
-                "Este relatório é uma observação de apoio baseada em dados de satélite e bases públicas. "
-                "Não substitui vistoria técnica, laudo topográfico, CAR oficial ou regularização ambiental. "
-                "As divergências apontadas requerem verificação em campo por profissional habilitado."
+            methodology=METHODOLOGY,
+            data_sources=sorted(set(data_sources)),
+            disclaimer=DISCLAIMER,
+        )
+
+    def _check_rl_geometry(
+        self,
+        rl_area_ha: float,
+        rl_geojson: dict[str, Any],
+        property_area_ha: float,
+        declared_pct: float | None,
+        confirmed_elements: list[TerritoryElement],
+        now: datetime,
+    ) -> list[Divergence]:
+        divergences: list[Divergence] = []
+        if property_area_ha <= 0:
+            return divergences
+        observed_rl_pct = round((rl_area_ha / property_area_ha) * 100, 2)
+        if declared_pct is not None and abs(observed_rl_pct - declared_pct) >= 1.0:
+            diff = round(abs(observed_rl_pct - declared_pct), 2)
+            status = self._severity_for_difference(diff)
+            divergences.append(
+                Divergence(
+                    type=DivergenceType.RL_PERCENTAGE,
+                    status=status,
+                    title="Divergência entre percentual declarado e área da RL",
+                    description=(
+                        f"O percentual declarado ({declared_pct:.2f}%) difere da área "
+                        f"geometricamente informada ({observed_rl_pct:.2f}% do perímetro). "
+                        "Conferir limites no SICAR e em campo."
+                    ),
+                    declared_value=declared_pct,
+                    observed_value=observed_rl_pct,
+                    difference_pct=diff,
+                    geometry=rl_geojson,
+                    evidence={
+                        "declared_rl_percentage": declared_pct,
+                        "rl_area_ha": round(rl_area_ha, 4),
+                        "property_area_ha": round(property_area_ha, 4),
+                        "method": "area_utm_4326",
+                        "observed_at": now.isoformat(),
+                    },
+                    confidence=0.85,
+                    data_sources=["Geometria declarada do CAR"],
+                )
             )
-        )
 
-    def _calculate_overall_status(self, divergences: list) -> CarAuditStatus:
-        """Calcula status geral baseado nas divergências."""
-        if not divergences:
-            return CarAuditStatus.COMPLIANT
-        
-        critical = sum(1 for d in divergences if d.status == CarAuditStatus.CRITICAL_DIVERGENCE)
-        major = sum(1 for d in divergences if d.status == CarAuditStatus.MAJOR_DIVERGENCE)
-        minor = sum(1 for d in divergences if d.status == CarAuditStatus.MINOR_DIVERGENCE)
-        
-        if critical > 0:
+        natural_categories = {"forest", "native_vegetation", "vegetation", "legal_reserve", "app", "cerrado"}
+        natural_elements = [
+            e for e in confirmed_elements if e.category.lower() in natural_categories
+        ]
+        if natural_elements:
+            natural_area_ha = 0.0
+            for element in natural_elements:
+                try:
+                    natural_area_ha += area_hectares(mapping(to_shape(element.geometry)))  # type: ignore[arg-type]
+                except Exception:
+                    continue
+            observed_vegetation_pct = round((natural_area_ha / property_area_ha) * 100, 2)
+            if observed_vegetation_pct + 5 < observed_rl_pct:
+                diff = round(observed_rl_pct - observed_vegetation_pct, 2)
+                divergences.append(
+                    Divergence(
+                        type=DivergenceType.RL_LOCATION,
+                        status=self._severity_for_difference(diff),
+                        title="Área de RL declarada maior que vegetação natural inventariada",
+                        description=(
+                            f"A RL declarada corresponde a {observed_rl_pct:.2f}% da propriedade, "
+                            f"enquanto elementos de vegetação natural validados somam "
+                            f"{observed_vegetation_pct:.2f}%. Conferir cobertura real em campo."
+                        ),
+                        declared_value=observed_rl_pct,
+                        observed_value=observed_vegetation_pct,
+                        difference_pct=diff,
+                        geometry=rl_geojson,
+                        evidence={
+                            "confirmed_natural_elements": len(natural_elements),
+                            "natural_area_ha": round(natural_area_ha, 4),
+                            "method": "comparacao_inventario_utm",
+                            "observed_at": now.isoformat(),
+                        },
+                        confidence=0.55,
+                        data_sources=["Inventário validado de vegetação natural"],
+                    )
+                )
+        return divergences
+
+    def _check_app_hydrography(
+        self,
+        app_geom: Any,
+        app_geojson: dict[str, Any],
+        app_area_ha: float,
+        confirmed_elements: list[TerritoryElement],
+        now: datetime,
+    ) -> list[Divergence]:
+        water_categories = {"water", "hydrography", "river", "lake", "spring", "water_body", "water_source"}
+        water_elements = [
+            e for e in confirmed_elements if e.category.lower() in water_categories
+        ]
+        if not water_elements or not app_geom.is_valid:
+            return []
+
+        uncovered: list[str] = []
+        for element in water_elements:
+            try:
+                water_shape = to_shape(element.geometry)  # type: ignore[arg-type]
+                if not app_geom.covers(water_shape.buffer(0)):
+                    uncovered.append(element.name or str(element.id))
+            except Exception:
+                continue
+
+        if uncovered:
+            return [
+                Divergence(
+                    type=DivergenceType.APP_HYDROGRAPHY,
+                    status=CarAuditStatus.MAJOR_DIVERGENCE,
+                    title="APP declarada não cobre elementos hídricos validados",
+                    description=(
+                        f"{len(uncovered)} elemento(s) hídrico(s) validado(s) não estão "
+                        "contidos na geometria de APP declarada. A delimitação legal de "
+                        "APP depende de critérios oficiais e deve ser conferida em campo."
+                    ),
+                    declared_value=round(app_area_ha, 4),
+                    observed_value=len(uncovered),
+                    geometry=app_geojson,
+                    evidence={
+                        "uncovered_water_elements": uncovered[:20],
+                        "method": "comparacao_espacial_app_hidrografia_inventario",
+                        "observed_at": now.isoformat(),
+                    },
+                    confidence=0.6,
+                    data_sources=["Inventário validado de água/hidrografia"],
+                )
+            ]
+        return []
+
+    def _check_vegetation_change(
+        self,
+        property_id: UUID,
+        now: datetime,
+    ) -> tuple[list[Divergence], list[str]]:
+        alerts = self.session.scalars(
+            select(Alert).where(
+                Alert.property_id == property_id,
+                Alert.status == "open",
+                Alert.kind.in_(["ndvi_drop", "low_ndvi", "deforestation", "vegetation_change"]),
+                Alert.created_at >= now - timedelta(days=90),
+            )
+        ).all()
+        divergences: list[Divergence] = []
+        sources: list[str] = []
+        for alert in alerts:
+            sources.append("Alertas de vegetação (NDVI / observação)")
+            divergences.append(
+                Divergence(
+                    type=(
+                        DivergenceType.DEFORESTATION
+                        if alert.kind == "deforestation"
+                        else DivergenceType.VEGETATION_CHANGE
+                    ),
+                    status=(
+                        CarAuditStatus.CRITICAL_DIVERGENCE
+                        if alert.severity == "critical"
+                        else CarAuditStatus.MAJOR_DIVERGENCE
+                    ),
+                    title=alert.title,
+                    description=(
+                        f"{alert.description} Sinal observacional; confirmar em campo e "
+                        "nas bases oficiais antes de concluir sobre supressão de vegetação."
+                    ),
+                    evidence={
+                        "alert_id": str(alert.id),
+                        "alert_kind": alert.kind,
+                        "alert_evidence": alert.evidence,
+                        "observed_at": (alert.observed_at or alert.created_at).isoformat(),
+                        "method": "alerta_regra_observacional",
+                    },
+                    confidence=float(alert.confidence) if alert.confidence is not None else 0.6,
+                    data_sources=["Alertas de observação da plataforma"],
+                )
+            )
+
+        recent = self.session.scalars(
+            select(Indicator).where(
+                Indicator.property_id == property_id,
+                Indicator.code == "NDVI",
+                Indicator.computed_at >= now - timedelta(days=30),
+            )
+        ).all()
+        previous = self.session.scalars(
+            select(Indicator).where(
+                Indicator.property_id == property_id,
+                Indicator.code == "NDVI",
+                Indicator.computed_at >= now - timedelta(days=90),
+                Indicator.computed_at < now - timedelta(days=30),
+            )
+        ).all()
+        if recent and previous:
+            recent_mean = sum(float(r.value) for r in recent) / len(recent)
+            previous_mean = sum(float(p.value) for p in previous) / len(previous)
+            if previous_mean > 0:
+                drop = (previous_mean - recent_mean) / previous_mean
+                if drop >= 0.15:
+                    sources.append("Série de NDVI observado")
+                    divergences.append(
+                        Divergence(
+                            type=DivergenceType.VEGETATION_CHANGE,
+                            status=self._severity_for_difference(drop * 100),
+                            title="Queda observacional de NDVI entre janelas de 30 dias",
+                            description=(
+                                f"NDVI médio caiu {drop:.1%} (de {previous_mean:.3f} para "
+                                f"{recent_mean:.3f}). Pode refletir sazonalidade, manejo ou "
+                                "estresse; verificar em campo."
+                            ),
+                            declared_value=round(previous_mean, 4),
+                            observed_value=round(recent_mean, 4),
+                            difference_pct=round(drop * 100, 2),
+                            evidence={
+                                "recent_samples": len(recent),
+                                "previous_samples": len(previous),
+                                "method": "media_ndvi_janelas_30d",
+                                "observed_at": now.isoformat(),
+                            },
+                            confidence=0.45,
+                            data_sources=["Indicadores NDVI da plataforma"],
+                        )
+                    )
+        return divergences, sources
+
+    @staticmethod
+    def _severity_for_difference(difference_pct: float) -> CarAuditStatus:
+        if difference_pct > 20:
             return CarAuditStatus.CRITICAL_DIVERGENCE
-        elif major > 0:
+        if difference_pct >= 5:
             return CarAuditStatus.MAJOR_DIVERGENCE
-        elif minor > 0:
-            return CarAuditStatus.MINOR_DIVERGENCE
-        return CarAuditStatus.COMPLIANT
+        return CarAuditStatus.MINOR_DIVERGENCE
 
-    def _generate_summary(self, divergences: list[Divergence]) -> dict[str, Any]:
-        """Gera sumário das divergências por tipo e severidade."""
-        summary: dict[str, Any] = {
-            "by_type": {},
-            "by_severity": {
-                "critical_divergence": 0,
-                "major_divergence": 0,
-                "minor_divergence": 0,
-                "compliant": 0,
-            },
-            "total_area_affected_ha": 0.0,
+    @staticmethod
+    def _calculate_overall_status(
+        divergences: list[Divergence], has_observations: bool
+    ) -> CarAuditStatus:
+        if not divergences:
+            return CarAuditStatus.COMPLIANT if has_observations else CarAuditStatus.NO_DATA
+        statuses = {d.status for d in divergences}
+        for status in (
+            CarAuditStatus.CRITICAL_DIVERGENCE,
+            CarAuditStatus.MAJOR_DIVERGENCE,
+            CarAuditStatus.MINOR_DIVERGENCE,
+        ):
+            if status in statuses:
+                return status
+        return CarAuditStatus.NO_DATA
+
+    @staticmethod
+    def _generate_summary(
+        divergences: list[Divergence],
+        data_gaps: list[str],
+        declared_area_ha: float,
+        property_area_ha: float,
+    ) -> dict[str, Any]:
+        by_type: dict[str, int] = {}
+        by_severity = {
+            "critical_divergence": 0,
+            "major_divergence": 0,
+            "minor_divergence": 0,
+            "compliant": 0,
         }
-        
+        total_area_affected_ha = 0.0
         for d in divergences:
-            # Por tipo
-            t = d.type.value
-            summary["by_type"][t] = summary["by_type"].get(t, 0) + 1
-            
-            # Por severidade
-            s = d.status.value
-            summary["by_severity"][s] = summary["by_severity"].get(s, 0) + 1
-            
-            # Área afetada (se houver geometria)
-            if d.geometry:
-                # TODO: calcular área da geometria
-                pass
-        
-        return summary
-
-    def _generate_methodology(self) -> str:
-        return (
-            "A auditoria compara as geometrias declaradas no CAR (APP, RL, uso) com "
-            "dados de satélite e bases oficiais:\n"
-            "1. APP vs Hidrografia IBGE: buffer de 30m/50m/100m/200m/500m conforme Art. 4º CF\n"
-            "2. RL: % da área total (20% geral, 35% Cerrado, 80% Amazônia) + localização\n"
-            "3. Desmatamento: PRODES (anual, > 6.25ha) + DETER (alertas diários, > 3ha)\n"
-            "4. Mudança de vegetação: MapBiomas Coleção 8 + Sentinel-2 NDVI/NDWI\n"
-            "5. Classificação: MapBiomas Coleção 8 + Random Forest (Sentinel-2)\n\n"
-            "Limitações: resolução espacial (10m Sentinel-2, 30m MapBiomas), "
-            "cobertura de nuvens, sazonalidade, data de aquisição. "
-            "Resultados são indicativos e requerem validação em campo."
-        )
-
-    def _fetch_satellite_data(self, property_id: UUID, geometry: dict) -> None:
-        """Busca e cacheia dados de satélite para a propriedade.
-        
-        Em produção, faria download das bandas Sentinel-2, calcularia NDVI/NDWI,
-        e armazenaria em cache (Redis/arquivo) para uso nas verificações.
-        """
-        # TODO: Implementar download real das bandas Sentinel-2
-        # Por enquanto apenas placeholder
-        pass
-
-    # Métodos de verificação específicos (implementações simplificadas)
-    def _check_app_vs_hydrography(self, car_app_geometry: dict, property_id: UUID) -> list:
-        # TODO: Implementar com PostGIS - buffer nas hidrografias IBGE
-        return []
-
-    def _check_legal_reserve(self, car_rl_geometry: dict, declared_pct: float, property_id: UUID) -> list:
-        # TODO: Calcular % real da RL via PostGIS
-        return []
-
-    def _check_deforestation(self, property_id: UUID, geometry: dict) -> list:
-        # TODO: Consultar PRODES/DETER via PostGIS
-        return []
-
-    def _check_vegetation_change(self, property_id: UUID, geometry: dict) -> list:
-        # TODO: Comparar MapBiomas anos consecutivos + NDVI Sentinel
-        return []
-
-    def _check_app_missing(self, car_geometry: dict, property_id: UUID) -> list:
-        return []
-
-    def _check_rl_missing(self, car_geometry: dict, property_id: UUID) -> list:
-        return []
+            by_type[d.type.value] = by_type.get(d.type.value, 0) + 1
+            by_severity[d.status.value] = by_severity.get(d.status.value, 0) + 1
+            if d.evidence.get("rl_area_ha") is not None:
+                total_area_affected_ha += float(d.evidence["rl_area_ha"])
+            elif d.evidence.get("app_area_ha") is not None:
+                total_area_affected_ha += float(d.evidence["app_area_ha"])
+        return {
+            "by_type": by_type,
+            "by_severity": by_severity,
+            "total_area_affected_ha": round(total_area_affected_ha, 4),
+            "declared_area_ha": round(declared_area_ha, 4),
+            "property_area_ha": round(property_area_ha, 4),
+            "data_gaps": data_gaps,
+            "simulated": False,
+            "validation_status": "pending",
+        }
 
 
-def get_car_audit_service(session: Session, settings: Settings) -> CarAuditService:
-    return CarAuditService(session, Settings())
+def get_car_audit_service(session: Session, settings: Settings | None = None) -> CarAuditService:
+    return CarAuditService(session, settings)

@@ -1,13 +1,10 @@
-"""Endpoint de auditoria automática de CAR (Cadastro Ambiental Rural).
+"""Endpoint de auditoria observacional do CAR (AGD-074)."""
 
-Compara declarações do CAR com dados de satélite (MapBiomas, PRODES/DETER, Sentinel-2).
-Indicadores de observação: nunca afirmam diagnóstico, laudo ou regularização.
-"""
 from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from agrodigital.config import get_settings
@@ -19,65 +16,23 @@ from agrodigital.schemas import (
     CarAuditReport,
     CarAuditRequest,
 )
-from agrodigital.services.car_audit import get_car_audit_service
+from agrodigital.services.car_audit import DISCLAIMER, METHODOLOGY, get_car_audit_service
 
 router = APIRouter(prefix="/properties/{property_id}/car-audit", tags=["car-audit"])
 
 
-@router.post(
-    "",
-    response_model=CarAuditReport,
-    status_code=status.HTTP_202_ACCEPTED,
-)
-async def run_car_audit(
-    property_id: UUID,
-    payload: CarAuditRequest,
-    session: Session = Depends(get_db),
-    current_user = Depends(get_current_user),
-    settings = Depends(get_settings),
-) -> CarAuditReport:
-    """Executa auditoria completa do CAR para uma propriedade.
-
-    Compara geometrias declaradas no CAR (APP, RL, uso) com:
-    - Hidrografia IBGE (buffers APP)
-    - Módulo fiscal / % RL
-    - PRODES/DETER (desmatamento)
-    - MapBiomas (mudança de cobertura)
-    - Sentinel-2 NDVI/NDWI (vegetação/água)
-
-    Retorna laudo com divergências, mapas e recomendações.
-    """
-    
-    get_owned_property(property_id, session, current_user)
-    
-    audit_service = get_car_audit_service(session, settings)
-    
-    # Executa auditoria (síncrono por enquanto)
-    report = audit_service.audit_property(
-        property_id=property_id,
-        car_geometry=payload.car_geometry,
-        car_app_geometry=payload.car_app_geometry,
-        car_rl_geometry=payload.car_rl_geometry,
-        declared_rl_percentage=payload.declared_rl_percentage,
-        car_number=payload.car_number,
-    )
-    
-    # Converte dataclass do service para modelo Pydantic do schema
+def _serialize_report(report) -> CarAuditReport:
     return CarAuditReport(
         property_id=report.property_id,
         property_name=report.property_name,
         car_number=report.car_number,
         generated_at=report.generated_at,
-        overall_status=(
-            report.overall_status.value
-            if hasattr(report.overall_status, 'value')
-            else report.overall_status
-        ),
+        overall_status=report.overall_status.value,
         total_divergences=report.total_divergences,
         divergences=[
             CarAuditDivergence(
-                type=d.type.value if hasattr(d.type, 'value') else d.type,
-                status=d.status.value if hasattr(d.status, 'value') else d.status,
+                type=d.type.value,
+                status=d.status.value,
                 title=d.title,
                 description=d.description,
                 declared_value=d.declared_value,
@@ -98,24 +53,56 @@ async def run_car_audit(
     )
 
 
+def _run_audit(property_id: UUID, payload: CarAuditRequest, session, settings) -> CarAuditReport:
+    try:
+        report = get_car_audit_service(session, settings).audit_property(
+            property_id=property_id,
+            car_geometry=payload.car_geometry,
+            car_app_geometry=payload.car_app_geometry,
+            car_rl_geometry=payload.car_rl_geometry,
+            declared_rl_percentage=payload.declared_rl_percentage,
+            car_number=payload.car_number,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(exc),
+        ) from exc
+    return _serialize_report(report)
+
+
+@router.post(
+    "",
+    response_model=CarAuditReport,
+    status_code=status.HTTP_200_OK,
+)
+async def run_car_audit(
+    property_id: UUID,
+    payload: CarAuditRequest,
+    session: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+    settings=Depends(get_settings),
+) -> CarAuditReport:
+    """Executa auditoria observacional do CAR usando dados declarados e sinais da plataforma."""
+    get_owned_property(property_id, session, current_user)
+    return _run_audit(property_id, payload, session, settings)
+
+
 @router.get(
     "/report",
+    response_model=CarAuditReport,
     status_code=status.HTTP_200_OK,
 )
 async def get_car_audit_report(
     property_id: UUID,
+    car_number: str | None = Query(default=None),
     session: Session = Depends(get_db),
-    current_user = Depends(get_current_user),
-) -> dict:
-    """Retorna último relatório de auditoria CAR da propriedade."""
+    current_user=Depends(get_current_user),
+    settings=Depends(get_settings),
+) -> CarAuditReport:
+    """Recalcula o relatório observacional com os dados mais recentes da propriedade."""
     get_owned_property(property_id, session, current_user)
-    
-    # TODO: Buscar relatório salvo no banco
-    # Por enquanto retorna vazio
-    return {
-        "message": "Nenhum relatório de auditoria encontrado. Execute POST /car-audit para gerar.",
-        "property_id": str(property_id),
-    }
+    return _run_audit(property_id, CarAuditRequest(car_number=car_number), session, settings)
 
 
 @router.get(
@@ -129,15 +116,24 @@ async def list_divergences(
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
     session: Session = Depends(get_db),
-    current_user = Depends(get_current_user),
+    current_user=Depends(get_current_user),
+    settings=Depends(get_settings),
 ) -> dict:
-    """Lista divergências do CAR com filtros."""
-    # TODO: Implementar busca no banco
+    """Lista divergências do relatório observacional atual com filtros."""
+    get_owned_property(property_id, session, current_user)
+    report = _run_audit(property_id, CarAuditRequest(), session, settings)
+    items = [
+        d.model_dump(mode="json")
+        for d in report.divergences
+        if (not status_filter or d.status == status_filter)
+        and (not type_filter or d.type == type_filter)
+    ]
     return {
-        "divergences": [],
-        "total": 0,
+        "divergences": items[offset : offset + limit],
+        "total": len(items),
         "limit": limit,
         "offset": offset,
+        "generated_at": report.generated_at.isoformat(),
     }
 
 
@@ -146,37 +142,24 @@ async def list_divergences(
     status_code=status.HTTP_200_OK,
 )
 async def get_methodology() -> dict:
-    """Retorna metodologia da auditoria CAR."""
+    """Retorna metodologia, fontes efetivamente usadas e limitações."""
     return {
-        "methodology": (
-            "A auditoria compara as geometrias declaradas no CAR (APP, RL, uso) com "
-            "dados de satélite e bases oficiais:\n"
-            "1. APP vs Hidrografia IBGE: buffer de 30m/50m/100m/200m/500m conforme Art. 4º CF\n"
-            "2. RL: % da área total (20% geral, 35% Cerrado, 80% Amazônia) + localização\n"
-            "3. Desmatamento: PRODES (anual, > 6.25ha) + DETER (alertas diários, > 3ha)\n"
-            "4. Mudança de vegetação: MapBiomas Coleção 8 + Sentinel-2 NDVI/NDWI\n"
-            "4. Classificação: MapBiomas Coleção 8 + Random Forest (Sentinel-2)\n\n"
-            "Limitações: resolução espacial (10m Sentinel-2, 30m MapBiomas), "
-            "cobertura de nuvens, sazonalidade, data de aquisição. "
-            "Resultados são indicativos e requerem validação em campo."
-        ),
-        "data_sources": [
-            "SICAR (CAR declaratório)",
-            "PRODES/DETER (INPE) - desmatamento",
-            "MapBiomas Coleção 8 - cobertura e uso",
-            "IBGE - malha municipal e hidrografia",
-            "Sentinel-2 (Planetary Computer) - NDVI/NDWI",
-            "NASA POWER - dados meteorológicos",
+        "methodology": METHODOLOGY,
+        "sources_used_on_demand": [
+            "Geometria da propriedade e geometrias declaradas (APP/RL)",
+            "Elementos validados do inventário",
+            "Indicadores NDVI e alertas de vegetação",
+        ],
+        "sources_not_integrated": [
+            "SICAR (consulta direta ao CAR oficial)",
+            "PRODES/DETER (INPE)",
+            "MapBiomas Coleção 8",
+            "Hidrografia IBGE (buffers de APP)",
         ],
         "limitations": [
-            "Resolução espacial (10m Sentinel-2, 30m MapBiomas)",
-            "Cobertura de nuvens",
-            "Sazonalidade",
-            "Data de aquisição das imagens",
+            "Resolução espacial e cobertura de nuvens das imagens",
+            "Sazonalidade e data de aquisição",
+            "Ausência de vistoria em campo e de consulta às bases oficiais",
         ],
-        "disclaimer": (
-            "Este relatório é uma observação de apoio baseada em dados de satélite e bases públicas. "
-            "Não substitui vistoria técnica, laudo topográfico, CAR oficial ou regularização ambiental. "
-            "As divergências apontadas requerem verificação em campo por profissional habilitado."
-        )
+        "disclaimer": DISCLAIMER,
     }

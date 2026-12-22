@@ -515,6 +515,8 @@ class SentinelIngestResponse(BaseModel):
     cloud_cover: float
     band_paths: dict[str, str]
     message: str
+    clipped: bool = False
+    errors: dict[str, str] = {}
 
 
 class SentinelSceneRead(BaseModel):
@@ -643,3 +645,79 @@ class CropPredictionListResponse(BaseModel):
     predictions: list[dict[str, Any]]
     model_version: str
     generated_at: datetime
+
+
+# --- Credit Risk (AGD-076) ---
+class CreditRiskFactor(BaseModel):
+    category: str
+    code: str
+    severity: str
+    title: str
+    description: str
+    weight: float
+    origin: str
+    observed_at: datetime | None = None
+    method: str
+    confidence: float
+    validation_status: str = "pending"
+
+
+class CreditRiskReport(BaseModel):
+    property_id: UUID
+    property_name: str
+    generated_at: datetime
+    score: float
+    level: str
+    confidence: float
+    simulated: bool
+    climate_score: float
+    legal_score: float
+    factors: list[CreditRiskFactor]
+    data_sources: list[str]
+    data_gaps: list[str]
+    methodology: str
+    disclaimer: str
+
+
+# --- RAG (AGD-077) ---
+class RagQueryRequest(BaseModel):
+    query: str = Field(..., min_length=3, max_length=1000)
+    property_id: UUID | None = None
+    top_k: int = Field(default=4, ge=1, le=10)
+    category: str | None = None
+
+
+class RagCitation(BaseModel):
+    document_id: str
+    title: str
+    source: str
+    section: str
+    url: str | None = None
+    observed_at: datetime | None = None
+    excerpt: str
+    score: float
+
+
+class RagQueryResponse(BaseModel):
+    query: str
+    answer: str
+    citations: list[RagCitation]
+    context: dict[str, Any] = {}
+    confidence: float
+    generated_at: datetime
+    method: str
+    validation_status: str = "pending"
+    disclaimer: str
+
+
+class RagDocumentRead(BaseModel):
+    id: str
+    title: str
+    source: str
+    section: str
+    category: str
+    url: str | None = None
+    observed_at: datetime | None = None
+    license: str
+    keywords: list[str] = []
+    simulated: bool = False

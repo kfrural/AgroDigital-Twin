@@ -7,7 +7,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from agrodigital.config import get_settings
@@ -19,7 +19,6 @@ from agrodigital.schemas import (
     SentinelIngestResponse,
     SentinelSceneList,
     SentinelSceneRead,
-    SentinelSearchRequest,
 )
 from agrodigital.services.stac_client import get_sentinel_processor
 
@@ -72,27 +71,38 @@ async def ingest_sentinel_scene(
             end_date=payload.end_date,
         )
 
-        # TODO: Processar índices (NDVI, NDWI) e salvar como indicadores
-        # Por enquanto retorna resultado do download
+        if not result["band_paths"]:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=f"Nenhuma banda Sentinel-2 pôde ser baixada: {result.get('errors', {})}",
+            )
 
         return SentinelIngestResponse(
             scene_id=result["scene_id"],
             datetime=result["datetime"],
             cloud_cover=result["cloud_cover"],
             band_paths=result["band_paths"],
-            message="Cena Sentinel-2 ingerida com sucesso. Processamento de índices em background.",
+            clipped=bool(result.get("clipped", False)),
+            errors=result.get("errors", {}),
+            message=(
+                "Bandas Sentinel-2 baixadas em cache local sem recorte raster. "
+                "O cálculo de NDVI/NDWI a partir destas bandas depende do pipeline "
+                "com leitura raster (rasterio) e não foi executado automaticamente."
+            ),
         )
 
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=str(e),
-        ) from None
+        ) from e
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Erro ao ingerir cena Sentinel-2: {str(e)}",
-        ) from None
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Erro ao ingerir cena Sentinel-2: {e!s}",
+        ) from e
 
 
 @router.get(
@@ -102,13 +112,21 @@ async def ingest_sentinel_scene(
 )
 async def search_sentinel_scenes(
     property_id: UUID,
-    payload: SentinelSearchRequest = Depends(),
+    start_date: datetime = Query(...),
+    end_date: datetime = Query(...),
+    max_cloud_cover: float = Query(default=20.0, ge=0, le=100),
+    limit: int = Query(default=10, ge=1, le=50),
     session: Session = Depends(get_db),
-    current_user = Depends(get_current_user),
-    settings = Depends(get_settings),
+    current_user=Depends(get_current_user),
+    settings=Depends(get_settings),
 ) -> SentinelSceneList:
     """Busca cenas Sentinel-2 disponíveis para a propriedade (sem download)."""
     property_ = get_owned_property(property_id, session, current_user)
+    if end_date < start_date:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="end_date deve ser posterior a start_date",
+        )
 
     from geoalchemy2.shape import to_shape
     geom = to_shape(property_.geometry)  # type: ignore[arg-type]
@@ -117,13 +135,16 @@ async def search_sentinel_scenes(
     from agrodigital.services.stac_client import get_stac_client
     stac_client = get_stac_client(settings)
 
-    scenes = await stac_client.search_sentinel2(
-        geometry=geometry,
-        start_date=payload.start_date,
-        end_date=payload.end_date,
-        max_cloud_cover=payload.max_cloud_cover or 20.0,
-        limit=payload.limit,
-    )
+    try:
+        scenes = await stac_client.search_sentinel2(
+            geometry=geometry,
+            start_date=start_date,
+            end_date=end_date,
+            max_cloud_cover=max_cloud_cover,
+            limit=limit,
+        )
+    except RuntimeError as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
 
     scenes_read = [
         SentinelSceneRead(
