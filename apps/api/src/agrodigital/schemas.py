@@ -611,3 +611,35 @@ class CarAuditReport(BaseModel):
     methodology: str
     data_sources: list[str]
     disclaimer: str
+
+
+# --- Crop Prediction ---
+class CropPredictionFeatureImportance(BaseModel):
+    feature: str
+    importance: float
+
+
+class CropPredictionRiskFactor(BaseModel):
+    factor: str
+    severity: str
+    description: str
+
+
+class CropPredictionResult(BaseModel):
+    element_id: UUID
+    predicted_yield_kg_ha: float
+    yield_confidence_interval: tuple[float, float]
+    yield_percentile_5: float
+    yield_percentile_95: float
+    probability_below_average: float
+    feature_importance: dict[str, float]
+    risk_factors: list[dict[str, Any]]
+    model_version: str
+    predicted_at: datetime
+    explanation: str
+
+
+class CropPredictionListResponse(BaseModel):
+    predictions: list[dict[str, Any]]
+    model_version: str
+    generated_at: datetime

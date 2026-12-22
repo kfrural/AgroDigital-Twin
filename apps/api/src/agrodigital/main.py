@@ -6,6 +6,7 @@ from agrodigital.routers import (
     alerts,
     auth,
     climate,
+    crop_prediction,
     elements,
     export_geojson,
     health,
@@ -38,6 +39,7 @@ app.include_router(export_geojson.router, prefix=settings.api_v1_prefix)
 app.include_router(elements.router, prefix=settings.api_v1_prefix)
 app.include_router(indicators.router, prefix=settings.api_v1_prefix)
 app.include_router(climate.router, prefix=settings.api_v1_prefix)
+app.include_router(crop_prediction.router, prefix=settings.api_v1_prefix)
 app.include_router(land_cover.router, prefix=settings.api_v1_prefix)
 app.include_router(ndvi.router, prefix=settings.api_v1_prefix)
 app.include_router(sentinel.router, prefix=settings.api_v1_prefix)
