@@ -48,6 +48,11 @@ export default function RecommendationsPage() {
       </section>
       <SpectralIndices indices={spectralIndices} />
       <RecommendationList alerts={alerts} indicators={indicators} />
+      <section className="card stack">
+        <Link to={`/propriedades/${id}/observacao`} className="button">
+          Ver observação por satélite
+        </Link>
+      </section>
     </div>
   );
 }

@@ -14,6 +14,7 @@ import PropertyDetailPage from "@/pages/PropertyDetailPage";
 import PropertyWorkspacePage from "@/pages/PropertyWorkspacePage";
 import RegisterPage from "@/pages/RegisterPage";
 import RecommendationsPage from "@/pages/RecommendationsPage";
+import SpectralObservationPage from "@/pages/SpectralObservationPage";
 import SystemPage from "@/pages/SystemPage";
 
 export default function App() {
@@ -31,6 +32,7 @@ export default function App() {
       <Route path="/propriedades/:id/detalhe" element={<RequireAuth><PropertyDetailPage /></RequireAuth>} />
       <Route path="/propriedades/:id/elementos/:categoria" element={<RequireAuth><ElementCategoryPage /></RequireAuth>} />
       <Route path="/propriedades/:id/recomendacoes" element={<RequireAuth><RecommendationsPage /></RequireAuth>} />
+      <Route path="/propriedades/:id/observacao" element={<RequireAuth><SpectralObservationPage /></RequireAuth>} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
