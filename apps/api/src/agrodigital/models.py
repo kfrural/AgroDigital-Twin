@@ -312,7 +312,9 @@ class Indicator(AuditMixin, Base):
     property: Mapped[Property] = relationship(back_populates="indicators")
     element: Mapped[TerritoryElement | None] = relationship(back_populates="indicators")
     source: Mapped[DataSource | None] = relationship(back_populates="indicators")
-    municipality: Mapped[Municipality | None] = relationship(back_populates="indicators")
+    municipality: Mapped[Municipality | None] = relationship(
+        back_populates="indicators"
+    )
 
 
 class Alert(AuditMixin, Base):

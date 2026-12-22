@@ -1,16 +1,13 @@
 from __future__ import annotations
 
-import sqlalchemy as sa
 from collections.abc import Mapping, Sequence
-from datetime import datetime, timezone
-from decimal import Decimal
 from typing import Any
-from uuid import UUID
 
-from geoalchemy2.functions import ST_AsText, ST_Contains, ST_Intersects, ST_Transform
+import sqlalchemy as sa
+from geoalchemy2.functions import ST_Contains, ST_Intersects
+from shapely.geometry import shape
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
-from shapely.geometry import mapping, shape
 
 from agrodigital.models import FiscalModule, Municipality
 
