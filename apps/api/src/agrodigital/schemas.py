@@ -500,3 +500,37 @@ class NdviTimeSeriesRequest(BaseModel):
     end_date: datetime
     interpolation: bool = True  # interpolar valores nulos
     max_cloud_cover: float | None = 20.0  # % máximo de nuvem aceitável
+
+
+# --- Sentinel-2 Ingestion ---
+class SentinelIngestRequest(BaseModel):
+    start_date: datetime
+    end_date: datetime
+    max_cloud_cover: float | None = 20.0
+
+
+class SentinelIngestResponse(BaseModel):
+    scene_id: str
+    datetime: str
+    cloud_cover: float
+    band_paths: dict[str, str]
+    message: str
+
+
+class SentinelSceneRead(BaseModel):
+    id: str
+    datetime: str
+    cloud_cover: float
+    geometry: dict[str, Any]
+    available_bands: list[str]
+
+
+class SentinelSceneList(RootModel[list[SentinelSceneRead]]):
+    pass
+
+
+class SentinelSearchRequest(BaseModel):
+    start_date: datetime
+    end_date: datetime
+    max_cloud_cover: float | None = 20.0
+    limit: int = 10

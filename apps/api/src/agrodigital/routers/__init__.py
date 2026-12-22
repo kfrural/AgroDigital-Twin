@@ -10,6 +10,7 @@ from agrodigital.routers import (
     processing,
     properties,
     prospects,
+    sentinel,
     spectral,
     terrain,
 )
@@ -26,6 +27,7 @@ __all__ = [
     "processing",
     "properties",
     "prospects",
+    "sentinel",
     "spectral",
     "terrain",
 ]
