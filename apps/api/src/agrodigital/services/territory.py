@@ -119,9 +119,12 @@ def identify_municipality_by_geometry_db(
     if row is None:
         return None
     municipality, overlap_area = row
-    confidence = (
-        float(overlap_area) / float(target_area) if target_area else None
-    )
+    confidence = None
+    if overlap_area is not None:
+        try:
+            confidence = float(overlap_area) / float(target_area)
+        except (TypeError, ValueError):
+            confidence = None
     return _municipality_result(municipality, "largest_intersection", confidence)
 
 
