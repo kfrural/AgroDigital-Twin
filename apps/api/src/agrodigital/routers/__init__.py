@@ -6,6 +6,8 @@ from agrodigital.routers import (
     indicators,
     properties,
     prospects,
+    spectral,
+    terrain,
 )
 
 __all__ = [
@@ -16,4 +18,6 @@ __all__ = [
     "indicators",
     "properties",
     "prospects",
+    "spectral",
+    "terrain",
 ]

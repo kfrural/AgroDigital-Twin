@@ -274,6 +274,32 @@ class ElementValidationCreate(BaseModel):
         return validate_geometry_payload(value)
 
 
+class SpectralBandInput(BaseModel):
+    name: str = Field(min_length=1, max_length=10)
+    values: list[float] = Field(min_length=1)
+
+
+class SpectralIndicesInput(BaseModel):
+    red: SpectralBandInput
+    nir: SpectralBandInput
+    green: SpectralBandInput | None = None
+    cloud_mask: list[bool] | None = None
+
+
+class SpectralIndexOutput(BaseModel):
+    code: str
+    value: float | None
+    unit: str = "ratio"
+    method: str
+    pixel_count: int
+    valid_pixel_count: int
+
+
+class SpectralIndicesOutput(BaseModel):
+    indices: list[SpectralIndexOutput]
+    computed_at: datetime
+
+
 class TerritoryElementList(RootModel[list[TerritoryElementRead]]):
     pass
 
