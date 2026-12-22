@@ -49,6 +49,7 @@ export default function ElementCategoryPage() {
   const [editing, setEditing] = useState<TerritoryElement | null>(null);
   const [name, setName] = useState("");
   const [geometry, setGeometry] = useState<GeoJsonGeometry | null>(null);
+  const [attributes, setAttributes] = useState<Record<string, unknown>>({});
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [splitSourceId, setSplitSourceId] = useState<string>("property");
@@ -88,6 +89,7 @@ export default function ElementCategoryPage() {
     setEditing(null);
     setName("");
     setGeometry(null);
+    setAttributes({});
     setFormError(null);
     setSuccessMessage(null);
     setSelectedAreaId(null);
@@ -97,6 +99,7 @@ export default function ElementCategoryPage() {
     setEditing(element);
     setName(element.name ?? "");
     setGeometry(element.geometry);
+    setAttributes(element.attributes ?? {});
     setFormError(null);
   };
 
@@ -150,7 +153,9 @@ export default function ElementCategoryPage() {
       return;
     }
     setSuccessMessage(null);
-    const attributes = category.slug === "water-point" ? { kind: waterKind } : {};
+    const mergedAttributes = category.slug === "water-point"
+      ? { ...values.attributes, kind: waterKind }
+      : values.attributes;
     const defaultName = category.slug === "water-point"
       ? (waterKind === "acude" ? "Açude" : waterKind.charAt(0).toUpperCase() + waterKind.slice(1))
       : category.slug === "pasture-fence"
@@ -163,7 +168,7 @@ export default function ElementCategoryPage() {
           category: category.slug,
           name: trimmedName || defaultName,
           geometry: values.geometry,
-          attributes,
+          attributes: mergedAttributes,
           source_id: null,
           detection_method: "manual"
         }
@@ -512,8 +517,10 @@ export default function ElementCategoryPage() {
         ) : null}
         {(category.slug !== "paddock" || paddockMode === "area") ? (
           <ElementForm
+            category={category.slug}
             name={name}
             geometry={geometry}
+            attributes={attributes}
             selectionMode={
               category.slug === "water-point"
                 ? WATER_KIND_MODE[waterKind] ?? "point"
@@ -528,6 +535,7 @@ export default function ElementCategoryPage() {
             submitLabel={editing ? "Salvar alterações" : category.slug === "pasture-fence" ? "Salvar cerca" : category.slug === "paddock" ? "Salvar piquete" : "Salvar elemento"}
             busy={busy}
             onNameChange={setName}
+            onAttributesChange={setAttributes}
             onSubmit={handleSubmit}
             onCancel={editing ? resetForm : undefined}
           />
