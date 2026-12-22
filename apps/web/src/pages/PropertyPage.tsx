@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import MapCanvas, { type MapOverlay } from "@/components/MapCanvas";
 import PropertyForm, { type PropertyFormValues } from "@/components/PropertyForm";
+import SpectralIndices from "@/components/SpectralIndices";
 import { useAuth } from "@/hooks/useAuth";
 import { useElements } from "@/hooks/useElements";
 import { useQueryClient } from "@tanstack/react-query";
@@ -11,6 +12,7 @@ import {
   useUpdateProperty,
   useUpdatePropertyGeometry
 } from "@/hooks/useProperty";
+import { useSpectralIndices } from "@/hooks/useSpectralIndices";
 import SuggestionReview from "@/components/SuggestionReview";
 import { ApiError } from "@/lib/api";
 import { downloadPropertyGeojson } from "@/lib/downloadGeojson";
@@ -46,6 +48,7 @@ export default function PropertyPage({ overlays, selectedElementId, onSelectedEl
   const { isAuthenticated } = useAuth();
   const { data: property, isLoading, error } = useProperty(id);
   const elementsQuery = useElements(id);
+  const spectralQuery = useSpectralIndices(id);
   const updateProperty = useUpdateProperty();
   const updateGeometry = useUpdatePropertyGeometry();
   const deleteProperty = useDeleteProperty();
@@ -210,6 +213,7 @@ export default function PropertyPage({ overlays, selectedElementId, onSelectedEl
             </div>
           </dl>
         </section>
+        <SpectralIndices indices={spectralQuery.spectralIndices} />
 
         <section className="card stack" aria-labelledby="areas-title">
           <h3 id="areas-title">Controle por área</h3>

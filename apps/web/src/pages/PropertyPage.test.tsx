@@ -167,6 +167,9 @@ function createFetchMock(options: { secondGetName?: string; property?: Property 
         geometry: payload.geometry
       });
     }
+    if ((!init?.method || init.method === "GET") && url.includes("/spectral-indices")) {
+      return jsonResponse([]);
+    }
     if ((!init?.method || init.method === "GET") && url.includes("/properties/p1/elements")) {
       return jsonResponse([]);
     }
