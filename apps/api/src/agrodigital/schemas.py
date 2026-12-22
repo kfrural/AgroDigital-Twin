@@ -534,3 +534,80 @@ class SentinelSearchRequest(BaseModel):
     end_date: datetime
     max_cloud_cover: float | None = 20.0
     limit: int = 10
+
+
+# --- Land Cover Classification ---
+class LandCoverClassRead(BaseModel):
+    code: int
+    name: str
+    color: str
+    description: str
+
+
+class LandCoverClassList(RootModel[list[LandCoverClassRead]]):
+    pass
+
+
+class LandCoverClassifyRequest(BaseModel):
+    property_id: UUID
+    element_id: UUID | None = None
+    start_date: datetime
+    end_date: datetime
+    max_cloud_cover: float | None = 20.0
+
+
+class LandCoverClassifyResponse(BaseModel):
+    classification_map: list[list[int]]
+    class_areas: dict[int, dict[str, Any]]
+    total_pixels: int
+    metadata: dict[str, Any]
+
+
+class LandCoverTrainRequest(BaseModel):
+    X_train: list[list[float]]
+    y_train: list[int]
+    X_val: list[list[float]] | None = None
+    y_val: list[int] | None = None
+
+
+class LandCoverTrainResponse(BaseModel):
+    accuracy: float | None = None
+    classification_report: dict[str, Any] | None = None
+
+
+# --- CAR Audit ---
+class CarAuditRequest(BaseModel):
+    car_geometry: dict[str, Any] | None = None
+    car_app_geometry: dict[str, Any] | None = None
+    car_rl_geometry: dict[str, Any] | None = None
+    declared_rl_percentage: float | None = None
+    car_number: str | None = None
+
+
+class CarAuditDivergence(BaseModel):
+    type: str
+    status: str
+    title: str
+    description: str
+    declared_value: float | str | None = None
+    observed_value: float | str | None = None
+    difference_pct: float | None = None
+    geometry: dict[str, Any] | None = None
+    evidence: dict[str, Any] = {}
+    confidence: float
+    detected_at: datetime
+    data_sources: list[str] = []
+
+
+class CarAuditReport(BaseModel):
+    property_id: UUID
+    property_name: str
+    car_number: str | None = None
+    generated_at: datetime
+    overall_status: str
+    total_divergences: int
+    divergences: list[CarAuditDivergence]
+    summary: dict[str, Any]
+    methodology: str
+    data_sources: list[str]
+    disclaimer: str

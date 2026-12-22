@@ -11,6 +11,7 @@ from agrodigital.routers import (
     health,
     indicators,
     internal,
+    land_cover,
     ndvi,
     processing,
     properties,
@@ -37,6 +38,7 @@ app.include_router(export_geojson.router, prefix=settings.api_v1_prefix)
 app.include_router(elements.router, prefix=settings.api_v1_prefix)
 app.include_router(indicators.router, prefix=settings.api_v1_prefix)
 app.include_router(climate.router, prefix=settings.api_v1_prefix)
+app.include_router(land_cover.router, prefix=settings.api_v1_prefix)
 app.include_router(ndvi.router, prefix=settings.api_v1_prefix)
 app.include_router(sentinel.router, prefix=settings.api_v1_prefix)
 app.include_router(spectral.router, prefix=settings.api_v1_prefix)
