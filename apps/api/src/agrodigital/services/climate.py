@@ -187,6 +187,68 @@ class ClimateService:
         except httpx.HTTPError:
             return []
 
+    # --- Previsão (Open-Meteo) ---
+    FORECAST_BASE = "https://api.open-meteo.com/v1/forecast"
+    FORECAST_DISCLAIMER = (
+        "Previsão meteorológica de referência (Open-Meteo, modelos ECMWF/ICON). "
+        "É uma estimativa de apoio ao acompanhamento, não diagnóstico agronômico, "
+        "recomendação de planting nem substituto de boletins oficiais INMET/CEMADEN."
+    )
+
+    async def fetch_forecast(
+        self, latitude: float, longitude: float, days: int = 7
+    ) -> dict[str, Any]:
+        """Busca previsão diária de até 16 dias via Open-Meteo (sem chave)."""
+        forecast_days = max(1, min(16, days))
+        client = await self._get_client()
+        params: dict[str, str | int | float] = {
+            "latitude": float(latitude),
+            "longitude": float(longitude),
+            "daily": "temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max",
+            "forecast_days": forecast_days,
+            "timezone": "auto",
+        }
+        try:
+            resp = await client.get(self.FORECAST_BASE, params=params)
+            resp.raise_for_status()
+            payload = resp.json()
+        except httpx.HTTPError as exc:
+            return {
+                "available": False,
+                "reason": f"Fonte de previsão indisponível: {exc!s}",
+                "source": "Open-Meteo Forecast",
+                "generated_at": datetime.now(timezone.utc),
+                "days": [],
+                "disclaimer": self.FORECAST_DISCLAIMER,
+            }
+
+        daily = payload.get("daily") or {}
+        dates = daily.get("time") or []
+        tmax = daily.get("temperature_2m_max") or []
+        tmin = daily.get("temperature_2m_min") or []
+        rain = daily.get("precipitation_sum") or []
+        wind = daily.get("wind_speed_10m_max") or []
+        entries = [
+            {
+                "date": date,
+                "temperature_max_c": self._safe_float(tmax[i]) if i < len(tmax) else None,
+                "temperature_min_c": self._safe_float(tmin[i]) if i < len(tmin) else None,
+                "precipitation_mm": self._safe_float(rain[i]) if i < len(rain) else None,
+                "wind_speed_max_ms": self._safe_float(wind[i]) if i < len(wind) else None,
+            }
+            for i, date in enumerate(dates)
+        ]
+        return {
+            "available": True,
+            "source": "Open-Meteo Forecast (ECMWF/ICON)",
+            "method": "previsao_diaria_grade_modelo_global",
+            "generated_at": datetime.now(timezone.utc),
+            "latitude": latitude,
+            "longitude": longitude,
+            "days": entries,
+            "disclaimer": self.FORECAST_DISCLAIMER,
+        }
+
     # --- Helpers ---
     @staticmethod
     def _safe_float(value: Any) -> float | None:

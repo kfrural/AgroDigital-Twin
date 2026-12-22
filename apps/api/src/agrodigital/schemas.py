@@ -472,6 +472,40 @@ class ClimateFetchRequest(BaseModel):
     sources: list[str] | None = None  # "inmet", "nasa_power"
 
 
+class WeatherForecastDay(BaseModel):
+    date: str
+    temperature_max_c: float | None = None
+    temperature_min_c: float | None = None
+    precipitation_mm: float | None = None
+    wind_speed_max_ms: float | None = None
+
+
+class WeatherForecastResponse(BaseModel):
+    available: bool
+    source: str
+    method: str | None = None
+    generated_at: datetime
+    reason: str | None = None
+    latitude: float | None = None
+    longitude: float | None = None
+    days: list[WeatherForecastDay] = []
+    disclaimer: str
+
+
+class DashboardSummary(BaseModel):
+    owner_id: UUID
+    generated_at: datetime
+    properties_count: int
+    total_area_ha: float
+    total_elements_count: int
+    open_alerts_count: int
+    latest_ndvi: float | None = None
+    latest_ndvi_at: datetime | None = None
+    simulated: bool = False
+    data_sources: list[str] = []
+    disclaimer: str
+
+
 # --- NDVI Time Series ---
 class NdviTimeSeriesPoint(BaseModel):
     date: datetime

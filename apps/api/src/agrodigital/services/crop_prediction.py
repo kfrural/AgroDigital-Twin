@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+from json import dumps, loads
 from pathlib import Path
 from typing import Any
 from uuid import UUID
@@ -21,6 +22,10 @@ from sqlalchemy.orm import Session
 
 from agrodigital.config import Settings
 from agrodigital.models import Indicator, TerritoryElement
+
+
+class ModelNotTrainedError(RuntimeError):
+    pass
 
 
 @dataclass
@@ -73,6 +78,15 @@ class CropPredictionResult:
     model_version: str
     predicted_at: datetime
     explanation: str
+    residual_std: float
+    disclaimer: str
+
+
+MODEL_DISCLAIMER = (
+    "Estimativa estatística de apoio ao acompanhamento da safra, calculada com "
+    "dados históricos observados e validados. Não é laudo, garantia de "
+    "produtividade nem substitui vistoria e consultoria agronômica."
+)
 
 
 class CropPredictionService:
@@ -80,7 +94,9 @@ class CropPredictionService:
         self.settings = settings
         self.session = session
         self.model: GradientBoostingRegressor | None = None
+        self.model_metadata: dict[str, Any] | None = None
         self.model_path = Path(getattr(settings, "model_dir", "data/models")) / "crop_prediction_gbr.joblib"
+        self.metadata_path = self.model_path.with_suffix(".json")
         self.feature_names = [
             "historical_yield_mean",
             "historical_yield_std",
@@ -119,28 +135,20 @@ class CropPredictionService:
         self._load_model()
 
     def _load_model(self) -> None:
-        if self.model_path.exists():
-            try:
-                loaded = joblib.load(self.model_path)
-                if isinstance(loaded, GradientBoostingRegressor):
+        if not (self.model_path.exists() and self.metadata_path.exists()):
+            return
+        try:
+            loaded = joblib.load(self.model_path)
+            metadata = loads(self.metadata_path.read_text(encoding="utf-8"))
+            if isinstance(loaded, GradientBoostingRegressor) and isinstance(metadata, dict):
+                if metadata.get("feature_names") == self.feature_names and float(
+                    metadata.get("residual_std", 0)
+                ) > 0:
                     self.model = loaded
-            except Exception:
-                self.model = None
-        if self.model is None:
-            self.model = self._create_dummy_model()
-
-    def _create_dummy_model(self) -> GradientBoostingRegressor:
-        model = GradientBoostingRegressor(
-            n_estimators=100,
-            learning_rate=0.1,
-            max_depth=4,
-            random_state=42,
-        )
-        rng = np.random.default_rng(42)
-        x_dummy = rng.random((200, len(self.feature_names)))
-        y_dummy = 1500 + x_dummy[:, 0] * 3000 + x_dummy[:, 11] * 800 - x_dummy[:, 13] * 500
-        model.fit(x_dummy, y_dummy)
-        return model
+                    self.model_metadata = metadata
+        except Exception:
+            self.model = None
+            self.model_metadata = None
 
     def _extract_features(self, element: TerritoryElement) -> CropPredictionFeatures:
         now = datetime.now(timezone.utc)
@@ -293,7 +301,14 @@ class CropPredictionService:
         return np.array(values, dtype=float).reshape(1, -1)
 
     def predict_yield(self, property_id: UUID, element_id: UUID | None = None) -> list[CropPredictionResult]:
-        assert self.model is not None
+        if self.model is None or self.model_metadata is None:
+            raise ModelNotTrainedError(
+                "Modelo de estimativa de safra ainda não treinado com histórico observado. "
+                "Cadastre histórico de colheita via indicadores YIELD e treine o modelo "
+                "com dados validados antes de gerar estimativas."
+            )
+        residual_std = float(self.model_metadata["residual_std"])
+        model_version = str(self.model_metadata.get("version", "1.0"))
         stmt = select(TerritoryElement).where(
             TerritoryElement.property_id == property_id,
             TerritoryElement.category.in_(["crop", "pasture", "crop_field", "talhao"]),
@@ -314,7 +329,6 @@ class CropPredictionService:
             predicted = float(self.model.predict(vector)[0])
             predicted = max(0.0, predicted)
 
-            residual_std = 800.0
             ci_lower = max(0.0, predicted - 1.96 * residual_std)
             ci_upper = predicted + 1.96 * residual_std
             p5 = max(0.0, predicted - 1.645 * residual_std)
@@ -370,9 +384,11 @@ class CropPredictionService:
                     probability_below_average=round(probability_below_average, 4),
                     feature_importance=feature_importance,
                     risk_factors=risk_factors,
-                    model_version="1.0-dummy" if not self.model_path.exists() else "1.0",
+                    model_version=model_version,
                     predicted_at=now,
                     explanation=explanation,
+                    residual_std=round(residual_std, 2),
+                    disclaimer=MODEL_DISCLAIMER,
                 )
             )
         return results
@@ -406,24 +422,45 @@ class CropPredictionService:
         self,
         x_train: np.ndarray,
         y_train: np.ndarray,
-        x_val: np.ndarray | None = None,
-        y_val: np.ndarray | None = None,
+        x_val: np.ndarray,
+        y_val: np.ndarray,
+        version: str = "1.0",
     ) -> dict[str, float]:
-        self.model = GradientBoostingRegressor(
+        if x_train.shape[1] != len(self.feature_names):
+            raise ValueError("Número de features incompatível com o modelo.")
+        if len(y_val) < 2:
+            raise ValueError("Conjunto de validação precisa de ao menos 2 observações.")
+        model = GradientBoostingRegressor(
             n_estimators=300,
             learning_rate=0.05,
             max_depth=5,
             random_state=42,
         )
-        self.model.fit(x_train, y_train)
-        metrics: dict[str, float] = {}
-        if x_val is not None and y_val is not None:
-            pred = self.model.predict(x_val)
-            metrics["mae"] = float(mean_absolute_error(y_val, pred))
-            metrics["rmse"] = float(np.sqrt(mean_squared_error(y_val, pred)))
-            metrics["r2"] = float(r2_score(y_val, pred))
+        model.fit(x_train, y_train)
+        pred = model.predict(x_val)
+        residuals = np.asarray(y_val, dtype=float) - pred
+        metrics = {
+            "mae": float(mean_absolute_error(y_val, pred)),
+            "rmse": float(np.sqrt(mean_squared_error(y_val, pred))),
+            "r2": float(r2_score(y_val, pred)),
+            "residual_std": float(np.std(residuals, ddof=1)),
+        }
+        metadata = {
+            "version": version,
+            "trained_at": datetime.now(timezone.utc).isoformat(),
+            "feature_names": self.feature_names,
+            "train_samples": int(len(y_train)),
+            "validation_samples": int(len(y_val)),
+            "data_origin": "historico_de_colheita_validado",
+            "metrics": {k: round(v, 4) for k, v in metrics.items()},
+            "residual_std": metrics["residual_std"],
+            "disclaimer": MODEL_DISCLAIMER,
+        }
         self.model_path.parent.mkdir(parents=True, exist_ok=True)
-        joblib.dump(self.model, self.model_path)
+        joblib.dump(model, self.model_path)
+        self.metadata_path.write_text(dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
+        self.model = model
+        self.model_metadata = metadata
         return metrics
 
 

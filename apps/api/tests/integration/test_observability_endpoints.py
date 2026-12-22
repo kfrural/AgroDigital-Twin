@@ -238,3 +238,87 @@ def test_rag_isolates_property_context(other_client, property_):
         json={"query": "Reserva Legal", "property_id": str(property_.id)},
     )
     assert response.status_code in (403, 404)
+
+
+def test_dashboard_summary_aggregates_only_owned_properties(client, property_, scenario, users):
+    response = client.get("/api/v1/dashboard/summary")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["owner_id"] == str(users[0].id)
+    assert data["properties_count"] == 1
+    assert data["total_area_ha"] == 100.0
+    assert data["total_elements_count"] == 1
+    assert data["open_alerts_count"] == 1
+    assert data["simulated"] is False
+    assert "não diagnóstico" in data["disclaimer"]
+
+    other = TestClient(app)
+    app.dependency_overrides[get_current_user] = lambda: users[1]
+    try:
+        empty = other.get("/api/v1/dashboard/summary")
+        assert empty.status_code == 200
+        assert empty.json()["properties_count"] == 0
+        assert empty.json()["open_alerts_count"] == 0
+    finally:
+        app.dependency_overrides[get_current_user] = lambda: users[0]
+
+
+def test_weather_forecast_returns_source_and_disclaimer(client, property_, monkeypatch):
+    from agrodigital.services import climate as climate_module
+
+    async def fake_fetch(self, latitude, longitude, days=7):
+        return {
+            "available": True,
+            "source": "Open-Meteo Forecast (ECMWF/ICON)",
+            "method": "previsao_diaria_grade_modelo_global",
+            "generated_at": datetime.now(timezone.utc),
+            "latitude": latitude,
+            "longitude": longitude,
+            "days": [
+                {
+                    "date": "2026-12-23",
+                    "temperature_max_c": 28.0,
+                    "temperature_min_c": 17.0,
+                    "precipitation_mm": 4.5,
+                    "wind_speed_max_ms": 12.0,
+                }
+            ],
+            "disclaimer": climate_module.ClimateService.FORECAST_DISCLAIMER,
+        }
+
+    monkeypatch.setattr(climate_module.ClimateService, "fetch_forecast", fake_fetch)
+    response = client.get(
+        f"/api/v1/properties/{property_.id}/climate/forecast", params={"days": 3}
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["available"] is True
+    assert "Open-Meteo" in data["source"]
+    assert len(data["days"]) == 1
+    assert "não diagnóstico" in data["disclaimer"]
+
+
+def test_weather_forecast_is_isolated_by_owner(other_client, property_):
+    response = other_client.get(f"/api/v1/properties/{property_.id}/climate/forecast")
+    assert response.status_code in (403, 404)
+
+
+def test_crop_prediction_without_trained_model_returns_503(client, property_, tmp_path):
+    from agrodigital.config import Settings, get_settings
+
+    original = app.dependency_overrides.get(get_settings)
+    app.dependency_overrides[get_settings] = lambda: Settings(model_dir=str(tmp_path))
+    try:
+        info = client.get(f"/api/v1/properties/{property_.id}/crop-prediction/model-info")
+        assert info.status_code == 200
+        assert info.json()["available"] is False
+
+        response = client.get(f"/api/v1/properties/{property_.id}/crop-prediction/predict")
+        assert response.status_code == 503
+        assert "não treinado" in response.json()["detail"]["message"]
+        assert "não é laudo" in response.json()["detail"]["disclaimer"].lower()
+    finally:
+        if original is None:
+            app.dependency_overrides.pop(get_settings, None)
+        else:
+            app.dependency_overrides[get_settings] = original

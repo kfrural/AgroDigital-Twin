@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from geoalchemy2.shape import to_shape
 from sqlalchemy.orm import Session
 
 from agrodigital.config import get_settings
@@ -17,6 +18,7 @@ from agrodigital.routers.properties import get_owned_property
 from agrodigital.schemas import (
     ClimateFetchRequest,
     ClimateObservationList,
+    WeatherForecastResponse,
 )
 from agrodigital.services.climate import get_climate_service
 
@@ -116,3 +118,25 @@ async def list_nearby_stations(
         })
 
     return result
+
+
+@router.get(
+    "/forecast",
+    response_model=WeatherForecastResponse,
+    status_code=status.HTTP_200_OK,
+)
+async def get_weather_forecast(
+    property_id: UUID,
+    days: int = Query(default=7, ge=1, le=16),
+    session: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+    settings=Depends(get_settings),
+) -> WeatherForecastResponse:
+    """Previsão diária de apoio ao acompanhamento climático da propriedade."""
+    property_ = get_owned_property(property_id, session, current_user)
+    geom = to_shape(property_.geometry)  # type: ignore[arg-type]
+    centroid = geom.centroid
+    result = await get_climate_service(settings).fetch_forecast(
+        centroid.y, centroid.x, days=days
+    )
+    return WeatherForecastResponse(**result)

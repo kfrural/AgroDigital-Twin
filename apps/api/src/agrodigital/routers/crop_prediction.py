@@ -17,7 +17,11 @@ from agrodigital.config import get_settings
 from agrodigital.db import get_db
 from agrodigital.routers.auth import get_current_user
 from agrodigital.routers.properties import get_owned_property
-from agrodigital.services.crop_prediction import get_crop_prediction_service
+from agrodigital.services.crop_prediction import (
+    MODEL_DISCLAIMER,
+    ModelNotTrainedError,
+    get_crop_prediction_service,
+)
 
 router = APIRouter(prefix="/properties/{property_id}/crop-prediction", tags=["crop-prediction"])
 
@@ -42,6 +46,11 @@ async def predict_yield(
         results = prediction_service.predict_yield(property_id=property_id, element_id=element_id)
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except ModelNotTrainedError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={"message": str(exc), "disclaimer": MODEL_DISCLAIMER},
+        ) from exc
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -63,6 +72,8 @@ async def predict_yield(
                 "model_version": r.model_version,
                 "predicted_at": r.predicted_at.isoformat(),
                 "explanation": r.explanation,
+                "residual_std": r.residual_std,
+                "disclaimer": r.disclaimer,
             }
         )
     return payload
@@ -73,12 +84,20 @@ async def predict_yield(
     status_code=status.HTTP_200_OK,
 )
 async def get_model_info(
+    session: Session = Depends(get_db),
     settings=Depends(get_settings),
 ) -> dict[str, Any]:
-    """Retorna informações sobre o modelo de previsão."""
+    """Retorna informações sobre o modelo de previsão e seu estado real."""
+    service = get_crop_prediction_service(settings, session)
+    metadata = service.model_metadata
     return {
+        "available": metadata is not None,
         "model_type": "GradientBoostingRegressor",
-        "version": "1.0",
+        "version": str(metadata.get("version", "1.0")) if metadata else None,
+        "trained_at": metadata.get("trained_at") if metadata else None,
+        "metrics": metadata.get("metrics") if metadata else None,
+        "residual_std": metadata.get("residual_std") if metadata else None,
+        "data_origin": metadata.get("data_origin") if metadata else None,
         "features": [
             "historical_yield_mean",
             "historical_yield_std",
@@ -122,9 +141,10 @@ async def get_model_info(
             "agronômicas, climáticas, de solo e NDVI histórico."
         ),
         "limitations": [
-            "Modelo em desenvolvimento; pode usar dados simulados quando histórico real não existe.",
-            "Requer dados históricos de colheita para maior precisão.",
+            "Sem estimativa enquanto não houver modelo treinado com histórico de colheita validado.",
+            "Requer dados históricos de colheita, solo e clima observados.",
             "Não substitui consultoria agronômica.",
-            "Intervalos de confiança são aproximações estatísticas.",
+            "Intervalos derivados do desvio padrão dos resíduos de validação.",
+            MODEL_DISCLAIMER,
         ],
     }
