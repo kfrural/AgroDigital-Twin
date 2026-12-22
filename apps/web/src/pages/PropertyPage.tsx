@@ -227,6 +227,7 @@ export default function PropertyPage({ overlays, selectedElementId, onSelectedEl
           </div>
           <div className="action-row">
             <Link className="button" to={`/propriedades/${property.id}/recomendacoes`}>Observações e sinais</Link>
+            <Link className="button" to={`/propriedades/${property.id}/observacao`}>Observação por satélite</Link>
             <Link className="button" to={`/propriedades/${property.id}?view=desenho`}>Ver desenho técnico</Link>
           </div>
         </section>
