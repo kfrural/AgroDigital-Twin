@@ -211,6 +211,58 @@ class TerritoryElement(AuditMixin, Base):
     alerts: Mapped[list[Alert]] = relationship(back_populates="element")
 
 
+class Municipality(AuditMixin, Base):
+    __tablename__ = "municipalities"
+    __table_args__ = (
+        Index("ix_municipalities_geometry", "geometry", postgresql_using="gist"),
+        Index("ix_municipalities_name_state", "name", "state"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    code: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    state: Mapped[str] = mapped_column(String(2), nullable=False)
+    geometry: Mapped[object] = mapped_column(
+        Geometry("MultiPolygon", srid=4326), nullable=False
+    )
+    source_name: Mapped[str] = mapped_column(String(160), nullable=False)
+    source_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    license: Mapped[str] = mapped_column(String(120), nullable=False)
+    observed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    validation_status: Mapped[str] = mapped_column(
+        String(32), default="validated", nullable=False
+    )
+
+    indicators: Mapped[list[Indicator]] = relationship(
+        back_populates="municipality", passive_deletes=True
+    )
+
+
+class FiscalModule(AuditMixin, Base):
+    __tablename__ = "fiscal_modules"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    municipality: Mapped[str] = mapped_column(String(120), nullable=False, index=True)
+    state: Mapped[str] = mapped_column(String(2), nullable=False, index=True)
+    module_ha: Mapped[Decimal] = mapped_column(Numeric(10, 4), nullable=False)
+    source_name: Mapped[str] = mapped_column(String(160), nullable=False)
+    source_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    license: Mapped[str] = mapped_column(String(120), nullable=False)
+    observed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    validation_status: Mapped[str] = mapped_column(
+        String(32), default="validated", nullable=False
+    )
+    simulated: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+
+    __table_args__ = (
+        Index("ix_fiscal_modules_municipality_state", "municipality", "state"),
+    )
+
+
 class Indicator(AuditMixin, Base):
     __tablename__ = "indicators"
 
@@ -235,6 +287,11 @@ class Indicator(AuditMixin, Base):
         ForeignKey("data_sources.id", ondelete="SET NULL"),
         index=True,
     )
+    municipality_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("municipalities.id", ondelete="SET NULL"),
+        index=True,
+    )
     code: Mapped[str] = mapped_column(String(64), nullable=False)
     value: Mapped[float] = mapped_column(Float, nullable=False)
     unit: Mapped[str] = mapped_column(String(16), nullable=False)
@@ -255,6 +312,7 @@ class Indicator(AuditMixin, Base):
     property: Mapped[Property] = relationship(back_populates="indicators")
     element: Mapped[TerritoryElement | None] = relationship(back_populates="indicators")
     source: Mapped[DataSource | None] = relationship(back_populates="indicators")
+    municipality: Mapped[Municipality | None] = relationship(back_populates="indicators")
 
 
 class Alert(AuditMixin, Base):
@@ -364,6 +422,8 @@ class Prospect(AuditMixin, Base):
 
 __all__ = [
     "Alert",
+    "FiscalModule",
+    "Municipality",
     "Prospect",
     "DataSource",
     "Indicator",
