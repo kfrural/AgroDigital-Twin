@@ -3174,3 +3174,87 @@ th { font-size: 12px; color: var(--ink-muted); font-weight: 600; }
 .inference-details dd { margin: 0; overflow-wrap: anywhere; }
 .inference-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 @media (max-width: 700px) { .inference-actions .button { flex: 1 1 auto; } }
+
+/* --- Índices espectrais (minimalista) --- */
+.spectral-indices .eyebrow { margin-bottom: 4px; }
+.spectral-indices h2 { margin-top: 0; margin-bottom: 8px; font-size: 1.1rem; }
+.spectral-indices p.muted { margin-top: 0; margin-bottom: 20px; }
+
+.spectral-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.spectral-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fbfcfa;
+}
+
+.spectral-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.spectral-code {
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.spectral-value {
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.spectral-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin: 4px 0 2px 0;
+}
+
+.spectral-description {
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+  margin: 0 0 12px 0;
+  line-height: 1.4;
+}
+
+.spectral-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.spectral-meta dt {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+  margin: 0;
+}
+
+.spectral-meta dd {
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+@media (max-width: 600px) {
+  .spectral-grid {
+    grid-template-columns: 1fr;
+  }
+  .spectral-value {
+    font-size: 1.5rem;
+  }
+}
