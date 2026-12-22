@@ -422,6 +422,31 @@ class AlertList(RootModel[list[AlertRead]]):
     pass
 
 
+class AlertRuleRead(BaseModel):
+    kind: str
+    severity: str
+    title: str
+    description_template: str
+    recommended_action: str
+    ndvi_drop_threshold: float | None = None
+    ndvi_min_value: float | None = None
+    precipitation_max_mm: float | None = None
+    precipitation_accumulated_mm: float | None = None
+    precipitation_days: int = 7
+    temperature_min_c: float | None = None
+    temperature_max_c: float | None = None
+    consecutive_days: int = 1
+
+
+class AlertRuleList(RootModel[list[AlertRuleRead]]):
+    pass
+
+
+class AlertEvaluateRequest(BaseModel):
+    property_id: UUID
+    rule_kinds: list[str] | None = None
+
+
 # --- Climate / Weather ---
 class ClimateObservationRead(BaseModel):
     source: str
