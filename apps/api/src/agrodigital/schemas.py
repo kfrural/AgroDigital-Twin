@@ -420,3 +420,28 @@ class AlertRead(ORMModel):
 
 class AlertList(RootModel[list[AlertRead]]):
     pass
+
+
+# --- Climate / Weather ---
+class ClimateObservationRead(BaseModel):
+    source: str
+    observed_at: datetime
+    latitude: float
+    longitude: float
+    temperature_c: float | None = None
+    precipitation_mm: float | None = None
+    humidity_percent: float | None = None
+    wind_speed_ms: float | None = None
+    wind_direction_deg: float | None = None
+    solar_radiation_wm2: float | None = None
+
+
+class ClimateObservationList(RootModel[list[ClimateObservationRead]]):
+    pass
+
+
+class ClimateFetchRequest(BaseModel):
+    property_id: UUID
+    start_date: datetime
+    end_date: datetime
+    sources: list[str] | None = None  # "inmet", "nasa_power"

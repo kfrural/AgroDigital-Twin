@@ -5,6 +5,7 @@ from agrodigital.config import get_settings
 from agrodigital.routers import (
     alerts,
     auth,
+    climate,
     elements,
     export_geojson,
     health,
@@ -33,6 +34,7 @@ app.include_router(properties.router, prefix=settings.api_v1_prefix)
 app.include_router(export_geojson.router, prefix=settings.api_v1_prefix)
 app.include_router(elements.router, prefix=settings.api_v1_prefix)
 app.include_router(indicators.router, prefix=settings.api_v1_prefix)
+app.include_router(climate.router, prefix=settings.api_v1_prefix)
 app.include_router(spectral.router, prefix=settings.api_v1_prefix)
 app.include_router(internal.router, prefix=settings.api_v1_prefix)
 app.include_router(alerts.router, prefix=settings.api_v1_prefix)

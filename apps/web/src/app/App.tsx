@@ -2,6 +2,7 @@ import { Route, Routes } from "react-router-dom";
 import AppShell from "@/app/AppShell";
 import PublicShell from "@/app/PublicShell";
 import RequireAuth from "@/app/RequireAuth";
+import ErrorBoundary from "@/components/ErrorBoundary";
 import { useAuth } from "@/hooks/useAuth";
 import ElementCategoryPage from "@/pages/ElementCategoryPage";
 import HomePage from "@/pages/HomePage";
@@ -37,5 +38,13 @@ export default function App() {
     </Routes>
   );
 
-  return isAuthenticated ? <AppShell>{routes}</AppShell> : <PublicShell>{routes}</PublicShell>;
+  return isAuthenticated ? (
+    <AppShell>
+      <ErrorBoundary>{routes}</ErrorBoundary>
+    </AppShell>
+  ) : (
+    <PublicShell>
+      <ErrorBoundary>{routes}</ErrorBoundary>
+    </PublicShell>
+  );
 }
