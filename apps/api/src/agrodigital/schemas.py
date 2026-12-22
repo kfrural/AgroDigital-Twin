@@ -177,6 +177,7 @@ class PropertyRead(ORMModel):
     geometry_source: str
     validation_status: str
     created_at: datetime
+    element_count: int = 0
     inferences: list[TerritoryElementRead] = Field(default_factory=list)
 
 

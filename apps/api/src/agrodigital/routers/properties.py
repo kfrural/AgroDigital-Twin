@@ -135,6 +135,7 @@ def _property_read(value: Property) -> PropertyRead:
         geometry_source=value.geometry_source,
         validation_status=value.validation_status,
         created_at=value.created_at,
+        element_count=len(value.elements),
         inferences=_inferences(value),
     )
 

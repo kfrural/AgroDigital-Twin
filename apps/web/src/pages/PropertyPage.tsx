@@ -194,9 +194,15 @@ export default function PropertyPage({ overlays, selectedElementId, onSelectedEl
               <dt>Perímetro</dt>
               <dd className="mono">{formatNumber(property.perimeter_m)} m</dd>
             </div>
+            {property.fiscal_module_ha != null ? (
+              <div>
+                <dt>Módulo fiscal</dt>
+                <dd className="mono">{formatNumber(property.fiscal_module_ha)} ha</dd>
+              </div>
+            ) : null}
             <div>
               <dt>Elementos</dt>
-              <dd className="mono">{elementsQuery.elements.length}</dd>
+              <dd className="mono">{property.element_count ?? elementsQuery.elements.length}</dd>
             </div>
             <div>
               <dt>Validação</dt>

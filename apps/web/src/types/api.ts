@@ -18,6 +18,7 @@ export type Property = {
   activities: string[];
   geometry_source: string;
   validation_status: string;
+  element_count?: number;
   created_at: string;
   inferences: {
     id: string;

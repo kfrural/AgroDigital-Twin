@@ -47,6 +47,16 @@ export default function PropertyCard({ property }: { property: Property }) {
           <dt>Perímetro</dt>
           <dd>{perimeterFormatter.format(property.perimeter_m)} m</dd>
         </div>
+        {property.fiscal_module_ha != null ? (
+          <div>
+            <dt>Módulo fiscal</dt>
+            <dd>{areaFormatter.format(property.fiscal_module_ha)} ha</dd>
+          </div>
+        ) : null}
+        <div>
+          <dt>Elementos</dt>
+          <dd>{property.element_count ?? 0}</dd>
+        </div>
       </dl>
       <div className="property-card__activities">
         {property.activities.length > 0

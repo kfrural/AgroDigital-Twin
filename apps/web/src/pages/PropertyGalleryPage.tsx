@@ -24,6 +24,10 @@ export default function PropertyGalleryPage() {
     (total, property) => total + property.area_ha,
     0
   );
+  const totalFiscalModuleHa = properties.reduce(
+    (total, property) => total + (property.fiscal_module_ha ?? 0),
+    0
+  );
   const errorMessage = unauthorized
     ? "Sessão expirada. Faça login novamente."
     : error instanceof ApiError && error.status === 0
@@ -46,6 +50,12 @@ export default function PropertyGalleryPage() {
           <span>
             <strong>{areaFormatter.format(totalAreaHa)}</strong> ha
           </span>
+          {totalFiscalModuleHa > 0 ? (
+            <span>
+              <strong>{areaFormatter.format(totalFiscalModuleHa)}</strong> ha
+              de módulo fiscal
+            </span>
+          ) : null}
         </div>
       </header>
 
