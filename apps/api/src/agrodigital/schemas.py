@@ -470,3 +470,33 @@ class ClimateFetchRequest(BaseModel):
     start_date: datetime
     end_date: datetime
     sources: list[str] | None = None  # "inmet", "nasa_power"
+
+
+# --- NDVI Time Series ---
+class NdviTimeSeriesPoint(BaseModel):
+    date: datetime
+    value: float | None
+    element_id: UUID | None = None
+    cloud_cover_percent: float | None = None
+
+
+class NdviTimeSeriesResponse(BaseModel):
+    property_id: UUID
+    element_id: UUID | None
+    code: str = "NDVI"
+    unit: str = "ratio"
+    method: str
+    data_points: list[NdviTimeSeriesPoint]
+    start_date: datetime
+    end_date: datetime
+    data_quality: str  # "good", "partial", "poor"
+    interpolation_used: bool = False
+
+
+class NdviTimeSeriesRequest(BaseModel):
+    property_id: UUID
+    element_id: UUID | None = None
+    start_date: datetime
+    end_date: datetime
+    interpolation: bool = True  # interpolar valores nulos
+    max_cloud_cover: float | None = 20.0  # % máximo de nuvem aceitável
