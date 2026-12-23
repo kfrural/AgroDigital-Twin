@@ -1,5 +1,6 @@
 import { Link, useParams } from "react-router-dom";
 import NdviTimeSeriesChart from "@/components/NdviTimeSeriesChart";
+import ObservabilityPanel from "@/components/ObservabilityPanel";
 import RecommendationList from "@/components/RecommendationList";
 import SpectralIndices from "@/components/SpectralIndices";
 import WeatherForecastStrip from "@/components/WeatherForecastStrip";
@@ -52,6 +53,7 @@ export default function RecommendationsPage() {
       <NdviTimeSeriesChart propertyId={id} />
       <WeatherForecastStrip propertyId={id} />
       <RecommendationList alerts={alerts} indicators={indicators} />
+      <ObservabilityPanel propertyId={id} />
       <section className="card stack">
         <Link to={`/propriedades/${id}/observacao`} className="button">
           Ver observação por satélite
