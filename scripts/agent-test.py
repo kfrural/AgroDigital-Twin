@@ -66,7 +66,7 @@ def run_api_tests(project_root: Path) -> Tuple[bool, Dict]:
     """Executa testes do backend e retorna métricas."""
     print("🧪 Executando testes do backend...")
     success, output = run_command(
-        ["make", "test"],
+        ["cd", "apps/api", "&&", "uv", "run", "pytest", "-v", "--json-report"],
         cwd=project_root
     )
 

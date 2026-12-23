@@ -99,7 +99,7 @@ export default function AppShell({ children }: PropsWithChildren) {
           </div>
           <p className="sidebar-kicker">Gestão territorial da propriedade rural</p>
         </div>
-        <nav className="nav" aria-label="Principal">
+        <nav id="sidebar-nav" className="nav" aria-label="Principal">
           <NavLink to="/" end className={({ isActive }) => (isActive ? "active" : "")}>
             Propriedades
           </NavLink>

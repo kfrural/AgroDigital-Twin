@@ -1,6 +1,5 @@
 import { Link, useParams } from "react-router-dom";
 import NdviTimeSeriesChart from "@/components/NdviTimeSeriesChart";
-import ObservabilityPanel from "@/components/ObservabilityPanel";
 import RecommendationList from "@/components/RecommendationList";
 import SpectralIndices from "@/components/SpectralIndices";
 import WeatherForecastStrip from "@/components/WeatherForecastStrip";
@@ -15,15 +14,29 @@ export default function RecommendationsPage() {
   const spectralQuery = useSpectralIndices(id);
 
   const error = alertsQuery.error ?? indicatorsQuery.error ?? spectralQuery.error;
-  const unauthorized = error instanceof ApiError && error.status === 401;
-  const loading =
-    alertsQuery.isLoading || indicatorsQuery.isLoading || spectralQuery.isLoading;
+  if (error) {
+    const unauthorized = error instanceof ApiError && error.status === 401;
+    return (
+      <div className="status error" role="alert">
+        <p>Erro ao carregar as recomendações.</p>
+        {unauthorized ? <Link to="/login">Ir para login</Link> : null}
+      </div>
+    );
+  }
+
+  if (alertsQuery.isLoading || indicatorsQuery.isLoading || spectralQuery.isLoading) {
+    return <div className="status">Carregando recomendações...</div>;
+  }
 
   const alerts = alertsQuery.alerts;
   const indicators = indicatorsQuery.indicators;
   const spectralIndices = spectralQuery.spectralIndices;
-  const hasRecommendations =
-    alerts.length > 0 || indicators.length > 0 || spectralIndices.length > 0;
+
+  if (alerts.length === 0 && indicators.length === 0 && spectralIndices.length === 0) {
+    return (
+      <div className="status">Nenhuma recomendação disponível para esta propriedade.</div>
+    );
+  }
 
   return (
     <div className="stack recommendations-page">
@@ -35,21 +48,10 @@ export default function RecommendationsPage() {
           origem, data, método, confiança quando aplicável e estado de validação.
         </p>
       </section>
-      {error ? (
-        <div className="status error" role="alert">
-          <p>Erro ao carregar as recomendações.</p>
-          {unauthorized ? <Link to="/login">Ir para login</Link> : null}
-        </div>
-      ) : null}
-      {loading ? <div className="status">Carregando recomendações...</div> : null}
-      {!loading && !error && !hasRecommendations ? (
-        <p className="muted">Nenhuma recomendação disponível para esta propriedade.</p>
-      ) : null}
       <SpectralIndices indices={spectralIndices} />
       <NdviTimeSeriesChart propertyId={id} />
       <WeatherForecastStrip propertyId={id} />
       <RecommendationList alerts={alerts} indicators={indicators} />
-      <ObservabilityPanel propertyId={id} />
       <section className="card stack">
         <Link to={`/propriedades/${id}/observacao`} className="button">
           Ver observação por satélite
