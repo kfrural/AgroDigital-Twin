@@ -280,6 +280,32 @@ Filtros: `status`, `severity`, `type`, `from`, `to`, `limit`, `cursor`.
 ### PATCH `/alerts/{alertId}`
 Atualiza status (`open`, `acknowledged`, `resolved`, `dismissed`) com comentário.
 
+## Observação, auditoria e apoio à decisão
+
+Endpoints autenticados e isolados por `owner_id` / `property_id`. Todas as
+respostas são de observação ou apoio, nunca diagnóstico, laudo ou garantia.
+
+- `POST /properties/{propertyId}/ndvi/timeseries`: série temporal observada de NDVI
+  com qualidade, cobertura de nuvem e método.
+- `GET /properties/{propertyId}/climate/forecast?days=7`: previsão diária de
+  referência (Open-Meteo/ECMWF/ICON), com `available`, `source`, `generated_at`
+  e `disclaimer`; retorna `available: false` sem inventar dados quando a fonte
+  falha.
+- `POST /car-audit`, `GET /properties/{propertyId}/car-audit/report`,
+  `GET /car-audit/methodology`: divergências observacionais entre CAR declarado,
+  inventário validado e sinais espectrais; geometria inválida retorna `422`.
+- `GET /properties/{propertyId}/credit-risk`,
+  `GET /credit-risk/methodology`: indicador observacional de atenção climática
+  e cadastral com fatores, origem, lacunas e confiança.
+- `POST /rag/query`, `GET /rag/documents`: recuperação lexical (BM25) sobre
+  corpus local versionado com citações e contexto isolado por propriedade.
+- `GET /properties/{propertyId}/crop-prediction/predict`,
+  `GET /properties/{propertyId}/crop-prediction/model-info`: estimativa por
+  talhão somente com modelo treinado e metadados validados; `503` quando não
+  há modelo, sem exibir produtividade inventada.
+- `GET /dashboard/summary`: KPIs agregados das propriedades do usuário
+  autenticado.
+
 ## Saúde e operação
 
 Implementado no scaffold:

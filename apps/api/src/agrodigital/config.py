@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     terrain_overpass_url: str = "https://overpass-api.de/api/interpreter"
     terrain_http_timeout_seconds: int = 10
     terrain_cache_hours: int = 24
+    sentinel_max_cloud_cover: float = 20.0
+    model_dir: str = "/tmp/agrodigital/models"
 
 
 @lru_cache

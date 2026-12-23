@@ -145,7 +145,10 @@ export default function PropertyAnalysisPanel({
         <dl className="detail-stats">
           <div><dt>Área</dt><dd className="mono">{formatNumber(property.area_ha)} ha</dd></div>
           <div><dt>Perímetro</dt><dd className="mono">{formatNumber(property.perimeter_m)} m</dd></div>
-          <div><dt>Elementos</dt><dd className="mono">{elements.length}</dd></div>
+          {property.fiscal_module_ha != null ? (
+            <div><dt>Módulo fiscal</dt><dd className="mono">{formatNumber(property.fiscal_module_ha)} ha</dd></div>
+          ) : null}
+          <div><dt>Elementos</dt><dd className="mono">{property.element_count ?? elements.length}</dd></div>
           <div><dt>Validação</dt><dd>{validationLabel(property.validation_status)}</dd></div>
           <div><dt>Pendentes</dt><dd className="mono">{pendingElements}</dd></div>
         </dl>

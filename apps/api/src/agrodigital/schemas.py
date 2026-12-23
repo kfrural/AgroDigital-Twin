@@ -177,6 +177,7 @@ class PropertyRead(ORMModel):
     geometry_source: str
     validation_status: str
     created_at: datetime
+    element_count: int = 0
     inferences: list[TerritoryElementRead] = Field(default_factory=list)
 
 
@@ -255,6 +256,8 @@ class TerritoryElementUpdate(BaseModel):
 
 
 class ElementValidationCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     status: Literal["confirmed", "corrected", "rejected"]
     geometry: GeometryPayload | None = None
     name: str | None = Field(default=None, max_length=120)
@@ -269,6 +272,32 @@ class ElementValidationCreate(BaseModel):
         if value is None:
             return None
         return validate_geometry_payload(value)
+
+
+class SpectralBandInput(BaseModel):
+    name: str = Field(min_length=1, max_length=10)
+    values: list[float] = Field(min_length=1)
+
+
+class SpectralIndicesInput(BaseModel):
+    red: SpectralBandInput
+    nir: SpectralBandInput
+    green: SpectralBandInput | None = None
+    cloud_mask: list[bool] | None = None
+
+
+class SpectralIndexOutput(BaseModel):
+    code: str
+    value: float | None
+    unit: str = "ratio"
+    method: str
+    pixel_count: int
+    valid_pixel_count: int
+
+
+class SpectralIndicesOutput(BaseModel):
+    indices: list[SpectralIndexOutput]
+    computed_at: datetime
 
 
 class TerritoryElementList(RootModel[list[TerritoryElementRead]]):
@@ -391,3 +420,338 @@ class AlertRead(ORMModel):
 
 class AlertList(RootModel[list[AlertRead]]):
     pass
+
+
+class AlertRuleRead(BaseModel):
+    kind: str
+    severity: str
+    title: str
+    description_template: str
+    recommended_action: str
+    ndvi_drop_threshold: float | None = None
+    ndvi_min_value: float | None = None
+    precipitation_max_mm: float | None = None
+    precipitation_accumulated_mm: float | None = None
+    precipitation_days: int = 7
+    temperature_min_c: float | None = None
+    temperature_max_c: float | None = None
+    consecutive_days: int = 1
+
+
+class AlertRuleList(RootModel[list[AlertRuleRead]]):
+    pass
+
+
+class AlertEvaluateRequest(BaseModel):
+    property_id: UUID
+    rule_kinds: list[str] | None = None
+
+
+# --- Climate / Weather ---
+class ClimateObservationRead(BaseModel):
+    source: str
+    observed_at: datetime
+    latitude: float
+    longitude: float
+    temperature_c: float | None = None
+    precipitation_mm: float | None = None
+    humidity_percent: float | None = None
+    wind_speed_ms: float | None = None
+    wind_direction_deg: float | None = None
+    solar_radiation_wm2: float | None = None
+
+
+class ClimateObservationList(RootModel[list[ClimateObservationRead]]):
+    pass
+
+
+class ClimateFetchRequest(BaseModel):
+    property_id: UUID
+    start_date: datetime
+    end_date: datetime
+    sources: list[str] | None = None  # "inmet", "nasa_power"
+
+
+class WeatherForecastDay(BaseModel):
+    date: str
+    temperature_max_c: float | None = None
+    temperature_min_c: float | None = None
+    precipitation_mm: float | None = None
+    wind_speed_max_ms: float | None = None
+
+
+class WeatherForecastResponse(BaseModel):
+    available: bool
+    source: str
+    method: str | None = None
+    generated_at: datetime
+    reason: str | None = None
+    latitude: float | None = None
+    longitude: float | None = None
+    days: list[WeatherForecastDay] = []
+    disclaimer: str
+
+
+class DashboardSummary(BaseModel):
+    owner_id: UUID
+    generated_at: datetime
+    properties_count: int
+    total_area_ha: float
+    total_elements_count: int
+    open_alerts_count: int
+    latest_ndvi: float | None = None
+    latest_ndvi_at: datetime | None = None
+    simulated: bool = False
+    data_sources: list[str] = []
+    disclaimer: str
+
+
+# --- NDVI Time Series ---
+class NdviTimeSeriesPoint(BaseModel):
+    date: datetime
+    value: float | None
+    element_id: UUID | None = None
+    cloud_cover_percent: float | None = None
+
+
+class NdviTimeSeriesResponse(BaseModel):
+    property_id: UUID
+    element_id: UUID | None
+    code: str = "NDVI"
+    unit: str = "ratio"
+    method: str
+    data_points: list[NdviTimeSeriesPoint]
+    start_date: datetime
+    end_date: datetime
+    data_quality: str  # "good", "partial", "poor"
+    interpolation_used: bool = False
+
+
+class NdviTimeSeriesRequest(BaseModel):
+    property_id: UUID
+    element_id: UUID | None = None
+    start_date: datetime
+    end_date: datetime
+    interpolation: bool = True  # interpolar valores nulos
+    max_cloud_cover: float | None = 20.0  # % máximo de nuvem aceitável
+
+
+# --- Sentinel-2 Ingestion ---
+class SentinelIngestRequest(BaseModel):
+    start_date: datetime
+    end_date: datetime
+    max_cloud_cover: float | None = 20.0
+
+
+class SentinelIngestResponse(BaseModel):
+    scene_id: str
+    datetime: str
+    cloud_cover: float
+    band_paths: dict[str, str]
+    message: str
+    clipped: bool = False
+    errors: dict[str, str] = {}
+
+
+class SentinelSceneRead(BaseModel):
+    id: str
+    datetime: str
+    cloud_cover: float
+    geometry: dict[str, Any]
+    available_bands: list[str]
+
+
+class SentinelSceneList(RootModel[list[SentinelSceneRead]]):
+    pass
+
+
+class SentinelSearchRequest(BaseModel):
+    start_date: datetime
+    end_date: datetime
+    max_cloud_cover: float | None = 20.0
+    limit: int = 10
+
+
+# --- Land Cover Classification ---
+class LandCoverClassRead(BaseModel):
+    code: int
+    name: str
+    color: str
+    description: str
+
+
+class LandCoverClassList(RootModel[list[LandCoverClassRead]]):
+    pass
+
+
+class LandCoverClassifyRequest(BaseModel):
+    property_id: UUID
+    element_id: UUID | None = None
+    start_date: datetime
+    end_date: datetime
+    max_cloud_cover: float | None = 20.0
+
+
+class LandCoverClassifyResponse(BaseModel):
+    classification_map: list[list[int]]
+    class_areas: dict[int, dict[str, Any]]
+    total_pixels: int
+    metadata: dict[str, Any]
+
+
+class LandCoverTrainRequest(BaseModel):
+    X_train: list[list[float]]
+    y_train: list[int]
+    X_val: list[list[float]] | None = None
+    y_val: list[int] | None = None
+
+
+class LandCoverTrainResponse(BaseModel):
+    accuracy: float | None = None
+    classification_report: dict[str, Any] | None = None
+
+
+# --- CAR Audit ---
+class CarAuditRequest(BaseModel):
+    car_geometry: dict[str, Any] | None = None
+    car_app_geometry: dict[str, Any] | None = None
+    car_rl_geometry: dict[str, Any] | None = None
+    declared_rl_percentage: float | None = None
+    car_number: str | None = None
+
+
+class CarAuditDivergence(BaseModel):
+    type: str
+    status: str
+    title: str
+    description: str
+    declared_value: float | str | None = None
+    observed_value: float | str | None = None
+    difference_pct: float | None = None
+    geometry: dict[str, Any] | None = None
+    evidence: dict[str, Any] = {}
+    confidence: float
+    detected_at: datetime
+    data_sources: list[str] = []
+
+
+class CarAuditReport(BaseModel):
+    property_id: UUID
+    property_name: str
+    car_number: str | None = None
+    generated_at: datetime
+    overall_status: str
+    total_divergences: int
+    divergences: list[CarAuditDivergence]
+    summary: dict[str, Any]
+    methodology: str
+    data_sources: list[str]
+    disclaimer: str
+
+
+# --- Crop Prediction ---
+class CropPredictionFeatureImportance(BaseModel):
+    feature: str
+    importance: float
+
+
+class CropPredictionRiskFactor(BaseModel):
+    factor: str
+    severity: str
+    description: str
+
+
+class CropPredictionResult(BaseModel):
+    element_id: UUID
+    predicted_yield_kg_ha: float
+    yield_confidence_interval: tuple[float, float]
+    yield_percentile_5: float
+    yield_percentile_95: float
+    probability_below_average: float
+    feature_importance: dict[str, float]
+    risk_factors: list[dict[str, Any]]
+    model_version: str
+    predicted_at: datetime
+    explanation: str
+
+
+class CropPredictionListResponse(BaseModel):
+    predictions: list[dict[str, Any]]
+    model_version: str
+    generated_at: datetime
+
+
+# --- Credit Risk (AGD-076) ---
+class CreditRiskFactor(BaseModel):
+    category: str
+    code: str
+    severity: str
+    title: str
+    description: str
+    weight: float
+    origin: str
+    observed_at: datetime | None = None
+    method: str
+    confidence: float
+    validation_status: str = "pending"
+
+
+class CreditRiskReport(BaseModel):
+    property_id: UUID
+    property_name: str
+    generated_at: datetime
+    score: float
+    level: str
+    confidence: float
+    simulated: bool
+    climate_score: float
+    legal_score: float
+    factors: list[CreditRiskFactor]
+    data_sources: list[str]
+    data_gaps: list[str]
+    methodology: str
+    disclaimer: str
+
+
+# --- RAG (AGD-077) ---
+class RagQueryRequest(BaseModel):
+    query: str = Field(..., min_length=3, max_length=1000)
+    property_id: UUID | None = None
+    top_k: int = Field(default=4, ge=1, le=10)
+    category: str | None = None
+
+
+class RagCitation(BaseModel):
+    document_id: str
+    title: str
+    source: str
+    section: str
+    url: str | None = None
+    observed_at: datetime | None = None
+    excerpt: str
+    score: float
+
+
+class RagQueryResponse(BaseModel):
+    query: str
+    answer: str
+    citations: list[RagCitation]
+    context: dict[str, Any] = {}
+    confidence: float
+    generated_at: datetime
+    method: str
+    validation_status: str = "pending"
+    disclaimer: str
+
+
+class RagDocumentRead(BaseModel):
+    id: str
+    title: str
+    source: str
+    section: str
+    category: str
+    url: str | None = None
+    observed_at: datetime | None = None
+    license: str
+    keywords: list[str] = []
+    simulated: bool = False

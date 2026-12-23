@@ -164,6 +164,19 @@ def test_patch_cannot_set_validation_status(client, property_, suggestion):
     assert response.status_code == 422
 
 
+def test_validation_rejects_correction_without_change_http(
+    client, db_session, property_, suggestion
+):
+    response = client.post(
+        validation_url(property_, suggestion),
+        json={"status": "corrected"},
+    )
+
+    assert response.status_code == 422
+    db_session.refresh(suggestion)
+    assert suggestion.validation_status == "pending_confirmation"
+
+
 def test_validation_isolated_by_owner(other_client, db_session, property_, suggestion):
     response = other_client.post(
         validation_url(property_, suggestion), json={"status": "confirmed"}

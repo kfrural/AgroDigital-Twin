@@ -1,19 +1,24 @@
 import type { FormEvent } from "react";
 import type { ElementSelectionMode } from "@/lib/elementCategories";
 import type { GeoJsonGeometry } from "@/types/api";
+import ElementAttributeFields from "./ElementAttributeFields";
 
 export type ElementFormValues = {
   name: string;
   geometry: GeoJsonGeometry;
+  attributes: Record<string, unknown>;
 };
 
 type ElementFormProps = {
+  category: string;
   name: string;
   geometry: GeoJsonGeometry | null;
   selectionMode: ElementSelectionMode;
   submitLabel: string;
   busy: boolean;
+  attributes: Record<string, unknown>;
   onNameChange: (value: string) => void;
+  onAttributesChange: (attributes: Record<string, unknown>) => void;
   onSubmit: (values: ElementFormValues) => void;
   onCancel?: () => void;
 };
@@ -32,12 +37,15 @@ function geometryLabel(geometry: GeoJsonGeometry | null): string {
 }
 
 export default function ElementForm({
+  category,
   name,
   geometry,
   selectionMode,
   submitLabel,
   busy,
+  attributes,
   onNameChange,
+  onAttributesChange,
   onSubmit,
   onCancel
 }: ElementFormProps) {
@@ -46,7 +54,7 @@ export default function ElementForm({
     if (!geometry) {
       return;
     }
-    onSubmit({ name, geometry });
+    onSubmit({ name, geometry, attributes });
   };
 
   return (
@@ -66,6 +74,11 @@ export default function ElementForm({
         value={name}
         onChange={(event) => onNameChange(event.target.value)}
         placeholder="Ex.: Casa principal"
+      />
+      <ElementAttributeFields
+        category={category}
+        attributes={attributes}
+        onAttributesChange={onAttributesChange}
       />
       <p className="geometry-status mono" data-testid="element-geometry-status">
         {geometryLabel(geometry)}

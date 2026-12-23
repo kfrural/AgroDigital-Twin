@@ -9,9 +9,10 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from geoalchemy2.functions import ST_AsText
 from geoalchemy2.shape import from_shape, to_shape
 from shapely.geometry import mapping
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from agrodigital.db import get_db
@@ -33,7 +34,12 @@ from agrodigital.services.geometry import (
     validate_polygon,
 )
 from agrodigital.services.suggestions import PROCESSING_VERSION
-from agrodigital.services.territory import identify_municipality, resolve_fiscal_module
+from agrodigital.services.territory import (
+    identify_municipality,
+    identify_municipality_by_geometry_db,
+    resolve_fiscal_module,
+    resolve_fiscal_module_db,
+)
 
 router = APIRouter(prefix="/properties", tags=["properties"])
 
@@ -88,6 +94,42 @@ def _inference_spec(
     }
 
 
+def _identify_municipality_with_fallback(
+    session: Session,
+    geometry: Mapping[str, Any],
+) -> dict[str, Any] | None:
+    """Tenta identificar o município pelo banco (PostGIS); cai de volta ao JSON."""
+    try:
+        from shapely.geometry import mapping as shp_mapping
+
+        wkt = ST_AsText(func.ST_GeomFromText(shp_mapping(geometry), 4326))
+    except Exception:
+        wkt = None
+    if wkt is not None:
+        try:
+            result = identify_municipality_by_geometry_db(session, str(wkt))
+            if result is not None:
+                return result
+        except Exception:
+            pass
+    return identify_municipality(geometry, reference_municipalities())
+
+
+def _resolve_fiscal_module_with_fallback(
+    session: Session,
+    municipality: str,
+    state: str | None = None,
+) -> dict[str, Any] | None:
+    """Tenta consultar o módulo fiscal pelo banco; cai de volta ao JSON."""
+    try:
+        result = resolve_fiscal_module_db(session, municipality, state)
+        if result is not None:
+            return result
+    except Exception:
+        pass
+    return resolve_fiscal_module(municipality, reference_fiscal_modules(), state)
+
+
 def _element_read(value: TerritoryElement) -> TerritoryElementRead:
     return TerritoryElementRead(
         id=value.id,
@@ -135,6 +177,7 @@ def _property_read(value: Property) -> PropertyRead:
         geometry_source=value.geometry_source,
         validation_status=value.validation_status,
         created_at=value.created_at,
+        element_count=len(value.elements),
         inferences=_inferences(value),
     )
 
@@ -178,7 +221,7 @@ def create_property(
     municipality = payload.municipality
     state = payload.state
     if municipality is None or state is None:
-        territory = identify_municipality(mapping(polygon), reference_municipalities())
+        territory = _identify_municipality_with_fallback(session, mapping(polygon))
         if territory is not None:
             if municipality is None:
                 municipality = territory["name"]
@@ -214,7 +257,7 @@ def create_property(
                 )
     fiscal_module_ha = payload.fiscal_module_ha
     if fiscal_module_ha is None and municipality is not None:
-        record = resolve_fiscal_module(municipality, reference_fiscal_modules(), state)
+        record = _resolve_fiscal_module_with_fallback(session, municipality, state)
         if record is not None:
             fiscal_module_ha = Decimal(str(record["module_ha"]))
             inference_specs.append(

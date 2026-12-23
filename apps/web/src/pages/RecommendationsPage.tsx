@@ -1,14 +1,19 @@
 import { Link, useParams } from "react-router-dom";
+import NdviTimeSeriesChart from "@/components/NdviTimeSeriesChart";
 import RecommendationList from "@/components/RecommendationList";
+import SpectralIndices from "@/components/SpectralIndices";
+import WeatherForecastStrip from "@/components/WeatherForecastStrip";
 import { useAlerts, useIndicators } from "@/hooks/useSignals";
+import { useSpectralIndices } from "@/hooks/useSpectralIndices";
 import { ApiError } from "@/lib/api";
 
 export default function RecommendationsPage() {
   const { id } = useParams<{ id: string }>();
   const alertsQuery = useAlerts(id);
   const indicatorsQuery = useIndicators(id);
+  const spectralQuery = useSpectralIndices(id);
 
-  const error = alertsQuery.error ?? indicatorsQuery.error;
+  const error = alertsQuery.error ?? indicatorsQuery.error ?? spectralQuery.error;
   if (error) {
     const unauthorized = error instanceof ApiError && error.status === 401;
     return (
@@ -19,14 +24,15 @@ export default function RecommendationsPage() {
     );
   }
 
-  if (alertsQuery.isLoading || indicatorsQuery.isLoading) {
+  if (alertsQuery.isLoading || indicatorsQuery.isLoading || spectralQuery.isLoading) {
     return <div className="status">Carregando recomendações...</div>;
   }
 
   const alerts = alertsQuery.alerts;
   const indicators = indicatorsQuery.indicators;
+  const spectralIndices = spectralQuery.spectralIndices;
 
-  if (alerts.length === 0 && indicators.length === 0) {
+  if (alerts.length === 0 && indicators.length === 0 && spectralIndices.length === 0) {
     return (
       <div className="status">Nenhuma recomendação disponível para esta propriedade.</div>
     );
@@ -42,7 +48,15 @@ export default function RecommendationsPage() {
           origem, data, método, confiança quando aplicável e estado de validação.
         </p>
       </section>
+      <SpectralIndices indices={spectralIndices} />
+      <NdviTimeSeriesChart propertyId={id} />
+      <WeatherForecastStrip propertyId={id} />
       <RecommendationList alerts={alerts} indicators={indicators} />
+      <section className="card stack">
+        <Link to={`/propriedades/${id}/observacao`} className="button">
+          Ver observação por satélite
+        </Link>
+      </section>
     </div>
   );
 }

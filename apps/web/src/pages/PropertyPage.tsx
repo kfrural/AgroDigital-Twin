@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import MapCanvas, { type MapOverlay } from "@/components/MapCanvas";
 import PropertyForm, { type PropertyFormValues } from "@/components/PropertyForm";
+import SpectralIndices from "@/components/SpectralIndices";
 import { useAuth } from "@/hooks/useAuth";
 import { useElements } from "@/hooks/useElements";
 import { useQueryClient } from "@tanstack/react-query";
@@ -11,6 +12,7 @@ import {
   useUpdateProperty,
   useUpdatePropertyGeometry
 } from "@/hooks/useProperty";
+import { useSpectralIndices } from "@/hooks/useSpectralIndices";
 import SuggestionReview from "@/components/SuggestionReview";
 import { ApiError } from "@/lib/api";
 import { downloadPropertyGeojson } from "@/lib/downloadGeojson";
@@ -46,6 +48,7 @@ export default function PropertyPage({ overlays, selectedElementId, onSelectedEl
   const { isAuthenticated } = useAuth();
   const { data: property, isLoading, error } = useProperty(id);
   const elementsQuery = useElements(id);
+  const spectralQuery = useSpectralIndices(id);
   const updateProperty = useUpdateProperty();
   const updateGeometry = useUpdatePropertyGeometry();
   const deleteProperty = useDeleteProperty();
@@ -194,9 +197,15 @@ export default function PropertyPage({ overlays, selectedElementId, onSelectedEl
               <dt>Perímetro</dt>
               <dd className="mono">{formatNumber(property.perimeter_m)} m</dd>
             </div>
+            {property.fiscal_module_ha != null ? (
+              <div>
+                <dt>Módulo fiscal</dt>
+                <dd className="mono">{formatNumber(property.fiscal_module_ha)} ha</dd>
+              </div>
+            ) : null}
             <div>
               <dt>Elementos</dt>
-              <dd className="mono">{elementsQuery.elements.length}</dd>
+              <dd className="mono">{property.element_count ?? elementsQuery.elements.length}</dd>
             </div>
             <div>
               <dt>Validação</dt>
@@ -204,6 +213,7 @@ export default function PropertyPage({ overlays, selectedElementId, onSelectedEl
             </div>
           </dl>
         </section>
+        <SpectralIndices indices={spectralQuery.spectralIndices} />
 
         <section className="card stack" aria-labelledby="areas-title">
           <h3 id="areas-title">Controle por área</h3>
@@ -221,6 +231,7 @@ export default function PropertyPage({ overlays, selectedElementId, onSelectedEl
           </div>
           <div className="action-row">
             <Link className="button" to={`/propriedades/${property.id}/recomendacoes`}>Observações e sinais</Link>
+            <Link className="button" to={`/propriedades/${property.id}/observacao`}>Observação por satélite</Link>
             <Link className="button" to={`/propriedades/${property.id}?view=desenho`}>Ver desenho técnico</Link>
           </div>
         </section>

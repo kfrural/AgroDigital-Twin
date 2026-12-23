@@ -114,6 +114,18 @@ export const indicatorSchema = z.object({
 
 export const indicatorListSchema = z.array(indicatorSchema);
 
+export const spectralIndexOutputSchema = z.object({
+  code: z.string(),
+  value: z.union([z.null(), z.coerce.number()]),
+  unit: z.string(),
+  method: z.string(),
+  pixel_count: z.coerce.number(),
+  valid_pixel_count: z.coerce.number(),
+  computed_at: z.string().optional()
+});
+
+export const spectralIndexListSchema = z.array(spectralIndexOutputSchema);
+
 export const alertSchema = z.object({
   id: z.string(),
   property_id: z.string(),

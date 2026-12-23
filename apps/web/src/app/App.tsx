@@ -2,6 +2,7 @@ import { Route, Routes } from "react-router-dom";
 import AppShell from "@/app/AppShell";
 import PublicShell from "@/app/PublicShell";
 import RequireAuth from "@/app/RequireAuth";
+import ErrorBoundary from "@/components/ErrorBoundary";
 import { useAuth } from "@/hooks/useAuth";
 import ElementCategoryPage from "@/pages/ElementCategoryPage";
 import HomePage from "@/pages/HomePage";
@@ -14,6 +15,7 @@ import PropertyDetailPage from "@/pages/PropertyDetailPage";
 import PropertyWorkspacePage from "@/pages/PropertyWorkspacePage";
 import RegisterPage from "@/pages/RegisterPage";
 import RecommendationsPage from "@/pages/RecommendationsPage";
+import SpectralObservationPage from "@/pages/SpectralObservationPage";
 import SystemPage from "@/pages/SystemPage";
 
 export default function App() {
@@ -31,9 +33,18 @@ export default function App() {
       <Route path="/propriedades/:id/detalhe" element={<RequireAuth><PropertyDetailPage /></RequireAuth>} />
       <Route path="/propriedades/:id/elementos/:categoria" element={<RequireAuth><ElementCategoryPage /></RequireAuth>} />
       <Route path="/propriedades/:id/recomendacoes" element={<RequireAuth><RecommendationsPage /></RequireAuth>} />
+      <Route path="/propriedades/:id/observacao" element={<RequireAuth><SpectralObservationPage /></RequireAuth>} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
 
-  return isAuthenticated ? <AppShell>{routes}</AppShell> : <PublicShell>{routes}</PublicShell>;
+  return isAuthenticated ? (
+    <AppShell>
+      <ErrorBoundary>{routes}</ErrorBoundary>
+    </AppShell>
+  ) : (
+    <PublicShell>
+      <ErrorBoundary>{routes}</ErrorBoundary>
+    </PublicShell>
+  );
 }

@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import type { MapOverlay } from "@/components/MapCanvas";
 import PropertyAnalysisPanel from "@/components/PropertyAnalysisPanel";
+import ObservabilityPanel from "@/components/ObservabilityPanel";
 import TerrainPanel from "@/components/TerrainPanel";
 import { useElements } from "@/hooks/useElements";
 import { useProperty } from "@/hooks/useProperty";
@@ -170,7 +171,12 @@ export default function PropertyWorkspacePage() {
             )}
           </section>
 
-          {id && view === "analise" ? <TerrainPanel propertyId={id} /> : null}
+          {id && view === "analise" ? (
+            <>
+              <ObservabilityPanel propertyId={id} />
+              <TerrainPanel propertyId={id} />
+            </>
+          ) : null}
         </>
       )}
     </div>
