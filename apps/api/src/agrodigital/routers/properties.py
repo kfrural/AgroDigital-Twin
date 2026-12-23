@@ -21,6 +21,7 @@ from agrodigital.routers.auth import get_current_user
 from agrodigital.schemas import (
     PropertyCreate,
     PropertyGeometryUpdate,
+    PropertyImportRequest,
     PropertyList,
     PropertyRead,
     PropertyUpdate,
@@ -39,6 +40,12 @@ from agrodigital.services.territory import (
     identify_municipality_by_geometry_db,
     resolve_fiscal_module,
     resolve_fiscal_module_db,
+)
+from agrodigital.services.geo_import import (
+    GeoImportError,
+    create_properties_from_polygons,
+    parse_geojson,
+    parse_kml,
 )
 
 router = APIRouter(prefix="/properties", tags=["properties"])
@@ -404,6 +411,43 @@ def update_property_geometry(
     session.commit()
     session.refresh(property_)
     return _property_read(property_)
+
+
+@router.post("/import", response_model=PropertyRead, status_code=status.HTTP_201_CREATED)
+def import_property(
+    payload: PropertyImportRequest,
+    session: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> PropertyRead:
+    """Importa propriedade(s) via GeoJSON ou KML.
+
+    Aceita exatamente um dos campos: geojson (FeatureCollection/Feature/Geometry)
+    ou kml (string com conteúdo KML). Retorna a primeira propriedade criada.
+    """
+    try:
+        if payload.geojson is not None:
+            polygons = parse_geojson(payload.geojson)
+            source = "geojson_import"
+        else:
+            polygons = parse_kml(payload.kml)
+            source = "kml_import"
+    except GeoImportError as e:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(e),
+        ) from e
+
+    properties = create_properties_from_polygons(
+        session=session,
+        polygons=polygons,
+        owner_id=current_user.id,
+        name=payload.name,
+        geometry_source=source,
+    )
+    session.commit()
+    for prop in properties:
+        session.refresh(prop)
+    return _property_read(properties[0])
 
 
 @router.delete("/{property_id}", status_code=status.HTTP_204_NO_CONTENT)

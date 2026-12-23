@@ -145,6 +145,19 @@ class PropertyGeometryUpdate(BaseModel):
         return validated
 
 
+class PropertyImportRequest(BaseModel):
+    geojson: dict[str, Any] | None = None
+    kml: str | None = None
+    name: str | None = Field(default=None, min_length=1, max_length=160)
+    geometry_source: str = Field(default="geojson_import", max_length=80)
+
+    @model_validator(mode="after")
+    def check_one_source(self) -> "PropertyImportRequest":
+        if (self.geojson is None) == (self.kml is None):
+            raise ValueError("Exactly one of geojson or kml must be provided")
+        return self
+
+
 class TerritoryElementRead(ORMModel):
     id: UUID
     property_id: UUID
