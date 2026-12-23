@@ -126,7 +126,7 @@ export type SpectralIndexOutput = {
   method: string;
   pixel_count: number;
   valid_pixel_count: number;
-  computed_at: string;
+  computed_at?: string;
 };
 
 export type GeoJsonFeature = {

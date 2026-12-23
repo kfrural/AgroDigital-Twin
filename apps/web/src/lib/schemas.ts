@@ -121,7 +121,7 @@ export const spectralIndexOutputSchema = z.object({
   method: z.string(),
   pixel_count: z.coerce.number(),
   valid_pixel_count: z.coerce.number(),
-  computed_at: z.string()
+  computed_at: z.string().optional()
 });
 
 export const spectralIndexListSchema = z.array(spectralIndexOutputSchema);

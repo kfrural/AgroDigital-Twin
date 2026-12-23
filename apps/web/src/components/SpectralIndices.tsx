@@ -72,7 +72,7 @@ export default function SpectralIndices({ indices }: SpectralIndicesProps) {
               </div>
               <div>
                 <dt>Calculado em</dt>
-                <dd className="mono">{index.computed_at}</dd>
+                <dd className="mono">{index.computed_at ?? "Não informado"}</dd>
               </div>
             </dl>
           </div>

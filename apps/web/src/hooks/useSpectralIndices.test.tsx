@@ -62,6 +62,27 @@ describe("useSpectralIndices", () => {
     );
   });
 
+  it("aceita índices sem data de cálculo no item, como retornados pela API", async () => {
+    const fetchMock = vi.fn(async () =>
+      jsonResponse([
+        {
+          code: "NDVI",
+          value: 0.62,
+          unit: "índice",
+          method: "cálculo simulado",
+          pixel_count: 0,
+          valid_pixel_count: 0
+        }
+      ])
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { result } = renderHookWithFetch("p1");
+
+    await waitFor(() => expect(result.current.spectralIndices.length).toBe(1));
+    expect(result.current.spectralIndices[0].computed_at).toBeUndefined();
+  });
+
   it("retorna array vazio quando a propriedade não é informada", () => {
     const { result } = renderHookWithFetch(undefined);
     expect(result.current.spectralIndices).toEqual([]);
