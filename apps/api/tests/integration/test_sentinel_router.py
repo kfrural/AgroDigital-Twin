@@ -3,19 +3,18 @@
 from collections.abc import Iterator
 from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, patch
-from uuid import uuid4
 
 import pytest
 from fastapi import status
 from fastapi.testclient import TestClient
 from geoalchemy2.shape import from_shape
-from shapely.geometry import box, mapping
+from shapely.geometry import box
 
 from agrodigital.db import get_db
 from agrodigital.main import app
 from agrodigital.models import Property, User
 from agrodigital.routers.auth import get_current_user
-from agrodigital.schemas import SentinelIngestRequest, SentinelSceneList, SentinelSceneRead
+from agrodigital.schemas import SentinelIngestRequest
 
 pytestmark = pytest.mark.integration
 
@@ -268,7 +267,7 @@ class TestLandCoverClassify:
         rasterio_available = False
         if importlib.util.find_spec("rasterio") is not None:
             try:
-                import rasterio
+                __import__("rasterio")
                 rasterio_available = True
             except ImportError:
                 pass
