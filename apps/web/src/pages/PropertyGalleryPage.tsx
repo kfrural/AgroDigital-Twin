@@ -2,14 +2,21 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import DashboardHero from "@/components/DashboardHero";
 import PropertyCard from "@/components/PropertyCard";
+import GeoImportDialog from "@/components/GeoImportDialog";
 import { useProperties, type PropertyFilters } from "@/hooks/useProperties";
 import { ApiError } from "@/lib/api";
 import { clearToken } from "@/lib/auth";
 
 export default function PropertyGalleryPage() {
   const [filters, setFilters] = useState<PropertyFilters>({});
+  const [showImportDialog, setShowImportDialog] = useState(false);
   const { properties, isLoading, error, refetch } = useProperties(filters);
   const unauthorized = error instanceof ApiError && error.status === 401;
+
+  const handleImportSuccess = () => {
+    setShowImportDialog(false);
+    refetch();
+  };
 
   useEffect(() => {
     if (unauthorized) {
@@ -103,6 +110,17 @@ export default function PropertyGalleryPage() {
         </div>
       ) : null}
 
+      <div className="gallery-header action-row">
+        <h2>Propriedades</h2>
+        <button
+          className="button secondary"
+          type="button"
+          onClick={() => setShowImportDialog(true)}
+        >
+          Importar GeoJSON/KML
+        </button>
+      </div>
+
       <section className="property-gallery" aria-label="Propriedades">
         {properties.map((property) => (
           <PropertyCard key={property.id} property={property} />
@@ -117,6 +135,12 @@ export default function PropertyGalleryPage() {
           <span className="muted">Desenhar um novo perímetro</span>
         </Link>
       </section>
+
+      <GeoImportDialog
+        isOpen={showImportDialog}
+        onClose={() => setShowImportDialog(false)}
+        onSuccess={handleImportSuccess}
+      />
 
       {!isLoading && !error && properties.length === 0 ? (
         <p className="muted empty-state">
