@@ -81,10 +81,7 @@ def check_api_lint(project_root: Path) -> Tuple[bool, str]:
 def check_api_tests(project_root: Path) -> Tuple[bool, str]:
     """Executa testes do backend."""
     print("🔍 Executando testes do backend...")
-    success, output = run_command(
-        ["cd", "apps/api", "&&", "uv", "run", "pytest", "-x", "-q"],
-        cwd=project_root
-    )
+    success, output = run_command(["make", "test"], cwd=project_root)
     return success, output
 
 
