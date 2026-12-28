@@ -29,6 +29,12 @@ from agrodigital.schemas import (
 )
 from agrodigital.services.classification import classify_fiscal_module
 from agrodigital.services.data_sources import get_or_create_data_source
+from agrodigital.services.geo_import import (
+    GeoImportError,
+    create_properties_from_polygons,
+    parse_geojson,
+    parse_kml,
+)
 from agrodigital.services.geometry import (
     area_hectares,
     perimeter_meters,
@@ -40,12 +46,6 @@ from agrodigital.services.territory import (
     identify_municipality_by_geometry_db,
     resolve_fiscal_module,
     resolve_fiscal_module_db,
-)
-from agrodigital.services.geo_import import (
-    GeoImportError,
-    create_properties_from_polygons,
-    parse_geojson,
-    parse_kml,
 )
 
 router = APIRouter(prefix="/properties", tags=["properties"])
@@ -428,22 +428,31 @@ def import_property(
         if payload.geojson is not None:
             polygons = parse_geojson(payload.geojson)
             source = "geojson_import"
-        else:
+        elif payload.kml is not None:
             polygons = parse_kml(payload.kml)
             source = "kml_import"
+        else:
+            raise GeoImportError("Informe geojson ou kml")
     except GeoImportError as e:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=str(e),
         ) from e
 
-    properties = create_properties_from_polygons(
-        session=session,
-        polygons=polygons,
-        owner_id=current_user.id,
-        name=payload.name,
-        geometry_source=source,
-    )
+    try:
+        properties = create_properties_from_polygons(
+            session=session,
+            polygons=polygons,
+            owner_id=current_user.id,
+            name=payload.name,
+            geometry_source=source,
+        )
+    except ValueError as e:
+        session.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(e),
+        ) from e
     session.commit()
     for prop in properties:
         session.refresh(prop)

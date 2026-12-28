@@ -152,7 +152,7 @@ class PropertyImportRequest(BaseModel):
     geometry_source: str = Field(default="geojson_import", max_length=80)
 
     @model_validator(mode="after")
-    def check_one_source(self) -> "PropertyImportRequest":
+    def check_one_source(self) -> PropertyImportRequest:
         if (self.geojson is None) == (self.kml is None):
             raise ValueError("Exactly one of geojson or kml must be provided")
         return self

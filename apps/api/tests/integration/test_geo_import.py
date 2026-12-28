@@ -7,8 +7,10 @@ from fastapi.testclient import TestClient
 
 from agrodigital.db import get_db
 from agrodigital.main import app
-from agrodigital.models import Property, User
+from agrodigital.models import User
 from agrodigital.routers.auth import get_current_user
+
+pytestmark = pytest.mark.integration
 
 
 @pytest.fixture
@@ -42,7 +44,12 @@ class TestGeoImport:
             "type": "FeatureCollection",
             "features": [{
                 "type": "Feature",
-                "geometry": {"type": "Polygon", "coordinates": [[[-44, -20], [-43.9, -20], [-43.9, -19.9], [-44, -19.9], [-44, -20]]]},
+                "geometry": {
+                    "type": "Polygon",
+                    "coordinates": [[
+                        [-44, -20], [-43.9, -20], [-43.9, -19.9], [-44, -19.9], [-44, -20]
+                    ]],
+                },
                 "properties": {"name": "Imported Farm"}
             }]
         }
@@ -63,12 +70,23 @@ class TestGeoImport:
             "features": [
                 {
                     "type": "Feature",
-                    "geometry": {"type": "Polygon", "coordinates": [[[-44, -20], [-43.9, -20], [-43.9, -19.9], [-44, -19.9], [-44, -20]]]},
+                    "geometry": {
+                    "type": "Polygon",
+                    "coordinates": [[
+                        [-44, -20], [-43.9, -20], [-43.9, -19.9], [-44, -19.9], [-44, -20]
+                    ]],
+                },
                     "properties": {"name": "Farm 1"}
                 },
                 {
                     "type": "Feature",
-                    "geometry": {"type": "Polygon", "coordinates": [[[-43.8, -20], [-43.7, -20], [-43.7, -19.9], [-43.8, -19.9], [-43.8, -20]]]},
+                    "geometry": {
+                        "type": "Polygon",
+                        "coordinates": [[
+                            [-43.8, -20], [-43.7, -20], [-43.7, -19.9],
+                            [-43.8, -19.9], [-43.8, -20]
+                        ]],
+                    },
                     "properties": {"name": "Farm 2"}
                 }
             ]
@@ -146,5 +164,30 @@ class TestGeoImport:
         response = client.post(
             "/api/v1/properties/import",
             json={"geojson": geojson, "name": "Test"}
+        )
+        assert response.status_code == 422
+
+    def test_import_rejects_geometry_outside_brazil(self, client, owner):
+        """Rejeita geometria fora dos limites aproximados do Brasil com mensagem clara."""
+        geojson = {
+            "type": "Polygon",
+            "coordinates": [[[10, 40], [10.1, 40], [10.1, 40.1], [10, 40.1], [10, 40]]],
+        }
+        response = client.post(
+            "/api/v1/properties/import",
+            json={"geojson": geojson, "name": "Fora do Brasil"}
+        )
+        assert response.status_code == 422
+        assert "Brasil" in response.json()["detail"]
+
+    def test_import_rejects_self_intersecting_polygon(self, client, owner):
+        """Rejeita polígono com auto-intersecção."""
+        geojson = {
+            "type": "Polygon",
+            "coordinates": [[[-44, -20], [-43.8, -19.8], [-43.8, -20.2], [-44, -19.8], [-44, -20]]],
+        }
+        response = client.post(
+            "/api/v1/properties/import",
+            json={"geojson": geojson, "name": "Inválido"}
         )
         assert response.status_code == 422
