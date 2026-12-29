@@ -160,6 +160,34 @@ describe("PropertyDrawingView", () => {
     expect(screen.getByText("Erro ao carregar propriedade.")).toBeTruthy();
   });
 
+  it("edita e salva o perímetro pela API", async () => {
+    const fetchMock = createFetchMock();
+    renderDetailPage(fetchMock);
+
+    await screen.findByLabelText("Desenho da propriedade Fazenda Serra");
+    fireEvent.click(screen.getByRole("button", { name: "Editar perímetro" }));
+    expect(await screen.findByRole("region", { name: "Edição de perímetro" })).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText("Longitude do vértice 1"), {
+      target: { value: "-44.2" }
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(
+          (call) => {
+            const [url, init] = call as unknown as [string | URL | Request, RequestInit | undefined];
+            return String(url).includes("/properties/p1/geometry") && init?.method === "PUT";
+          }
+        )
+      ).toBe(true)
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText("Desenho da propriedade Fazenda Serra")).toBeTruthy()
+    );
+  });
+
   it("mostra erro quando o download do GeoJSON falha", async () => {
     const fetchMock = vi.fn(async (input: string | URL | Request) => {
       const url = String(input);

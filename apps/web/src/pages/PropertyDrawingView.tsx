@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import PropertyDrawingEditor from "@/components/PropertyDrawingEditor";
 import PropertyDrawingViewer from "@/components/PropertyDrawingViewer";
 import { useAuth } from "@/hooks/useAuth";
 import { useElements } from "@/hooks/useElements";
-import { useProperty } from "@/hooks/useProperty";
+import { useProperty, useUpdatePropertyGeometry } from "@/hooks/useProperty";
 import { useTerrain } from "@/hooks/useTerrain";
 import { ApiError } from "@/lib/api";
 import { downloadPropertyGeojson } from "@/lib/downloadGeojson";
@@ -19,7 +20,7 @@ import {
   slugifyFilename,
   validationLabel
 } from "@/lib/formatters";
-import type { TerritoryElement } from "@/types/api";
+import type { GeoJsonGeometry, TerritoryElement } from "@/types/api";
 
 function categoryLabel(element: TerritoryElement): string {
   return findElementCategory(element.category)?.label ?? element.category;
@@ -43,6 +44,9 @@ export default function PropertyDrawingView() {
   const { data: property, isLoading, error } = useProperty(id);
   const elementsQuery = useElements(id);
   const { data: terrain } = useTerrain(id);
+  const updateGeometry = useUpdatePropertyGeometry();
+  const [isEditing, setIsEditing] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [isDownloading, setIsDownloading] = useState(false);
   const [selectedElementId, setSelectedElementId] = useState<string | null>(null);
@@ -75,6 +79,27 @@ export default function PropertyDrawingView() {
       elementId: element.id,
       nonce: (prev?.nonce ?? 0) + 1
     }));
+  };
+
+  const handleSaveGeometry = async (geometry: GeoJsonGeometry) => {
+    if (!property) {
+      return;
+    }
+    setEditError(null);
+    try {
+      await updateGeometry.mutateAsync({
+        id: property.id,
+        geometry,
+        inferences: property.inferences
+      });
+      setIsEditing(false);
+    } catch (err) {
+      setEditError(
+        err instanceof ApiError
+          ? err.message
+          : "Não foi possível salvar o perímetro."
+      );
+    }
   };
 
   if (isLoading) {
@@ -110,15 +135,28 @@ export default function PropertyDrawingView() {
       ) : null}
 
       <section className="card drawing-shell stack" aria-label="Visor de desenho técnico">
-        <PropertyDrawingViewer
-          property={property}
-          elements={elements}
-          terrain={terrain}
-          selectedElementId={selectedElementId}
-          onSelectElement={(element) => setSelectedElementId(element?.id ?? null)}
-          focusRequest={focusRequest}
-        />
-        {selectedElement ? (
+        {isEditing ? (
+          <PropertyDrawingEditor
+            geometry={property.geometry}
+            onSave={handleSaveGeometry}
+            onCancel={() => {
+              setEditError(null);
+              setIsEditing(false);
+            }}
+            isSaving={updateGeometry.isPending}
+            error={editError}
+          />
+        ) : (
+          <PropertyDrawingViewer
+            property={property}
+            elements={elements}
+            terrain={terrain}
+            selectedElementId={selectedElementId}
+            onSelectElement={(element) => setSelectedElementId(element?.id ?? null)}
+            focusRequest={focusRequest}
+          />
+        )}
+        {selectedElement && !isEditing ? (
           <div className="detail-selected-banner" role="status" aria-label="Elemento selecionado">
             <div className="stack">
               <strong>{selectedElement.name ?? categoryLabel(selectedElement)}</strong>
@@ -151,9 +189,19 @@ export default function PropertyDrawingView() {
           className="button primary"
           type="button"
           onClick={handleDownload}
-          disabled={isDownloading}
+          disabled={isDownloading || isEditing}
         >
           {isDownloading ? "Baixando GeoJSON..." : "Baixar GeoJSON"}
+        </button>
+        <button
+          className="button"
+          type="button"
+          onClick={() => {
+            setEditError(null);
+            setIsEditing((current) => !current);
+          }}
+        >
+          {isEditing ? "Fechar edição" : "Editar perímetro"}
         </button>
       </div>
 

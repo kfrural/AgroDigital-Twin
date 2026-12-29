@@ -309,7 +309,7 @@ git commit -m "feat(web): enhance NDVI time series chart with zoom, date range, 
 - Consumes: `useUpdatePropertyGeometry` hook, `PropertyGeometryUpdate` schema
 - Produces: Edit mode with vertex drag, add/remove vertices, save/cancel
 
-- [ ] **Step 1: Write failing test for edit mode**
+- [x] **Step 1: Write failing test for edit mode**
 
 ```tsx
 it("enters edit mode and allows vertex drag", async () => {
@@ -323,12 +323,12 @@ it("enters edit mode and allows vertex drag", async () => {
 });
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `npm --prefix apps/web run test -- --run src/components/PropertyDrawingEditor.test.tsx`
 Expected: FAIL (edit mode not implemented)
 
-- [ ] **Step 3: Add edit mode state to `PropertyDrawingViewer`**
+- [x] **Step 3: Add edit mode state to `PropertyDrawingViewer`**
 
 ```tsx
 const [editMode, setEditMode] = useState(false);
@@ -338,7 +338,7 @@ const [draftVertices, setDraftVertices] = useState<Point[]>(propertyPoints);
 // On save: call onGeometryChange(draftVertices) callback
 ```
 
-- [ ] **Step 4: Add edit controls to `PropertyDrawingView`**
+- [x] **Step 4: Add edit controls to `PropertyDrawingView`**
 
 ```tsx
 const [editMode, setEditMode] = useState(false);
@@ -350,12 +350,12 @@ const handleSave = async (newVertices: Point[]) => {
 };
 ```
 
-- [ ] **Step 5: Run test to verify it passes**
+- [x] **Step 5: Run test to verify it passes**
 
 Run: `npm --prefix apps/web run test -- --run src/components/PropertyDrawingEditor.test.tsx`
 Expected: PASS
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add apps/web/src/components/PropertyDrawingViewer.tsx apps/web/src/pages/PropertyDrawingView.tsx apps/web/src/components/PropertyDrawingEditor.tsx apps/web/src/components/PropertyDrawingEditor.test.tsx
