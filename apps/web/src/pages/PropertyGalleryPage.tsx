@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import DashboardHero from "@/components/DashboardHero";
+import DemoDataLoader from "@/components/DemoDataLoader";
 import PropertyCard from "@/components/PropertyCard";
 import GeoImportDialog from "@/components/GeoImportDialog";
 import { useProperties, type PropertyFilters } from "@/hooks/useProperties";
@@ -112,13 +113,16 @@ export default function PropertyGalleryPage() {
 
       <div className="gallery-header action-row">
         <h2>Propriedades</h2>
-        <button
-          className="button secondary"
-          type="button"
-          onClick={() => setShowImportDialog(true)}
-        >
-          Importar GeoJSON/KML
-        </button>
+        <div className="action-row">
+          <DemoDataLoader onSuccess={refetch} />
+          <button
+            className="button secondary"
+            type="button"
+            onClick={() => setShowImportDialog(true)}
+          >
+            Importar GeoJSON/KML
+          </button>
+        </div>
       </div>
 
       <section className="property-gallery" aria-label="Propriedades">

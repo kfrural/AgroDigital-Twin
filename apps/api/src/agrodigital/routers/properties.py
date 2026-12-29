@@ -29,6 +29,7 @@ from agrodigital.schemas import (
 )
 from agrodigital.services.classification import classify_fiscal_module
 from agrodigital.services.data_sources import get_or_create_data_source
+from agrodigital.services.demo_data import create_demo_property
 from agrodigital.services.geo_import import (
     GeoImportError,
     create_properties_from_polygons,
@@ -356,6 +357,15 @@ def list_properties(
         statement.order_by(Property.created_at.desc()).limit(limit).offset(offset)
     ).all()
     return PropertyList(root=[_property_read(item) for item in properties])
+
+
+@router.post("/demo", response_model=PropertyRead, status_code=status.HTTP_201_CREATED)
+def create_demo(
+    session: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> PropertyRead:
+    property_ = create_demo_property(session, current_user.id)
+    return _property_read(property_)
 
 
 @router.get("/{property_id}", response_model=PropertyRead)

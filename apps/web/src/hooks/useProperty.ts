@@ -45,6 +45,14 @@ export function useCreateProperty() {
   });
 }
 
+export function useCreateDemoProperty() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiPost<Property>("/properties/demo", {}),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["properties"] })
+  });
+}
+
 export function useUpdateProperty() {
   const queryClient = useQueryClient();
   return useMutation({

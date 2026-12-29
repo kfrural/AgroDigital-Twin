@@ -378,7 +378,7 @@ git commit -m "feat(web): add property boundary editing mode with vertex drag"
 - Consumes: `PropertyCreate`, `TerritoryElement`, indicator/alert/terrain services
 - Produces: `POST /properties/demo` creates property with simulated elements, indicators, alerts, terrain
 
-- [ ] **Step 1: Write failing test for demo endpoint**
+- [x] **Step 1: Write failing test for demo endpoint**
 
 ```python
 def test_create_demo_property(db_session, owner):
@@ -390,12 +390,12 @@ def test_create_demo_property(db_session, owner):
     # Verify simulated elements, indicators, alerts created
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `docker exec infra-api-1 sh -c "cd /app && PYTHONPATH=src:pipelines python3 -m pytest tests/integration/test_demo_data.py -v"`
 Expected: FAIL (endpoint not implemented)
 
-- [ ] **Step 3: Implement `DemoDataService` in `demo_data.py`**
+- [x] **Step 3: Implement `DemoDataService` in `demo_data.py`**
 
 ```python
 def create_demo_property(session: Session, owner_id: UUID) -> Property:
@@ -409,7 +409,7 @@ def create_demo_property(session: Session, owner_id: UUID) -> Property:
     return property
 ```
 
-- [ ] **Step 4: Add demo endpoint to `properties.py`**
+- [x] **Step 4: Add demo endpoint to `properties.py`**
 
 ```python
 @router.post("/demo", response_model=PropertyRead, status_code=status.HTTP_201_CREATED)
@@ -421,7 +421,7 @@ def create_demo_property(
     return _property_read(property_)
 ```
 
-- [ ] **Step 5: Implement frontend `DemoDataLoader` component**
+- [x] **Step 5: Implement frontend `DemoDataLoader` component**
 
 ```tsx
 export function DemoDataLoader({ onSuccess }: Props) {
@@ -431,13 +431,13 @@ export function DemoDataLoader({ onSuccess }: Props) {
 }
 ```
 
-- [ ] **Step 6: Run tests to verify they pass**
+- [x] **Step 6: Run tests to verify they pass**
 
 Run: `docker exec infra-api-1 ... pytest tests/integration/test_demo_data.py -v`
 Run: `npm --prefix apps/web run test -- --run src/components/DemoDataLoader.test.tsx`
 Expected: PASS
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add apps/api/src/agrodigital/services/demo_data.py apps/api/src/agrodigital/routers/properties.py apps/api/tests/integration/test_demo_data.py apps/web/src/components/DemoDataLoader.tsx apps/web/src/pages/PropertyGalleryPage.tsx apps/web/src/components/DemoDataLoader.test.tsx
