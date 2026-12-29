@@ -209,6 +209,7 @@ export type NdviTimeSeries = {
   unit: string;
   method: string;
   data_points: NdviTimeSeriesPoint[];
+  ndwi_points?: NdviTimeSeriesPoint[];
   start_date: string;
   end_date: string;
   data_quality: "good" | "partial" | "poor" | string;

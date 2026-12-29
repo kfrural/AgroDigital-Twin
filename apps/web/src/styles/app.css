@@ -3537,6 +3537,46 @@ th { font-size: 12px; color: var(--ink-muted); font-weight: 600; }
   font-variant-numeric: tabular-nums;
 }
 
+.ndvi-chart__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.ndvi-chart__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--text-12);
+  color: var(--ink-muted);
+}
+
+.ndvi-chart__field input[type="date"],
+.ndvi-chart__field input[type="range"] {
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+
+.ndvi-chart__field--zoom { min-width: 180px; flex: 1; }
+.ndvi-chart__field--zoom input[type="range"] { padding: 0; }
+
+.ndvi-chart__checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  font-size: var(--text-12);
+  color: var(--ink);
+  cursor: pointer;
+}
+
 .ndvi-chart__svg {
   width: 100%;
   height: auto;
@@ -3545,6 +3585,7 @@ th { font-size: 12px; color: var(--ink-muted); font-weight: 600; }
 
 .ndvi-chart__axis { stroke: var(--line-strong); stroke-width: 1; }
 .ndvi-chart__line { stroke: var(--brand); stroke-width: 2.2; }
+.ndvi-chart__line--ndwi { stroke: var(--ink-muted); stroke-dasharray: 5 4; }
 .ndvi-chart__dot { fill: var(--brand); }
 .ndvi-chart__label { fill: var(--ink-muted); font-size: 11px; }
 

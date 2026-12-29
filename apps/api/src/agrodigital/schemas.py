@@ -534,9 +534,10 @@ class NdviTimeSeriesResponse(BaseModel):
     unit: str = "ratio"
     method: str
     data_points: list[NdviTimeSeriesPoint]
+    ndwi_points: list[NdviTimeSeriesPoint] = []
     start_date: datetime
     end_date: datetime
-    data_quality: str  # "good", "partial", "poor"
+    data_quality: str
     interpolation_used: bool = False
 
 
@@ -545,8 +546,9 @@ class NdviTimeSeriesRequest(BaseModel):
     element_id: UUID | None = None
     start_date: datetime
     end_date: datetime
-    interpolation: bool = True  # interpolar valores nulos
-    max_cloud_cover: float | None = 20.0  # % máximo de nuvem aceitável
+    interpolation: bool = True
+    max_cloud_cover: float | None = 20.0
+    include_ndwi: bool = False
 
 
 # --- Sentinel-2 Ingestion ---

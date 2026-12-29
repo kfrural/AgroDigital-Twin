@@ -237,7 +237,7 @@ git commit -m "feat(web): add GeoJSON/KML import dialog to property gallery"
 - Consumes: `useNdviTimeSeries` hook, `NdviTimeSeries` type
 - Produces: Interactive chart with zoom/pan, date range selector, NDVI+NDWI toggle
 
-- [ ] **Step 1: Write failing test for enhanced chart**
+- [x] **Step 1: Write failing test for enhanced chart**
 
 ```tsx
 it("shows date range picker and zooms on brush", async () => {
@@ -249,12 +249,12 @@ it("shows date range picker and zooms on brush", async () => {
 });
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `npm --prefix apps/web run test -- --run src/components/TimeSeriesChart.test.tsx`
 Expected: FAIL (features not implemented)
 
-- [ ] **Step 3: Add date range state and brush zoom to `NdviTimeSeriesChart`**
+- [x] **Step 3: Add date range state and brush zoom to `NdviTimeSeriesChart`**
 
 ```tsx
 const [dateRange, setDateRange] = useState<{start: Date; end: Date} | null>(null);
@@ -265,7 +265,7 @@ const [showNdwi, setShowNdwi] = useState(false);
 // Add toggle: "Mostrar NDWI" checkbox
 ```
 
-- [ ] **Step 4: Update `useNdviTimeSeries` to accept date range**
+- [x] **Step 4: Update `useNdviTimeSeries` to accept date range**
 
 ```typescript
 export function useNdviTimeSeries(propertyId: string | undefined, options?: {startDate?: string; endDate?: string; showNdwi?: boolean}) {
@@ -283,12 +283,12 @@ export function useNdviTimeSeries(propertyId: string | undefined, options?: {sta
 }
 ```
 
-- [ ] **Step 5: Run test to verify it passes**
+- [x] **Step 5: Run test to verify it passes**
 
 Run: `npm --prefix apps/web run test -- --run src/components/TimeSeriesChart.test.tsx`
 Expected: PASS
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add apps/web/src/components/NdviTimeSeriesChart.tsx apps/web/src/hooks/useObservability.ts apps/web/src/components/TimeSeriesChart.test.tsx
