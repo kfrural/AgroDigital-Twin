@@ -85,6 +85,7 @@ def _demo_terrain_payload(property_id: UUID, now: datetime) -> dict[str, object]
             "max_elevation_m": 824,
             "mean_elevation_m": 815.0,
             "relief_m": 18,
+            "sample_count": 4,
             "method": "simulado",
             "validation_status": "pending",
             "simulated": True,
@@ -117,6 +118,7 @@ def _demo_terrain_payload(property_id: UUID, now: datetime) -> dict[str, object]
                 }
             ],
         },
+        "buildings": {"type": "FeatureCollection", "features": []},
         "limitations": [DISCLAIMER],
     }
 
