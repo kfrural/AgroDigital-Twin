@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import PropertyDrawingEditor from "@/components/PropertyDrawingEditor";
 import PropertyDrawingViewer from "@/components/PropertyDrawingViewer";
+import ReportGenerator from "@/components/ReportGenerator";
 import { useAuth } from "@/hooks/useAuth";
 import { useElements } from "@/hooks/useElements";
 import { useProperty, useUpdatePropertyGeometry } from "@/hooks/useProperty";
@@ -204,6 +205,15 @@ export default function PropertyDrawingView() {
           {isEditing ? "Fechar edição" : "Editar perímetro"}
         </button>
       </div>
+
+      <section className="card stack" aria-label="Relatório exportável da propriedade">
+        <h2>Relatório</h2>
+        <ReportGenerator
+          propertyId={property.id}
+          propertyName={property.name}
+          disabled={isEditing}
+        />
+      </section>
 
       <dl className="card detail-summary-grid" aria-label="Medidas e situação da propriedade">
         <div>

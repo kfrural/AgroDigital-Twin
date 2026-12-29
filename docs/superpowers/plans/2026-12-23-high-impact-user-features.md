@@ -460,7 +460,7 @@ git commit -m "feat: add demo property loader with simulated observations for on
 - Consumes: Property, elements, indicators, alerts, terrain, CAR audit, credit risk, RAG
 - Produces: `GET /properties/{id}/report?format=geojson|html|pdf` with full data + disclaimers
 
-- [ ] **Step 1: Write failing test for report endpoint**
+- [x] **Step 1: Write failing test for report endpoint**
 
 ```python
 def test_generate_property_report(db_session, owner, property_):
@@ -472,12 +472,12 @@ def test_generate_property_report(db_session, owner, property_):
     # Verify structure includes property, elements, disclaimers
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `docker exec infra-api-1 ... pytest tests/integration/test_report.py -v`
 Expected: FAIL (endpoint not implemented)
 
-- [ ] **Step 3: Implement `ReportService` in `report.py`**
+- [x] **Step 3: Implement `ReportService` in `report.py`**
 
 ```python
 def generate_geojson_report(property: Property, elements: list, indicators: list, alerts: list, terrain: TerrainSnapshot | None) -> dict:
@@ -502,7 +502,7 @@ def generate_html_report(...) -> str:
     # Use Jinja2 template
 ```
 
-- [ ] **Step 4: Add report endpoint to `properties.py`**
+- [x] **Step 4: Add report endpoint to `properties.py`**
 
 ```python
 @router.get("/{property_id}/report")
@@ -518,7 +518,7 @@ def get_property_report(
     # Return Response with appropriate media type
 ```
 
-- [ ] **Step 5: Implement frontend `ReportGenerator` component**
+- [x] **Step 5: Implement frontend `ReportGenerator` component**
 
 ```tsx
 export function ReportGenerator({ propertyId }: Props) {
@@ -538,13 +538,13 @@ export function ReportGenerator({ propertyId }: Props) {
 }
 ```
 
-- [ ] **Step 6: Run tests to verify they pass**
+- [x] **Step 6: Run tests to verify they pass**
 
 Run: `docker exec infra-api-1 ... pytest tests/integration/test_report.py -v`
 Run: `npm --prefix apps/web run test -- --run src/components/ReportGenerator.test.tsx`
 Expected: PASS
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add apps/api/src/agrodigital/services/report.py apps/api/src/agrodigital/routers/properties.py apps/api/tests/integration/test_report.py apps/web/src/components/ReportGenerator.tsx apps/web/src/pages/PropertyDrawingView.tsx apps/web/src/components/ReportGenerator.test.tsx
@@ -552,6 +552,8 @@ git commit -m "feat: add exportable property report (GeoJSON/HTML/PDF) with disc
 ```
 
 ---
+
+Decisão adotada para este scaffold: `format=pdf` responde 501 com orientação para gerar o HTML e usar Imprimir > Salvar como PDF no navegador. Justificativa: sem dependência de geração de PDF binário no backend, o relatório HTML atende à exportação em PDF sem inventar conteúdo ou adicionar bibliotecas não decididas.
 
 ## Summary
 

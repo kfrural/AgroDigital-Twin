@@ -5,7 +5,7 @@ from collections.abc import Mapping
 from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
@@ -41,6 +41,7 @@ from agrodigital.services.geometry import (
     perimeter_meters,
     validate_polygon,
 )
+from agrodigital.services.report import generate_report, report_filename
 from agrodigital.services.suggestions import PROCESSING_VERSION
 from agrodigital.services.territory import (
     identify_municipality,
@@ -376,6 +377,32 @@ def read_property(
 ) -> PropertyRead:
     property_ = get_owned_property(property_id, session, current_user)
     return _property_read(property_)
+
+
+@router.get("/{property_id}/report")
+def get_property_report(
+    property_id: UUID,
+    format: Literal["geojson", "html", "pdf"] = Query(default="geojson"),
+    session: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> Response:
+    property_ = get_owned_property(property_id, session, current_user)
+    if format == "pdf":
+        raise HTTPException(
+            status_code=status.HTTP_501_NOT_IMPLEMENTED,
+            detail=(
+                "Geração de PDF binário não está disponível nesta versão. "
+                "Gere o relatório em HTML e use Imprimir > Salvar como PDF no navegador."
+            ),
+        )
+    content, media_type = generate_report(session, property_, format)
+    return Response(
+        content=content,
+        media_type=media_type,
+        headers={
+            "Content-Disposition": f'attachment; filename="{report_filename(property_, format)}"'
+        },
+    )
 
 
 @router.patch("/{property_id}", response_model=PropertyRead)
