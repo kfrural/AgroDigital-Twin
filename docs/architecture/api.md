@@ -305,6 +305,26 @@ respostas são de observação ou apoio, nunca diagnóstico, laudo ou garantia.
   há modelo, sem exibir produtividade inventada.
 - `GET /dashboard/summary`: KPIs agregados das propriedades do usuário
   autenticado.
+- `POST /properties/import`: importa propriedades a partir de GeoJSON ou KML,
+  valida polígonos e limites do Brasil, e devolve a primeira propriedade criada.
+- `POST /properties/demo`: cria propriedade com elementos, indicadores, alertas e
+  terreno explicitamente simulados (`geometry_source="simulado"` e
+  `attributes.simulated=true`) para onboarding, sem inventar dados reais.
+- `GET /properties/{propertyId}/report?format=geojson|html`: exporta relatório
+  observacional com elementos, indicadores, alertas, origens, limitações e
+  aviso de não diagnóstico; isolado por `owner_id`. `format=pdf` responde `501`
+  com orientação para imprimir o HTML e salvar como PDF.
+
+Decisão adotada para este scaffold: não adicionar biblioteca de PDF binário ao
+backend; o relatório HTML é imprimível e o navegador oferece "Salvar como PDF".
+Justificativa: evita nova dependência e margem de erro na renderização de
+relatórios, mantendo o PDF acessível sem inventar conteúdo.
+
+Decisão adotada para este scaffold: `POST /properties/{propertyId}/ndvi/timeseries`
+aceita `include_ndwi` e devolve `ndwi_points` junto à série NDVI existente,
+permitindo recorte por `start_date`/`end_date` no frontend sem quebrar o contrato
+anterior. Justificativa: reutiliza a mesma base observacional e preserva clientes
+que enviam apenas `days`.
 
 ## Saúde e operação
 

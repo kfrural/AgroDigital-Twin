@@ -145,6 +145,19 @@ class PropertyGeometryUpdate(BaseModel):
         return validated
 
 
+class PropertyImportRequest(BaseModel):
+    geojson: dict[str, Any] | None = None
+    kml: str | None = None
+    name: str | None = Field(default=None, min_length=1, max_length=160)
+    geometry_source: str = Field(default="geojson_import", max_length=80)
+
+    @model_validator(mode="after")
+    def check_one_source(self) -> PropertyImportRequest:
+        if (self.geojson is None) == (self.kml is None):
+            raise ValueError("Exactly one of geojson or kml must be provided")
+        return self
+
+
 class TerritoryElementRead(ORMModel):
     id: UUID
     property_id: UUID
@@ -521,9 +534,10 @@ class NdviTimeSeriesResponse(BaseModel):
     unit: str = "ratio"
     method: str
     data_points: list[NdviTimeSeriesPoint]
+    ndwi_points: list[NdviTimeSeriesPoint] = []
     start_date: datetime
     end_date: datetime
-    data_quality: str  # "good", "partial", "poor"
+    data_quality: str
     interpolation_used: bool = False
 
 
@@ -532,8 +546,9 @@ class NdviTimeSeriesRequest(BaseModel):
     element_id: UUID | None = None
     start_date: datetime
     end_date: datetime
-    interpolation: bool = True  # interpolar valores nulos
-    max_cloud_cover: float | None = 20.0  # % máximo de nuvem aceitável
+    interpolation: bool = True
+    max_cloud_cover: float | None = 20.0
+    include_ndwi: bool = False
 
 
 # --- Sentinel-2 Ingestion ---

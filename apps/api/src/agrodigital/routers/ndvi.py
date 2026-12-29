@@ -73,6 +73,7 @@ async def get_ndvi_timeseries(
         end_date=payload.end_date,
         interpolate=payload.interpolation,
         max_cloud_cover=payload.max_cloud_cover,
+        include_ndwi=payload.include_ndwi,
     )
 
     return NdviTimeSeriesResponse(**result)

@@ -547,7 +547,7 @@ def _latest_indicator_summary(session: Session, property_id) -> dict[str, Any] |
         summary["ndvi"] = {
             "value": ndvi.value,
             "unit": ndvi.unit,
-            "computed_at": ndvi.computed_at,
+            "computed_at": ndvi.computed_at.isoformat(),
             "method": ndvi.method,
             "validation_status": ndvi.validation_status,
         }
@@ -555,7 +555,7 @@ def _latest_indicator_summary(session: Session, property_id) -> dict[str, Any] |
         summary["ndwi"] = {
             "value": ndwi.value,
             "unit": ndwi.unit,
-            "computed_at": ndwi.computed_at,
+            "computed_at": ndwi.computed_at.isoformat(),
             "method": ndwi.method,
             "validation_status": ndwi.validation_status,
         }

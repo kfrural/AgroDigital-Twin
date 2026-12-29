@@ -5,7 +5,7 @@ from collections.abc import Mapping
 from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
@@ -21,6 +21,7 @@ from agrodigital.routers.auth import get_current_user
 from agrodigital.schemas import (
     PropertyCreate,
     PropertyGeometryUpdate,
+    PropertyImportRequest,
     PropertyList,
     PropertyRead,
     PropertyUpdate,
@@ -28,11 +29,19 @@ from agrodigital.schemas import (
 )
 from agrodigital.services.classification import classify_fiscal_module
 from agrodigital.services.data_sources import get_or_create_data_source
+from agrodigital.services.demo_data import create_demo_property
+from agrodigital.services.geo_import import (
+    GeoImportError,
+    create_properties_from_polygons,
+    parse_geojson,
+    parse_kml,
+)
 from agrodigital.services.geometry import (
     area_hectares,
     perimeter_meters,
     validate_polygon,
 )
+from agrodigital.services.report import generate_report, report_filename
 from agrodigital.services.suggestions import PROCESSING_VERSION
 from agrodigital.services.territory import (
     identify_municipality,
@@ -351,6 +360,15 @@ def list_properties(
     return PropertyList(root=[_property_read(item) for item in properties])
 
 
+@router.post("/demo", response_model=PropertyRead, status_code=status.HTTP_201_CREATED)
+def create_demo(
+    session: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> PropertyRead:
+    property_ = create_demo_property(session, current_user.id)
+    return _property_read(property_)
+
+
 @router.get("/{property_id}", response_model=PropertyRead)
 def read_property(
     property_id: UUID,
@@ -359,6 +377,32 @@ def read_property(
 ) -> PropertyRead:
     property_ = get_owned_property(property_id, session, current_user)
     return _property_read(property_)
+
+
+@router.get("/{property_id}/report")
+def get_property_report(
+    property_id: UUID,
+    format: Literal["geojson", "html", "pdf"] = Query(default="geojson"),
+    session: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> Response:
+    property_ = get_owned_property(property_id, session, current_user)
+    if format == "pdf":
+        raise HTTPException(
+            status_code=status.HTTP_501_NOT_IMPLEMENTED,
+            detail=(
+                "Geração de PDF binário não está disponível nesta versão. "
+                "Gere o relatório em HTML e use Imprimir > Salvar como PDF no navegador."
+            ),
+        )
+    content, media_type = generate_report(session, property_, format)
+    return Response(
+        content=content,
+        media_type=media_type,
+        headers={
+            "Content-Disposition": f'attachment; filename="{report_filename(property_, format)}"'
+        },
+    )
 
 
 @router.patch("/{property_id}", response_model=PropertyRead)
@@ -404,6 +448,52 @@ def update_property_geometry(
     session.commit()
     session.refresh(property_)
     return _property_read(property_)
+
+
+@router.post("/import", response_model=PropertyRead, status_code=status.HTTP_201_CREATED)
+def import_property(
+    payload: PropertyImportRequest,
+    session: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> PropertyRead:
+    """Importa propriedade(s) via GeoJSON ou KML.
+
+    Aceita exatamente um dos campos: geojson (FeatureCollection/Feature/Geometry)
+    ou kml (string com conteúdo KML). Retorna a primeira propriedade criada.
+    """
+    try:
+        if payload.geojson is not None:
+            polygons = parse_geojson(payload.geojson)
+            source = "geojson_import"
+        elif payload.kml is not None:
+            polygons = parse_kml(payload.kml)
+            source = "kml_import"
+        else:
+            raise GeoImportError("Informe geojson ou kml")
+    except GeoImportError as e:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(e),
+        ) from e
+
+    try:
+        properties = create_properties_from_polygons(
+            session=session,
+            polygons=polygons,
+            owner_id=current_user.id,
+            name=payload.name,
+            geometry_source=source,
+        )
+    except ValueError as e:
+        session.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(e),
+        ) from e
+    session.commit()
+    for prop in properties:
+        session.refresh(prop)
+    return _property_read(properties[0])
 
 
 @router.delete("/{property_id}", status_code=status.HTTP_204_NO_CONTENT)

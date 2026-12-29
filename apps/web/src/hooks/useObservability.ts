@@ -23,17 +23,29 @@ export function useDashboardSummary() {
   });
 }
 
-export function useNdviTimeSeries(propertyId: string | undefined, days = 90) {
+export type NdviTimeSeriesOptions = {
+  startDate?: string;
+  endDate?: string;
+  includeNdwi?: boolean;
+};
+
+export function useNdviTimeSeries(
+  propertyId: string | undefined,
+  days = 90,
+  options: NdviTimeSeriesOptions = {}
+) {
+  const { startDate, endDate, includeNdwi = false } = options;
   return useQuery<NdviTimeSeries>({
-    queryKey: ["ndvi-timeseries", propertyId, days],
+    queryKey: ["ndvi-timeseries", propertyId, days, startDate, endDate, includeNdwi],
     enabled: Boolean(propertyId),
     queryFn: async () =>
       apiPost<NdviTimeSeries>(`/properties/${propertyId}/ndvi/timeseries`, {
         property_id: propertyId,
-        start_date: isoDaysAgo(days),
-        end_date: new Date().toISOString(),
+        start_date: startDate ? new Date(`${startDate}T00:00:00Z`).toISOString() : isoDaysAgo(days),
+        end_date: endDate ? new Date(`${endDate}T23:59:59Z`).toISOString() : new Date().toISOString(),
         interpolation: true,
-        max_cloud_cover: 20.0
+        max_cloud_cover: 20.0,
+        include_ndwi: includeNdwi
       })
   });
 }
