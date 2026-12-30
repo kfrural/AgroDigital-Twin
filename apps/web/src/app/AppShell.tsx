@@ -1,6 +1,7 @@
 import { useEffect, useState, type PropsWithChildren } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
+import { Toaster } from "react-hot-toast";
 
 const categories = [
   { slug: "lavoura", label: "Lavouras" },
@@ -18,7 +19,7 @@ const NAV_KEY = "agrodigital_nav_collapsed";
 const THEME_KEY = "agrodigital_theme";
 
 export default function AppShell({ children }: PropsWithChildren) {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const { logout } = useAuth();
   const [collapsed, setCollapsed] = useState(() => {
     if (typeof window === "undefined") return false;
@@ -44,6 +45,14 @@ export default function AppShell({ children }: PropsWithChildren) {
 
   const activePropertyId = pathname.match(/^\/propriedades\/([^/]+)/)?.[1] ?? null;
   const propertyContext = activePropertyId && activePropertyId !== "nova";
+  const currentView = new URLSearchParams(search).get("view");
+  const isPainelActive =
+    pathname === `/propriedades/${activePropertyId}` &&
+    (currentView === null || currentView === "painel" || currentView === "mapa");
+  const isDesenhoActive =
+    pathname === `/propriedades/${activePropertyId}` && currentView === "desenho";
+  const isAnaliseActive =
+    pathname === `/propriedades/${activePropertyId}` && currentView === "analise";
 
   const themeButton = (
     <button
@@ -61,7 +70,7 @@ export default function AppShell({ children }: PropsWithChildren) {
     <div className={`app-shell${collapsed ? " nav-collapsed" : ""}`}>
       {collapsed ? (
         <div className="app-shell__collapsed-bar">
-          <Link to="/" className="brand app-shell__collapsed-brand">AgroDigital Twin</Link>
+          <Link to="/propriedades" className="brand app-shell__collapsed-brand">AgroDigital Twin</Link>
           <div className="app-shell__collapsed-actions">
             {themeButton}
             <button
@@ -81,7 +90,7 @@ export default function AppShell({ children }: PropsWithChildren) {
       <aside className="sidebar" id="sidebar-nav" aria-label="Menu lateral" hidden={collapsed}>
         <div className="sidebar-brand">
           <div className="sidebar-brand__row">
-            <Link to="/" className="brand">AgroDigital Twin</Link>
+            <Link to="/propriedades" className="brand">AgroDigital Twin</Link>
             <div className="sidebar-brand__actions">
               {themeButton}
               <button
@@ -100,58 +109,56 @@ export default function AppShell({ children }: PropsWithChildren) {
           <p className="sidebar-kicker">Gestão territorial da propriedade rural</p>
         </div>
         <nav id="sidebar-nav" className="nav" aria-label="Principal">
-          <NavLink to="/" end className={({ isActive }) => (isActive ? "active" : "")}>
+          <NavLink to="/propriedades" end className={({ isActive }) => (isActive ? "active" : "")}>
             Propriedades
           </NavLink>
           <NavLink to="/propriedades/nova" className={({ isActive }) => (isActive ? "active" : "")}>
             Nova propriedade
           </NavLink>
+          <NavLink to="/conta" className={({ isActive }) => (isActive ? "active" : "")}>
+            Minha conta
+          </NavLink>
+          <NavLink to="/ajuda" className={({ isActive }) => (isActive ? "active" : "")}>
+            Ajuda
+          </NavLink>
 
-          <p className="nav-section">Propriedade ativa</p>
           {propertyContext ? (
-            <NavLink to={`/propriedades/${activePropertyId}?view=mapa`} className={({ isActive }) => (isActive ? "active" : "")}>
-              Mapa e desenho
-            </NavLink>
-          ) : (
-            <span className="nav-disabled" aria-disabled="true">Mapa e desenho</span>
-          )}
-          {propertyContext ? (
-            <NavLink to={`/propriedades/${activePropertyId}?view=analise`} className={({ isActive }) => (isActive ? "active" : "")}>
-              Análise e relatório
-            </NavLink>
-          ) : (
-            <span className="nav-disabled" aria-disabled="true">Análise e relatório</span>
-          )}
-          {propertyContext ? (
-            <NavLink to={`/propriedades/${activePropertyId}/detalhe`} className={({ isActive }) => (isActive ? "active" : "")}>
-              Dados da propriedade
-            </NavLink>
-          ) : (
-            <span className="nav-disabled" aria-disabled="true">Dados da propriedade</span>
-          )}
-          {propertyContext ? (
-            <NavLink to={`/propriedades/${activePropertyId}/recomendacoes`} className={({ isActive }) => (isActive ? "active" : "")}>
-              Observações
-            </NavLink>
-          ) : (
-            <span className="nav-disabled" aria-disabled="true">Observações</span>
-          )}
-
-          <p className="nav-section">Áreas e elementos</p>
-          {categories.map((category) =>
-            propertyContext ? (
-              <NavLink
-                key={category.slug}
-                to={`/propriedades/${activePropertyId}/elementos/${category.slug}`}
-                className={({ isActive }) => (isActive ? "active" : "")}
-              >
-                {category.label}
+            <>
+              <p className="nav-section">Propriedade ativa</p>
+              <NavLink to={`/propriedades/${activePropertyId}?view=painel`} className={() => (isPainelActive ? "active" : "")}>
+                Mapa e desenho
               </NavLink>
-            ) : (
-              <span className="nav-disabled" aria-disabled="true" key={category.slug}>
-                {category.label}
-              </span>
-            )
+              <NavLink to={`/propriedades/${activePropertyId}?view=desenho`} className={() => (isDesenhoActive ? "active" : "")}>
+                Desenho técnico
+              </NavLink>
+              <NavLink to={`/propriedades/${activePropertyId}?view=analise`} className={() => (isAnaliseActive ? "active" : "")}>
+                Análise e relatório
+              </NavLink>
+              <NavLink to={`/propriedades/${activePropertyId}/observacao`} className={({ isActive }) => (isActive ? "active" : "")}>
+                Observação por satélite
+              </NavLink>
+              <NavLink to={`/propriedades/${activePropertyId}/recomendacoes`} className={({ isActive }) => (isActive ? "active" : "")}>
+                Observações e sinais
+              </NavLink>
+
+              <p className="nav-section">Áreas e elementos</p>
+              <NavLink to={`/propriedades/${activePropertyId}/elementos`} className={({ isActive }) => (isActive ? "active" : "")}>
+                Todos os elementos
+              </NavLink>
+              {categories.map((category) => (
+                <NavLink
+                  key={category.slug}
+                  to={`/propriedades/${activePropertyId}/elementos/${category.slug}`}
+                  className={({ isActive }) => (isActive ? "active" : "")}
+                >
+                  {category.label}
+                </NavLink>
+              ))}
+            </>
+          ) : (
+            <p className="nav-hint">
+              Abra uma propriedade para acessar mapa, desenho, áreas, observações e relatório.
+            </p>
           )}
         </nav>
         <div className="sidebar-footer">
@@ -159,6 +166,7 @@ export default function AppShell({ children }: PropsWithChildren) {
         </div>
       </aside>
       <main className="main-content">{children}</main>
+      <Toaster position="bottom-right" toastOptions={{ duration: 4000 }} />
     </div>
   );
 }

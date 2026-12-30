@@ -27,8 +27,13 @@ export default function PropertyWorkspacePage() {
   });
   const [selectedElementId, setSelectedElementId] = useState<string | null>(null);
   const requested = searchParams.get("view");
+  // "mapa" é alias legado de "painel" usado por links antigos.
   const view: WorkspaceView =
-    requested === "desenho" ? "desenho" : requested === "analise" ? "analise" : "painel";
+    requested === "desenho"
+      ? "desenho"
+      : requested === "analise"
+        ? "analise"
+        : "painel";
 
   const overlays = useMemo<MapOverlay[]>(() => {
     if (!terrain) {
@@ -76,6 +81,10 @@ export default function PropertyWorkspacePage() {
   return (
     <div className="workspace stack">
       <header className="workspace-topbar">
+        <div className="workspace-property-name">
+          <strong>{property.name}</strong>
+          <span>{[property.municipality, property.state].filter(Boolean).join(" · ") || "Localidade não informada"}</span>
+        </div>
         <div
           className="workspace-tabs"
           role="tablist"
@@ -115,7 +124,14 @@ export default function PropertyWorkspacePage() {
       </header>
 
       {view === "desenho" ? (
-        <PropertyDrawingView />
+        <section
+          id="workspace-panel-desenho"
+          role="tabpanel"
+          aria-labelledby="workspace-tab-desenho"
+          className="workspace-panel"
+        >
+          <PropertyDrawingView />
+        </section>
       ) : (
         <>
           {terrain && view === "painel" ? (

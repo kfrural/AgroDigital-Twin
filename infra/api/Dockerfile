@@ -6,9 +6,9 @@ ENV PYTHONUNBUFFERED=1 \
 
 WORKDIR /app
 
-# Install system dependencies for lxml and other packages
+# Install system dependencies for lxml, rasterio and other packages
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    libxml2-dev libxslt1-dev \
+    libxml2-dev libxslt1-dev libexpat1 \
     && rm -rf /var/lib/apt/lists/*
 
 COPY apps/api /app

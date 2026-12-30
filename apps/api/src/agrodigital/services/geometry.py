@@ -4,10 +4,13 @@ import math
 from collections.abc import Mapping
 from typing import Any
 
+import numpy as np
+from affine import Affine
 from pyproj import Transformer
+from rasterio.features import shapes
 from shapely.geometry import Polygon, shape
 from shapely.geometry.base import BaseGeometry
-from shapely.ops import transform
+from shapely.ops import transform, unary_union
 
 
 def as_geometry(value: BaseGeometry | Mapping[str, Any]) -> BaseGeometry:
@@ -120,3 +123,55 @@ def perimeter_meters(value: BaseGeometry | Mapping[str, Any]) -> float:
     polygon = validate_polygon(value)
     projected = to_utm(polygon)
     return float(projected.length)
+
+
+def vectorize_water_from_ndwi(
+    ndwi_array: np.ndarray,
+    transform: Affine,
+    crs: str,
+    threshold: float = 0.1,
+    min_area_ha: float = 0.001,
+) -> list[Polygon]:
+    """Vetoriza corpos d'água a partir de array NDWI recortado.
+    Retorna lista de Polygons (shapely) no CRS informado.
+    """
+    # 1. Máscara binária: NDWI > threshold + finitos
+    mask = np.isfinite(ndwi_array) & (ndwi_array > threshold)
+    if not np.any(mask):
+        return []
+
+    # 2. rasterio.features.shapes() → polígonos
+    # shapes() retorna (geometry, value) para cada região conectada com value=True
+    polygons: list[Polygon] = []
+    for geom_dict, value in shapes(mask.astype(np.uint8), mask=mask, transform=transform):
+        if value == 1:  # apenas regiões onde mask=True
+            poly = shape(geom_dict)
+            if poly.is_valid and not poly.is_empty:
+                polygons.append(poly)
+
+    if not polygons:
+        return []
+
+    # 3. Filtro área mínima (converte ha → graus² aproximado no centroid)
+    # 1 ha ≈ 0.0001 graus² no equador; ajustado pela latitude
+    centroid_y = sum(p.centroid.y for p in polygons) / len(polygons)
+    deg2_per_ha = 0.0001 / max(0.1, abs(np.cos(np.radians(centroid_y))))
+    min_area_deg2 = min_area_ha * deg2_per_ha
+
+    filtered = [p for p in polygons if p.area >= min_area_deg2]
+    if not filtered:
+        return []
+
+    # 4. union_all + simplify(0.00001) para reduzir fragmentação
+    merged = unary_union(filtered)
+    if merged.geom_type == "Polygon":
+        merged = [merged]
+    elif merged.geom_type == "MultiPolygon":
+        merged = list(merged.geoms)
+    else:
+        return []
+
+    simplified = [p.simplify(0.00001, preserve_topology=True) for p in merged]
+    valid = [p for p in simplified if p.is_valid and p.area >= min_area_deg2]
+
+    return valid

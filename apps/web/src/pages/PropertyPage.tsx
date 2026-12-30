@@ -114,7 +114,7 @@ export default function PropertyPage({ overlays, selectedElementId, onSelectedEl
       return;
     }
     deleteProperty.mutate(id, {
-      onSuccess: () => navigate("/")
+      onSuccess: () => navigate("/propriedades")
     });
   };
 

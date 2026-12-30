@@ -207,6 +207,7 @@ function renderPropertyPage(
         <Routes>
           <Route path="/propriedades/:id" element={<Page />} />
           <Route path="/" element={<div>Página inicial</div>} />
+          <Route path="/propriedades" element={<div>Página inicial</div>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>
@@ -556,7 +557,7 @@ describe("PropertyPage", () => {
     await waitFor(() => expect(countListCalls()).toBeGreaterThan(callsBeforeDelete));
   });
 
-  it("exige confirmação antes de excluir e navega para a raiz", async () => {
+  it("exige confirmação antes de excluir e navega para as propriedades", async () => {
     const fetchMock = createFetchMock();
     renderPropertyPage(fetchMock);
     await screen.findByText("Fazenda Serra");

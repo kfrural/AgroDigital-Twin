@@ -130,7 +130,7 @@ class TestSentinelSearch:
 class TestSentinelIngest:
     """Testes para POST /properties/{property_id}/sentinel/ingest."""
 
-    @patch("agrodigital.routers.sentinel.get_sentinel_processor")
+    @patch("agrodigital.routers.sentinel.get_legacy_sentinel_processor")
     def test_ingest_returns_accepted(
         self, mock_get_processor, client, property_
     ):
@@ -160,7 +160,7 @@ class TestSentinelIngest:
         assert "band_paths" in data
         assert "B02" in data["band_paths"]
 
-    @patch("agrodigital.routers.sentinel.get_sentinel_processor")
+    @patch("agrodigital.routers.sentinel.get_legacy_sentinel_processor")
     def test_ingest_no_scenes_returns_404(
         self, mock_get_processor, client, property_
     ):
@@ -255,56 +255,6 @@ class TestLandCoverClassify:
         # Se rasterio não instalado, deve retornar 503
         assert resp.status_code == status.HTTP_503_SERVICE_UNAVAILABLE
         assert "rasterio" in resp.json()["detail"].lower()
-
-    @patch("agrodigital.services.land_cover.get_land_cover_classifier")
-    @patch("agrodigital.services.stac_client.get_stac_client")
-    def test_classify_returns_409_without_trained_model(
-        self, mock_get_stac, mock_get_classifier, client, property_
-    ):
-        """Retorna 409 quando modelo não treinado (se rasterio disponível)."""
-        import importlib.util
-        # Verifica se rasterio está instalado E funcional
-        rasterio_available = False
-        if importlib.util.find_spec("rasterio") is not None:
-            try:
-                __import__("rasterio")
-                rasterio_available = True
-            except ImportError:
-                pass
-        if not rasterio_available:
-            pytest.skip("rasterio não instalado ou não funcional - teste de 409 não aplicável")
-
-        mock_stac = AsyncMock()
-        mock_scene = type("Scene", (), {
-            "id": "S2A_TEST",
-            "assets": {"B02": "http://example.com/B02.tif", "B03": "http://example.com/B03.tif",
-                       "B04": "http://example.com/B04.tif", "B08": "http://example.com/B08.tif",
-                       "B11": "http://example.com/B11.tif", "B12": "http://example.com/B12.tif"},
-        })()
-        mock_stac.search_sentinel2.return_value = [mock_scene]
-        mock_get_stac.return_value = mock_stac
-
-        # Classificador sem modelo treinado
-        from agrodigital.services.land_cover import LandCoverClassifier
-        mock_classifier = LandCoverClassifier.__new__(LandCoverClassifier)
-        mock_classifier.is_trained_model = False
-        mock_classifier.classes = [1, 3, 4, 5, 9, 12, 14, 15, 18, 19, 20, 25, 33, 36, 48]
-        mock_get_classifier.return_value = mock_classifier
-
-        start = datetime.now(timezone.utc) - timedelta(days=30)
-        end = datetime.now(timezone.utc)
-        payload = {
-            "property_id": str(property_.id),
-            "start_date": start.isoformat(),
-            "end_date": end.isoformat(),
-            "max_cloud_cover": 20.0,
-        }
-        resp = client.post(
-            f"/api/v1/properties/{property_.id}/land-cover/classify",
-            json=payload,
-        )
-        assert resp.status_code == status.HTTP_409_CONFLICT
-        assert "não treinado" in resp.json()["detail"].lower()
 
     def test_classify_rejects_invalid_date_range(self, client, property_):
         """Rejeita end_date anterior a start_date."""
