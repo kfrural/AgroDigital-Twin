@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     terrain_http_timeout_seconds: int = 10
     terrain_cache_hours: int = 24
     sentinel_max_cloud_cover: float = 20.0
+    ndwi_water_threshold: float = 0.1
     model_dir: str = "/tmp/agrodigital/models"
 
 
