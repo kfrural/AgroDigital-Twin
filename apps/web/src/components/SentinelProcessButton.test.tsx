@@ -1,6 +1,6 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { SentinelProcessButton } from "./SentinelProcessButton";
-import { vi, describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ReactNode } from "react";
 
@@ -10,6 +10,8 @@ vi.mock("@/lib/api", () => ({
 }));
 
 import { apiPost } from "@/lib/api";
+
+const mockApiPost = apiPost as ReturnType<typeof vi.fn>;
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -41,7 +43,6 @@ describe("SentinelProcessButton", () => {
 
   it("mostra estado de loading ao clicar", async () => {
     // Mock resolve após um delay
-    const mockApiPost = apiPost as vi.Mock;
     mockApiPost.mockImplementation(
       () => new Promise((resolve) => setTimeout(() => resolve({
         scene_id: "S2A_TEST",
@@ -75,7 +76,6 @@ describe("SentinelProcessButton", () => {
   });
 
   it("desabilita botão durante processamento", async () => {
-    const mockApiPost = apiPost as vi.Mock;
     mockApiPost.mockImplementation(
       () => new Promise((resolve) => setTimeout(() => resolve({
         scene_id: "S2A_TEST",
@@ -88,7 +88,7 @@ describe("SentinelProcessButton", () => {
     );
 
     renderWithProviders(<SentinelProcessButton propertyId="p1" />);
-    const button = screen.getByRole("button", { name: /Processar Sentinel-2/i });
+    const button = screen.getByRole("button", { name: /Processar Sentinel-2/i }) as HTMLButtonElement;
     
     expect(button.disabled).toBe(false);
     
