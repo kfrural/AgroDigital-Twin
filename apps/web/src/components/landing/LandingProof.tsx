@@ -28,7 +28,7 @@ export default function LandingProof() {
       </div>
 
       <div className="proof-layout">
-        <figure className="proof-figure" id="como-funciona">
+        <figure className="proof-figure">
           <div className="proof-frame">
             <img
               src="/showcase/perimetro.png"

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { NavLink } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import BrandMark from "@/components/BrandMark";
 
 export default function PublicHeader() {
@@ -33,9 +33,10 @@ export default function PublicHeader() {
         </button>
 
         <nav id="public-nav" className={`public-nav${mobileOpen ? " is-open" : ""}`} aria-label="Navegação pública">
-          <a href="/#como-funciona" onClick={close}>Como funciona</a>
+          <Link to="/#como-funciona" onClick={close}>Como funciona</Link>
           <NavLink to="/sistema" className={({ isActive }) => isActive ? "is-active" : undefined} onClick={close}>Conheça o sistema</NavLink>
-          <a href="/#dados" onClick={close}>Dados e limites</a>
+          <Link to="/#dados" onClick={close}>Dados e limites</Link>
+          <NavLink to="/ajuda" className={({ isActive }) => isActive ? "is-active" : undefined} onClick={close}>Ajuda</NavLink>
           <span className="public-nav__divider" aria-hidden="true" />
           <NavLink to="/login" className={({ isActive }) => isActive ? "is-active" : undefined} onClick={close}>Entrar</NavLink>
           <NavLink to="/pre-registro" className={({ isActive }) => `public-nav__register${isActive ? " is-active" : ""}`} onClick={close}>Quero acesso antecipado</NavLink>

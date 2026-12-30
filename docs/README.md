@@ -84,6 +84,7 @@
 - [Design doc de sugestões territoriais validadas](../docs/superpowers/specs/2026-12-21-agd-015-017-sugestoes-validadas-design.md)
 - [Plano de sugestões territoriais validadas](../docs/superpowers/plans/2026-12-21-agd-015-017-sugestoes-validadas.md)
 - [Plano de observação, auditoria, risco, RAG e dashboard logado](../docs/superpowers/plans/2026-12-22-agd-074-079-observacao-e-dashboard.md)
+- [Design do refinamento visual e de rotas](../docs/superpowers/specs/2026-12-30-visual-routes-improvement-design.md)
 
 ## Projeto
 
