@@ -770,3 +770,19 @@ class RagDocumentRead(BaseModel):
     license: str
     keywords: list[str] = []
     simulated: bool = False
+
+
+# --- Sentinel-2 Process and Save ---
+class SentinelProcessRequest(BaseModel):
+    start_date: datetime | None = None
+    end_date: datetime | None = None
+    max_cloud_cover: float | None = Field(default=None, ge=0, le=100)
+
+
+class SentinelProcessResponse(BaseModel):
+    scene_id: str
+    datetime: str
+    cloud_cover: float
+    elements_created: list[dict]
+    indicators_created: list[dict]
+    disclaimer: str
