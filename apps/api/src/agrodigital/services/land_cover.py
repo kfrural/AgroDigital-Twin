@@ -6,7 +6,6 @@ Indicadores de observação: nunca afirmam diagnóstico, produtividade ou regula
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -224,11 +223,11 @@ class LandCoverClassifier:
         
         # Reconstrói mapa de classificação
         classification = np.full(h * w, -1, dtype=int)
-        confidence_map = np.full(h * w, 0.0, dtype=np.float32)
+        confidence_flat = np.full(h * w, 0.0, dtype=np.float32)
         classification[valid_mask] = predictions
-        confidence_map[valid_mask] = max_probs
+        confidence_flat[valid_mask] = max_probs
         classification_map = classification.reshape(h, w)
-        confidence_map = confidence_map.reshape(h, w)
+        confidence_map = confidence_flat.reshape(h, w)
         
         # Para cada classe presente: vetoriza polígonos via rasterio.features.shapes
         from affine import Affine
@@ -297,8 +296,8 @@ class LandCoverClassifier:
             mean_confidence = float(np.mean(class_confidences)) if len(class_confidences) > 0 else 0.5
             
             # Área total em hectares (aproximado via UTM no centroid)
-            from shapely.ops import transform as shapely_transform
             from pyproj import Transformer
+            from shapely.ops import transform as shapely_transform
             utm_epsg = 32700 + int((lon + 180) / 6) + 1 if lat < 0 else 32600 + int((lon + 180) / 6) + 1
             transformer = Transformer.from_crs("EPSG:4326", f"EPSG:{utm_epsg}", always_xy=True)
             

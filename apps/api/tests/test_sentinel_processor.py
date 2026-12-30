@@ -7,7 +7,6 @@ from uuid import uuid4
 
 import numpy as np
 import pytest
-import rasterio
 from affine import Affine
 from rasterio.io import MemoryFile
 
@@ -100,6 +99,7 @@ class TestSentinelProcessor:
     ):
         """Testa que process_and_save cria Indicators e TerritoryElements."""
         from unittest.mock import AsyncMock, MagicMock
+
         from sqlalchemy.orm import Session
         
         band_arrays, transform = band_arrays_vegetation

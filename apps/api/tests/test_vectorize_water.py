@@ -1,6 +1,6 @@
-from affine import Affine
 import numpy as np
 import pytest
+from affine import Affine
 
 from agrodigital.services.geometry import vectorize_water_from_ndwi
 

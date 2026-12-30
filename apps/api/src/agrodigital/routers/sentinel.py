@@ -64,10 +64,10 @@ async def ingest_sentinel_scene(
     geom = to_shape(property_.geometry)  # type: ignore[arg-type]
     geometry = geom.__geo_interface__
 
-    # Processa cena Sentinel-2
-    processor = get_sentinel_processor(settings)
+    # Processa cena Sentinel-2 (legacy - apenas download de bandas)
+    legacy_processor = get_legacy_sentinel_processor(settings)
     try:
-        result = await processor.process_property_scene(
+        result = await legacy_processor.process_property_scene(
             property_id=property_.id,
             geometry=geometry,
             start_date=payload.start_date,

@@ -1,21 +1,18 @@
 """Testes de integração para endpoint POST /properties/{id}/sentinel/process-and-save."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
-import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 from geoalchemy2.shape import from_shape
 from shapely.geometry import box
 
-from agrodigital.main import app
 from agrodigital.db import get_db
+from agrodigital.main import app
 from agrodigital.models import Property, User
 from agrodigital.routers.auth import get_current_user
-from agrodigital.schemas import SentinelProcessResponse
 
 
 @pytest.fixture

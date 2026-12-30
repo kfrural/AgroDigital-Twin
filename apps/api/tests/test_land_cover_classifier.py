@@ -1,8 +1,8 @@
 import numpy as np
 import pytest
 
-from agrodigital.services.land_cover import LandCoverClassifier
 from agrodigital.config import Settings
+from agrodigital.services.land_cover import LandCoverClassifier
 
 
 def test_land_cover_classifier_predict_inline():
@@ -18,7 +18,10 @@ def test_land_cover_classifier_predict_inline():
         "B11": np.full((h, w), 0.15, dtype=np.float32),
         "B12": np.full((h, w), 0.10, dtype=np.float32),
     }
-    geometry = {"type": "Polygon", "coordinates": [[[-44, -20], [-43.9, -20], [-43.9, -19.9], [-44, -19.9], [-44, -20]]]}
+    geometry = {
+        "type": "Polygon",
+        "coordinates": [[[-44, -20], [-43.9, -20], [-43.9, -19.9], [-44, -19.9], [-44, -20]]],
+    }
     result = clf.predict_from_sentinel(sentinel_data=sentinel_data, geometry=geometry)
     assert "classes" in result
     assert isinstance(result["classes"], list)
@@ -31,7 +34,6 @@ def test_land_cover_classifier_predict_inline():
 
 def test_land_cover_classifier_model_saved():
     """Verifica que modelo é salvo após primeira predição."""
-    import os
     from pathlib import Path
     settings = Settings()
     # Remove modelo anterior se existir
@@ -49,8 +51,11 @@ def test_land_cover_classifier_model_saved():
         "B11": np.full((h, w), 0.2, dtype=np.float32),
         "B12": np.full((h, w), 0.15, dtype=np.float32),
     }
-    geometry = {"type": "Polygon", "coordinates": [[[-44, -20], [-43.9, -20], [-43.9, -19.9], [-44, -19.9], [-44, -20]]]}
-    result = clf.predict_from_sentinel(sentinel_data=sentinel_data, geometry=geometry)
+    geometry = {
+        "type": "Polygon",
+        "coordinates": [[[-44, -20], [-43.9, -20], [-43.9, -19.9], [-44, -19.9], [-44, -20]]],
+    }
+    clf.predict_from_sentinel(sentinel_data=sentinel_data, geometry=geometry)
     assert model_path.exists()
 
 
@@ -63,7 +68,7 @@ def test_land_cover_classes_structure():
     assert hasattr(clf, 'SIMPLIFIED_CLASSES')
     actual_codes = set(clf.SIMPLIFIED_CLASSES.keys())
     assert actual_codes == expected_codes
-    for code, info in clf.SIMPLIFIED_CLASSES.items():
+    for _code, info in clf.SIMPLIFIED_CLASSES.items():
         # SIMPLIFIED_CLASSES é dict[str, tuple[name, color, description]]
         assert isinstance(info, tuple)
         assert len(info) == 3
@@ -87,7 +92,10 @@ def test_land_cover_predict_returns_polygons():
         "B11": np.random.rand(h, w).astype(np.float32) * 0.2,
         "B12": np.random.rand(h, w).astype(np.float32) * 0.15,
     }
-    geometry = {"type": "Polygon", "coordinates": [[[-44, -20], [-43.9, -20], [-43.9, -19.9], [-44, -19.9], [-44, -20]]]}
+    geometry = {
+        "type": "Polygon",
+        "coordinates": [[[-44, -20], [-43.9, -20], [-43.9, -19.9], [-44, -19.9], [-44, -20]]],
+    }
     result = clf.predict_from_sentinel(sentinel_data=sentinel_data, geometry=geometry)
     
     for c in result["classes"]:

@@ -1,7 +1,7 @@
 """Processador Sentinel-2 end-to-end: download, recorte, índices, vetorização, classificação."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 from uuid import UUID
@@ -10,8 +10,6 @@ import numpy as np
 import rasterio
 from affine import Affine
 from rasterio.mask import mask
-from shapely.geometry import shape
-from shapely.ops import transform as shapely_transform, unary_union
 from sqlalchemy.orm import Session
 
 from agrodigital.config import Settings
@@ -20,7 +18,7 @@ from agrodigital.services.data_sources import get_or_create_data_source
 from agrodigital.services.geometry import vectorize_water_from_ndwi
 from agrodigital.services.indices import ndvi, ndwi
 from agrodigital.services.land_cover import LandCoverClassifier
-from agrodigital.services.stac_client import StacClient, SentinelScene
+from agrodigital.services.stac_client import SentinelScene, StacClient
 
 
 class SentinelProcessor:
@@ -106,7 +104,7 @@ class SentinelProcessor:
         )
         
         indicators_created = []
-        for code, value, arr in [("NDVI", ndvi_mean, ndvi_arr), ("NDWI", ndwi_mean, ndwi_arr)]:
+        for code, value, _arr in [("NDVI", ndvi_mean, ndvi_arr), ("NDWI", ndwi_mean, ndwi_arr)]:
             if not np.isnan(value):
                 ind = Indicator(
                     property_id=property_id,
