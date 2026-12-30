@@ -1,6 +1,7 @@
 import { useEffect, useState, type PropsWithChildren } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
+import { Toaster } from "react-hot-toast";
 
 const categories = [
   { slug: "lavoura", label: "Lavouras" },
@@ -159,6 +160,7 @@ export default function AppShell({ children }: PropsWithChildren) {
         </div>
       </aside>
       <main className="main-content">{children}</main>
+      <Toaster position="bottom-right" toastOptions={{ duration: 4000 }} />
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import PropertyDrawingEditor from "@/components/PropertyDrawingEditor";
 import PropertyDrawingViewer from "@/components/PropertyDrawingViewer";
 import ReportGenerator from "@/components/ReportGenerator";
+import { SentinelProcessButton } from "@/components/SentinelProcessButton";
 import { useAuth } from "@/hooks/useAuth";
 import { useElements } from "@/hooks/useElements";
 import { useProperty, useUpdatePropertyGeometry } from "@/hooks/useProperty";
@@ -204,6 +205,7 @@ export default function PropertyDrawingView() {
         >
           {isEditing ? "Fechar edição" : "Editar perímetro"}
         </button>
+        <SentinelProcessButton propertyId={property.id} />
       </div>
 
       <section className="card stack" aria-label="Relatório exportável da propriedade">
